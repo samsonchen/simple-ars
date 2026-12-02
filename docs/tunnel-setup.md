@@ -13,11 +13,12 @@ How phones reach the server on your laptop. Pick **one** mode.
 ### One-time install
 
 ```bash
-brew install cloudflared        # macOS
-cloudflared --version           # check it runs
+brew install cloudflared                        # macOS
+winget install --id Cloudflare.cloudflared -e   # Windows (then open a new terminal)
+cloudflared --version                           # check it runs
 ```
 
-Linux and Windows downloads: https://developers.cloudflare.com/tunnel/downloads/
+Linux and other downloads: https://developers.cloudflare.com/tunnel/downloads/
 
 No Cloudflare account and no login are needed.
 
@@ -86,14 +87,14 @@ The server listens on all interfaces, and the QR codes point to `http://<LAN IP>
 2. `uv run simple-ars questions/<talk>.yaml` and open the presenter URL on the projector.
 3. Turn Wi-Fi **off** on your own phone and scan the first QR code over 4G/5G. Vote, Stop, Clear.
 4. Check the presenter status line says the public URL is ready and AI is available.
-5. Plug in the laptop's power and keep its lid open. simple_ars runs `caffeinate` on macOS, but check the display won't sleep.
+5. Plug in the laptop's power and keep its lid open. simple_ars keeps the laptop awake on macOS (`caffeinate`) and Windows, but check the display won't sleep.
 6. If the venue network is bad, tether the laptop to your phone. The tunnel only needs outbound internet.
 
 ## 5. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `cloudflared: command not found` | `brew install cloudflared` |
+| `cloudflared: command not found` | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. |
 | Quick Tunnel error mentioning `config.yaml` | Rename `~/.cloudflared/config.yaml` while presenting |
 | Phones get 502/530 | The tunnel is reconnecting. Wait 10s, and watch the presenter status line. If the URL changed, people must rescan. |
 | Phones get 429 | More than 200 requests in flight. Not expected under 100 phones; use a named tunnel for bigger rooms. |

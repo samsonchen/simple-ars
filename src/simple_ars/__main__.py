@@ -10,6 +10,7 @@ import signal
 import socket
 import subprocess
 import sys
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -107,6 +108,17 @@ def main(argv: list[str] | None = None) -> None:
     sys.exit(code)
 
 
+def keep_awake() -> None:
+    """Keep the laptop (and its display) awake while the server runs."""
+    if sys.platform == "darwin":
+        subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
+    elif sys.platform == "win32":
+        import ctypes
+
+        # ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED; lasts until this process exits.
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
+
+
 async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_dir: Path, cloudflared: str | None) -> int:
     config = uvicorn.Config(app, host=host, port=args.port, log_level="warning", access_log=False, workers=1)
     server = uvicorn.Server(config)
@@ -175,11 +187,12 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
     print(f"Code:       {engine.join_code}{made_up}")
     print(f"Results:    {run_dir}/", flush=True)
-    if sys.platform == "darwin":
-        # Keep the laptop awake while the server runs.
-        subprocess.Popen(["caffeinate", "-dimsu", "-w", str(os.getpid())])
-        if not args.no_browser:
+    keep_awake()
+    if not args.no_browser:
+        if sys.platform == "darwin":
             subprocess.Popen(["open", presenter])
+        else:
+            webbrowser.open(presenter)  # Windows / Linux default browser
 
     try:
         await task

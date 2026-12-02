@@ -11,13 +11,36 @@ Results appear only on the projector, never on phones.
 
 ## 1. Install (once)
 
-You need a Mac or Linux laptop with:
+You need a Mac, Windows or Linux laptop with these tools:
 
-| Tool | Install | Used for |
-|---|---|---|
-| [uv](https://docs.astral.sh/uv/) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | runs the app (installs Python for you) |
-| cloudflared | `brew install cloudflared` ([other platforms](https://developers.cloudflare.com/tunnel/downloads/)) | gives phones a public address to your laptop |
-| [Claude Code](https://claude.com/claude-code) | install, then run `claude` once and log in | groups text answers; polls work without it |
+| Tool | Used for |
+|---|---|
+| [uv](https://docs.astral.sh/uv/) | runs the app (installs Python for you) |
+| cloudflared | gives phones a public address to your laptop |
+| [Claude Code](https://claude.com/claude-code) | groups text answers; polls work without it |
+| git | gets the code |
+
+**macOS** (with [Homebrew](https://brew.sh/)):
+
+```bash
+brew install uv cloudflared git
+curl -fsSL https://claude.ai/install.sh | bash      # Claude Code
+```
+
+**Windows 10/11** (PowerShell; `winget` comes with Windows):
+
+```powershell
+winget install --id astral-sh.uv -e
+winget install --id Cloudflare.cloudflared -e
+winget install --id Git.Git -e
+irm https://claude.ai/install.ps1 | iex             # Claude Code
+```
+
+Close PowerShell and open a new one so it finds the new commands. Then check: `uv --version`, `cloudflared --version`, `claude --version`.
+
+**Linux:** uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`; cloudflared: [downloads](https://developers.cloudflare.com/tunnel/downloads/); Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`.
+
+Windows is supported but less tested than macOS; do a full run-through (section 8) on the laptop you will present from.
 
 ### Claude Code login
 
@@ -120,7 +143,7 @@ Code:       1810
 Results:    runs/20261204-140512/
 ```
 
-and opens the presenter page in your browser. Put that page on the projector, full screen. On a Mac the laptop is kept awake while the app runs.
+and opens the presenter page in your browser. Put that page on the projector, full screen. On macOS and Windows the laptop is kept awake while the app runs.
 
 Options:
 
@@ -249,7 +272,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 
 | Problem | Fix |
 |---|---|
-| "cloudflared not found" | `brew install cloudflared`, or start with `--no-tunnel` for same-Wi-Fi only. |
+| "cloudflared not found" | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. Or start with `--no-tunnel` for same-Wi-Fi only. |
 | Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
 | "Tunnel attempt 1 failed (… status 429 …); retrying" | Cloudflare limits how many Quick Tunnels one network can create in a short time. The app retries up to 5 times. If it still fails, wait a few minutes before starting again, or connect the laptop to your phone's hotspot. Avoid restarting the app many times in a row before a talk. |
 | Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |

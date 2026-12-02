@@ -55,3 +55,11 @@ def test_startup_gives_up_with_cloudflared_message(tmp_path, monkeypatch):
     with pytest.raises(TunnelSetupError) as ei:
         run_tunnel(fake_cloudflared(tmp_path, fails=99), monkeypatch)
     assert "429" in str(ei.value) and "5 tries" in str(ei.value)
+
+
+def test_install_hint_per_platform():
+    from simple_ars.tunnel import install_hint
+
+    assert "brew install cloudflared" in install_hint("darwin")
+    assert "winget install --id Cloudflare.cloudflared" in install_hint("win32")
+    assert "developers.cloudflare.com" in install_hint("linux")

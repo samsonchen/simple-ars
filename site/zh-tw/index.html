@@ -50,13 +50,23 @@
 
   <section id="start">
     <h2>快速開始</h2>
-    <p class="sub">大約五分鐘。以下指令以 macOS 的 Homebrew 為例；Linux 請到官網安裝 uv 與 cloudflared。</p>
+    <p class="sub">大約五分鐘，支援 macOS、Windows 10/11 與 Linux。</p>
     <ol class="steps">
       <li><b>安裝工具。</b>
         <a href="https://docs.astral.sh/uv/">uv</a>（會自動幫你裝 Python）和 <code>cloudflared</code>。
         如果要用文字題，再安裝 <a href="https://claude.com/claude-code">Claude Code</a> 並登入一次；只用選擇題可以不裝。
-<pre><code>brew install uv cloudflared
-claude    # 登入後離開</code></pre></li>
+        <div class="os">macOS <span>終端機，需先安裝 <a href="https://brew.sh/">Homebrew</a></span></div>
+<pre><code>brew install uv cloudflared git
+curl -fsSL https://claude.ai/install.sh | bash
+claude    # 登入後離開</code></pre>
+        <div class="os">Windows <span>PowerShell</span></div>
+<pre><code>winget install --id astral-sh.uv -e
+winget install --id Cloudflare.cloudflared -e
+winget install --id Git.Git -e
+irm https://claude.ai/install.ps1 | iex
+# 開一個新的 PowerShell 視窗，然後：
+claude    # 登入後離開</code></pre>
+        <p class="note">Linux：請看使用手冊的<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">安裝說明</a>（英文）。</p></li>
       <li><b>下載程式碼。</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>

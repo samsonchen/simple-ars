@@ -50,13 +50,23 @@
 
   <section id="start">
     <h2>Quick start</h2>
-    <p class="sub">About five minutes. The commands use Homebrew on macOS; on Linux, install uv and cloudflared from their sites.</p>
+    <p class="sub">About five minutes, on macOS, Windows 10/11 or Linux.</p>
     <ol class="steps">
       <li><b>Install the tools.</b>
         <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you) and <code>cloudflared</code>.
         For text questions, also install <a href="https://claude.com/claude-code">Claude Code</a> and log in once; polls work without it.
-<pre><code>brew install uv cloudflared
-claude    # log in, then quit</code></pre></li>
+        <div class="os">macOS <span>Terminal, with <a href="https://brew.sh/">Homebrew</a></span></div>
+<pre><code>brew install uv cloudflared git
+curl -fsSL https://claude.ai/install.sh | bash
+claude    # log in, then quit</code></pre>
+        <div class="os">Windows <span>PowerShell</span></div>
+<pre><code>winget install --id astral-sh.uv -e
+winget install --id Cloudflare.cloudflared -e
+winget install --id Git.Git -e
+irm https://claude.ai/install.ps1 | iex
+# open a new PowerShell window, then:
+claude    # log in, then quit</code></pre>
+        <p class="note">Linux: see the <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">install section</a> of the user manual.</p></li>
       <li><b>Get the code.</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>

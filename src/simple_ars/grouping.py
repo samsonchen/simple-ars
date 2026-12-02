@@ -244,7 +244,8 @@ class ClaudeRunner:
         self.last = {"command": claude_args(self.exe or "claude", schema, self.isolated)}
         if not self.exe:
             raise GroupingError("claude CLI not found")
-        with tempfile.TemporaryDirectory(prefix="simple-ars-claude-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="simple-ars-claude-", ignore_cleanup_errors=True) as cwd:
+            # ignore_cleanup_errors: on Windows a just-killed `claude` can still hold the folder.
             self.proc = await asyncio.create_subprocess_exec(
                 *claude_args(self.exe, schema, self.isolated),
                 cwd=cwd,

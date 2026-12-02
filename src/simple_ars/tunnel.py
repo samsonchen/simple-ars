@@ -15,7 +15,15 @@ import httpx
 STARTUP_ATTEMPTS = 5  # e.g. Cloudflare answers 429 when too many Quick Tunnels were made recently
 URL_RE = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")  # not api.trycloudflare.com
 CONFIG_FILES = [Path.home() / ".cloudflared" / "config.yaml", Path.home() / ".cloudflared" / "config.yml"]
-INSTALL_HINT = "Install cloudflared: brew install cloudflared — or use --public-url / --no-tunnel"
+INSTALL_COMMANDS = {
+    "darwin": "brew install cloudflared",
+    "win32": "winget install --id Cloudflare.cloudflared   (then open a new terminal)",
+}
+
+
+def install_hint(platform: str = sys.platform) -> str:
+    how = INSTALL_COMMANDS.get(platform, "see https://developers.cloudflare.com/tunnel/downloads/")
+    return f"Install cloudflared: {how} — or use --public-url / --no-tunnel"
 CONFIG_HINT = (
     "Quick Tunnels refuse to start while ~/.cloudflared/config.yaml exists.\n"
     "Rename that file while presenting, or run your own tunnel and use --public-url."
@@ -30,7 +38,7 @@ def preflight() -> str:
     """Return the cloudflared path, or raise TunnelSetupError with a fix the user can apply."""
     exe = shutil.which("cloudflared")
     if exe is None:
-        raise TunnelSetupError(INSTALL_HINT)
+        raise TunnelSetupError(install_hint())
     for f in CONFIG_FILES:
         if f.exists():
             raise TunnelSetupError(f"Found {f}.\n{CONFIG_HINT}")
