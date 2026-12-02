@@ -53,20 +53,33 @@
     <p class="sub">About five minutes, on macOS, Windows 10/11 or Linux.</p>
     <ol class="steps">
       <li><b>Install the tools.</b>
-        <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you) and <code>cloudflared</code>.
-        For text questions, also install <a href="https://claude.com/claude-code">Claude Code</a> and log in once (or use Google's Antigravity CLI, below); polls work without it.
+        <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you), <code>cloudflared</code> (gives phones a public address to your laptop) and <code>git</code>.
         <div class="os">macOS <span>Terminal, with <a href="https://brew.sh/">Homebrew</a></span></div>
-<pre><code>brew install uv cloudflared git
-curl -fsSL https://claude.ai/install.sh | bash
-claude    # log in, then quit</code></pre>
+<pre><code>brew install uv cloudflared git</code></pre>
         <div class="os">Windows <span>PowerShell</span></div>
 <pre><code>winget install --id astral-sh.uv -e
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
-irm https://claude.ai/install.ps1 | iex
-# open a new PowerShell window, then:
-claude    # log in, then quit</code></pre>
+# then open a new PowerShell window</code></pre>
         <p class="note">Linux: see the <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">install section</a> of the user manual.</p></li>
+      <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple_ars uses that login and never asks for an API key.
+        <div class="os">Option A: Claude Code <span>default</span></div>
+<pre><code># macOS
+curl -fsSL https://claude.ai/install.sh | bash
+# Windows (PowerShell)
+irm https://claude.ai/install.ps1 | iex
+
+# (Windows: open a new PowerShell window first)
+claude    # log in, then quit</code></pre>
+        <div class="os">Option B: Google Antigravity CLI <span>uses your Google account</span></div>
+<pre><code># macOS
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Windows (PowerShell)
+irm https://antigravity.google/cli/install.ps1 | iex
+
+# (Windows: open a new PowerShell window first)
+agy       # choose Google OAuth, log in, then quit</code></pre>
+        <p class="note">Antigravity can't switch its tools off by itself, so simple_ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p></li>
       <li><b>Get the code.</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>
@@ -93,18 +106,7 @@ questions:
     type: text            # open answer, up to 140 characters
     title: "What do you mostly use AI for?"</code></pre></li>
     </ol>
-    <div class="callout">
-      <h3>Prefer Google? Use Antigravity CLI</h3>
-      <p>If you have a Google account instead of Claude, install Google's Antigravity CLI, run <code>agy</code> once and log in with Google, then start with <code>--ai antigravity</code>. Claude stays the default.</p>
-<pre><code># macOS / Linux
-curl -fsSL https://antigravity.google/cli/install.sh | bash
-# Windows (PowerShell)
-irm https://antigravity.google/cli/install.ps1 | iex
-
-uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
-      <p class="note">Antigravity can't switch its tools off by itself, so simple_ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p>
-    </div>
-    <div class="callout">
+    <div class="callout" id="no-ai">
       <h3>Without an AI CLI</h3>
       <p>Claude Code (or Antigravity) is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
       <ul>

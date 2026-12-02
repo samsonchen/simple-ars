@@ -53,20 +53,33 @@
     <p class="sub">大約五分鐘，支援 macOS、Windows 10/11 與 Linux。</p>
     <ol class="steps">
       <li><b>安裝工具。</b>
-        <a href="https://docs.astral.sh/uv/">uv</a>（會自動幫你裝 Python）和 <code>cloudflared</code>。
-        如果要用文字題，再安裝 <a href="https://claude.com/claude-code">Claude Code</a> 並登入一次（或改用 Google 的 Antigravity CLI，見下方）；只用選擇題可以不裝。
+        <a href="https://docs.astral.sh/uv/">uv</a>（會自動幫你裝 Python）、<code>cloudflared</code>（讓手機能連到你的筆電）和 <code>git</code>。
         <div class="os">macOS <span>終端機，需先安裝 <a href="https://brew.sh/">Homebrew</a></span></div>
-<pre><code>brew install uv cloudflared git
-curl -fsSL https://claude.ai/install.sh | bash
-claude    # 登入後離開</code></pre>
+<pre><code>brew install uv cloudflared git</code></pre>
         <div class="os">Windows <span>PowerShell</span></div>
 <pre><code>winget install --id astral-sh.uv -e
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
-irm https://claude.ai/install.ps1 | iex
-# 開一個新的 PowerShell 視窗，然後：
-claude    # 登入後離開</code></pre>
+# 然後開一個新的 PowerShell 視窗</code></pre>
         <p class="note">Linux：請看使用手冊的<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">安裝說明</a>（英文）。</p></li>
+      <li><b>安裝 AI 工具（選用）。</b>用來把文字題的回答分組成文字雲；只用選擇題可以不裝（見<a href="#no-ai">沒有 AI CLI 也能用</a>）。擇一安裝並登入一次；simple_ars 使用該登入，不會要求 API 金鑰。
+        <div class="os">選項 A：Claude Code <span>預設</span></div>
+<pre><code># macOS
+curl -fsSL https://claude.ai/install.sh | bash
+# Windows（PowerShell）
+irm https://claude.ai/install.ps1 | iex
+
+#（Windows：先開一個新的 PowerShell 視窗）
+claude    # 登入後離開</code></pre>
+        <div class="os">選項 B：Google Antigravity CLI <span>使用你的 Google 帳號</span></div>
+<pre><code># macOS
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Windows（PowerShell）
+irm https://antigravity.google/cli/install.ps1 | iex
+
+#（Windows：先開一個新的 PowerShell 視窗）
+agy       # 選 Google OAuth，登入後離開</code></pre>
+        <p class="note">Antigravity 本身無法關閉工具，所以 simple_ars 一律封鎖它所有的工具，並在啟動時測試封鎖是否有效；測試沒通過就不會使用它。</p></li>
       <li><b>下載程式碼。</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>
@@ -93,18 +106,7 @@ questions:
     type: text            # 開放回答，最多 140 字
     title: "你最常用 AI 做什麼？"</code></pre></li>
     </ol>
-    <div class="callout">
-      <h3>想用 Google？改用 Antigravity CLI</h3>
-      <p>如果你有 Google 帳號而沒有 Claude，可以安裝 Google 的 Antigravity CLI，執行一次 <code>agy</code> 並用 Google 登入，然後加上 <code>--ai antigravity</code> 啟動。預設仍是 Claude。</p>
-<pre><code># macOS / Linux
-curl -fsSL https://antigravity.google/cli/install.sh | bash
-# Windows（PowerShell）
-irm https://antigravity.google/cli/install.ps1 | iex
-
-uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
-      <p class="note">Antigravity 本身無法關閉工具，所以 simple_ars 一律封鎖它所有的工具，並在啟動時測試封鎖是否有效；測試沒通過就不會使用它。</p>
-    </div>
-    <div class="callout">
+    <div class="callout" id="no-ai">
       <h3>沒有 AI CLI 也能用</h3>
       <p>Claude Code（或 Antigravity）是選用的，而且只需要裝在講者的筆電上。沒有它時，<b>選擇題完全一樣</b>，文字題也能用，只是顯示一般的文字雲。少了這些功能：</p>
       <ul>
