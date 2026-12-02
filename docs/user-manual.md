@@ -17,7 +17,7 @@ You need a Mac, Windows or Linux laptop with these tools:
 |---|---|
 | [uv](https://docs.astral.sh/uv/) | runs the app (installs Python for you) |
 | cloudflared | gives phones a public address to your laptop |
-| [Claude Code](https://claude.com/claude-code) | groups text answers; polls work without it |
+| [Claude Code](https://claude.com/claude-code) | groups text answers; polls work without it. Or use Google's Antigravity CLI instead (see below) |
 | git | gets the code |
 
 **macOS** (with [Homebrew](https://brew.sh/)):
@@ -58,6 +58,27 @@ Text questions use `claude -p` on the presenter's laptop. It must be logged in:
 You don't need to trust the simple_ars folder in Claude Code. The app runs `claude -p` from a new temporary folder each time, and `-p` mode doesn't ask about folder trust.
 
 When simple_ars starts, it checks this once. The terminal shows `AI grouping ready` when it works, or a warning with Claude's own message when it doesn't. Run the check above before every talk too.
+
+### Or: Google Antigravity CLI instead of Claude
+
+If you have a Google account (for example a Google AI plan) and no Claude, text answers can be grouped by Google's Antigravity CLI (`agy`). Claude stays the default; choose Antigravity with `--ai antigravity`.
+
+1. Install it:
+   - macOS / Linux: `curl -fsSL https://antigravity.google/cli/install.sh | bash`
+   - Windows (PowerShell): `irm https://antigravity.google/cli/install.ps1 | iex`, then open a new PowerShell window.
+2. Run `agy` once, choose **Google OAuth**, log in in the browser, then quit.
+3. Check: `agy -p "Reply with the word OK."` prints `OK`.
+4. Start simple_ars with `--ai antigravity`:
+
+   ```bash
+   uv run simple-ars questions/my-talk.yaml --ai antigravity
+   ```
+
+The default model is `gemini-4-hydrogen-low` (fast). `agy models` lists the models your account has; pick another with `--ai-model <name>`.
+
+Safety: unlike `claude -p`, `agy` can't switch its tools off, and by default it reads files and runs commands without asking. simple_ars always runs it locked (deny rules for files, shell, web and MCP, plus `--sandbox`) and, at startup, tests that the lock works by asking `agy` to read a planted file. If the test fails, Antigravity isn't used and text questions show plain word clouds. The terminal says `tools locked` when all is well. Each call's `agy` conversation is deleted right after it, so audience answers don't pile up in your `agy` history.
+
+simple_ars never asks for an API key for either CLI; it only uses the login the CLI already has.
 
 Then get the code:
 
@@ -239,7 +260,7 @@ Each run has its own folder, `runs/<date-time>/`:
 
 ## 7. AI grouping and cost
 
-Text questions call `claude -p` with the Haiku model, using your own Claude login. While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; in testing each call cost about US$0.001–0.002.
+Text questions call `claude -p` with the Haiku model, using your own Claude login (or `agy -p` with `--ai antigravity`, see §1). While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; in testing each call cost about US$0.001–0.002.
 
 The terminal prints one line per call, for example:
 
@@ -248,7 +269,9 @@ The terminal prints one line per call, for example:
 [14:40:21] AI round 1: done in 12.7s: 9 terms, 4 themes, 0 hidden
 ```
 
-If Claude is missing, not logged in, or fails 3 times in a row on one round, that round shows answers as typed. Polls are not affected.
+With Antigravity, calls take about 5–10 seconds and `ai_calls.jsonl` records token usage instead of a cost; usage counts against your Google plan's limits.
+
+If the AI CLI is missing, not logged in, or fails 3 times in a row on one round, that round shows answers as typed. Polls are not affected.
 
 ---
 
@@ -256,9 +279,9 @@ If Claude is missing, not logged in, or fails 3 times in a row on one round, tha
 
 Allow 10 minutes:
 
-1. Check that `claude -p "Reply with the word OK."` prints `OK` (see §1).
+1. Check that `claude -p "Reply with the word OK."` prints `OK` (or `agy -p "Reply with the word OK."` if you use `--ai antigravity`; see §1).
 2. Start the app at the venue, on the network you will use.
-3. Wait for "Public URL ready" on the status line, and check the terminal shows `AI grouping ready`.
+3. Wait for "Public URL ready" on the status line, and check the terminal shows `AI grouping ready` (with Antigravity: `… tools locked`; this takes 15–20 seconds).
 4. Turn Wi-Fi off on your own phone and scan the title-page QR code over mobile data.
 5. Go to a question, Start Vote, send a vote from your phone, and check it appears.
 6. Do the same for one text question and check the cloud appears.
@@ -278,6 +301,9 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |
 | Presenter page says the key is missing or out of date | The app was restarted. Open the new Presenter address from the terminal. |
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
+| "AI grouping unavailable. agy -p said: … authentication required" | Run `agy` in a terminal, log in with Google, check `agy -p "hi"` answers, then restart. |
+| "… invalid model selection … run `agy models`" | Your account doesn't have the default model. Run `agy models` and start with `--ai-model <name>`. |
+| "safety test failed" (Antigravity) | This `agy` version let a tool through despite the deny rules, so simple_ars won't use it. Use `--ai claude`, or update `agy` and try again. |
 | A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
 | Question file error at start | Read the message; it names the question and line. Check that the code is quoted. |
 | "Address already in use" | Another copy is running, or use `--port 8001`. |

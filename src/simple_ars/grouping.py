@@ -1,7 +1,9 @@
-"""AI grouping of text answers with `claude -p` (design-plan §8).
+"""AI grouping of text answers with a local AI CLI: `claude -p` (default) or `agy -p` (design-plan §8).
 
-Pure parts (prompt, schema, sanitize) are separate from the subprocess runner and the scheduler,
-so they can be tested without calling Claude.
+Pure parts (prompt, schema, sanitize) are separate from the subprocess runners and the scheduler,
+so they can be tested without calling a model. The Claude runner is here; the Antigravity runner is in
+antigravity.py. A runner is an async callable `run(prompt, schema=..., timeout=...) -> bytes` and may
+also provide `label`, `parse`, `check_output`, `message` and `usage` (Claude's behaviour is the default).
 """
 
 from __future__ import annotations
@@ -234,6 +236,10 @@ def claude_args(exe: str, schema: dict | None, isolated: bool = True) -> list[st
 class ClaudeRunner:
     """Runs one `claude -p` call at a time from a fresh temp dir; the prompt goes through stdin."""
 
+    name = "claude"
+    label = "claude -p"
+    login_hint = "run `claude` in a terminal and log in (or check `claude -p \"hi\"` works), then restart."
+
     def __init__(self, exe: str | None = None):
         self.exe = exe or shutil.which("claude")
         self.proc: asyncio.subprocess.Process | None = None
@@ -267,6 +273,21 @@ class ClaudeRunner:
                 raise GroupingError(f"claude exited with {proc.returncode}: {claude_message(out, err)}")
             return out
 
+    def parse(self, stdout: bytes) -> Any:
+        return parse_output(stdout)
+
+    def check_output(self, stdout: bytes) -> tuple[bool, str]:
+        data = json.loads(stdout.decode(errors="replace"))
+        if data.get("is_error"):
+            return False, str(data.get("result"))
+        return True, ""
+
+    def message(self, out: bytes, err: bytes) -> str:
+        return claude_message(out, err)
+
+    def usage(self, cli_json: dict | None) -> dict:
+        return {"cost_usd": (cli_json or {}).get("total_cost_usd")}
+
     def kill(self) -> None:
         p = self.proc
         if p and p.returncode is None:
@@ -291,18 +312,16 @@ def claude_message(out: bytes, err: bytes) -> str:
 async def _check_once(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
     try:
         out = await run("Reply with the word OK.", schema=None)
-        data = json.loads(out.decode(errors="replace"))
-        if data.get("is_error"):
-            return False, str(data.get("result"))
-        return True, ""
+        check = getattr(run, "check_output", None) or ClaudeRunner.check_output.__get__(run)
+        return check(out)
     except asyncio.TimeoutError:
-        return False, "claude -p did not answer within 30s"
+        return False, f"{getattr(run, 'label', 'claude -p')} did not answer within {TIMEOUT:.0f}s"
     except (GroupingError, ValueError, OSError) as e:
         return False, str(e)
 
 
 async def check_available(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
-    """Startup check: does `claude -p` answer at all? Tries an isolated call first (no settings files);
+    """Startup check: does the AI CLI answer at all? Tries an isolated call first (no settings files);
     if that fails and the runner supports it, tries once more with the user's settings, where some
     setups keep their login. The runner keeps whichever mode worked."""
     ok, why = await _check_once(run)
@@ -382,7 +401,7 @@ class Grouper:
             return
         s, q, texts = w
         final = " (final pass after Stop)" if s.state == "stopped" else ""
-        self.log(f"round {s.id} [{q.id}]: grouping {len(texts)} answer{'s' if len(texts) != 1 else ''} with claude -p{final}…")
+        self.log(f"round {s.id} [{q.id}]: grouping {len(texts)} answer{'s' if len(texts) != 1 else ''} with {getattr(self.run, 'label', 'claude -p')}{final}…")
         self.last_start = time.monotonic()
         self.task_session = s.id
         e.ai_busy = True
@@ -401,7 +420,7 @@ class Grouper:
         model_output = None
         try:
             out = await self.run(prompt)
-            model_output = parse_output(out)
+            model_output = getattr(self.run, "parse", parse_output)(out)
             result = sanitize(model_output, texts, language)
             error = None
         except asyncio.CancelledError:
@@ -435,21 +454,24 @@ class Grouper:
     def _record(self, record: dict, started: float, model_output: Any, result: dict | None, error: str | None) -> None:
         """Write the complete call to ai_calls.jsonl in the run folder (the terminal line is a summary)."""
         last = getattr(self.run, "last", {}) or {}
-        claude_json = None
+        cli_json = None
         try:
-            claude_json = json.loads(last["stdout"]) if last.get("stdout") else None
+            cli_json = json.loads(last["stdout"]) if last.get("stdout") else None
         except ValueError:
             pass
+        usage = getattr(self.run, "usage", None)
+        cost = usage(cli_json) if usage else {"cost_usd": (cli_json or {}).get("total_cost_usd")}
         record.update(
             seconds=round(time.monotonic() - started, 2),
             ok=result is not None,
             error=error,
             command=last.get("command"),
             returncode=last.get("returncode"),
-            cost_usd=(claude_json or {}).get("total_cost_usd"),
+            ai=getattr(self.run, "name", "claude"),
+            **cost,                         # cost_usd (claude) or token usage (antigravity)
             model_output=model_output,      # what the model returned (untrusted)
             result=result,                  # what the server kept after its checks
-            claude_output=claude_json if claude_json is not None else last.get("stdout"),
+            cli_output=cli_json if cli_json is not None else last.get("stdout"),
             stderr=last.get("stderr") or None,
         )
         try:

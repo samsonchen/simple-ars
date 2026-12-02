@@ -41,10 +41,10 @@
     <p class="sub">在現場問大家一個問題，立刻把答案投影出來，而且不用把任何人的資料交給第三方服務。</p>
     <ul class="points">
       <li><b>選擇題投票</b>2 到 8 個選項，投影畫面即時顯示長條圖。</li>
-      <li><b>開放式文字雲</b>意思相同的回答，不論中文或英文，都會由 Claude 合併成一個圈起來的詞，旁邊列出較大的主題。</li>
+      <li><b>開放式文字雲</b>意思相同的回答，不論中文或英文，都會由 AI（Claude，或透過 Antigravity 使用 Google 的 Gemini）合併成一個圈起來的詞，旁邊列出較大的主題。</li>
       <li><b>在你的筆電上執行</b>手機透過免費的 Cloudflare Quick Tunnel 連進來。結果存成 CSV 檔。</li>
       <li><b>手機跟著你走</b>你切到下一題時，所有手機會自動跟著切換，等你按「開始投票」。</li>
-      <li class="free"><b>免費、開源</b>MIT 授權：可以免費使用、修改與分享。沒有付費方案。文字雲分組使用你自己的 Claude Code 登入。</li>
+      <li class="free"><b>免費、開源</b>MIT 授權：可以免費使用、修改與分享。沒有付費方案。文字雲分組使用你自己的 Claude Code 或 Antigravity 登入；simple_ars 不會要求 API 金鑰。</li>
     </ul>
   </section>
 
@@ -54,7 +54,7 @@
     <ol class="steps">
       <li><b>安裝工具。</b>
         <a href="https://docs.astral.sh/uv/">uv</a>（會自動幫你裝 Python）和 <code>cloudflared</code>。
-        如果要用文字題，再安裝 <a href="https://claude.com/claude-code">Claude Code</a> 並登入一次；只用選擇題可以不裝。
+        如果要用文字題，再安裝 <a href="https://claude.com/claude-code">Claude Code</a> 並登入一次（或改用 Google 的 Antigravity CLI，見下方）；只用選擇題可以不裝。
         <div class="os">macOS <span>終端機，需先安裝 <a href="https://brew.sh/">Homebrew</a></span></div>
 <pre><code>brew install uv cloudflared git
 curl -fsSL https://claude.ai/install.sh | bash
@@ -87,8 +87,19 @@ questions:
         <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
     </ol>
     <div class="callout">
-      <h3>沒有 Claude Code 也能用</h3>
-      <p>Claude Code 是選用的，而且只需要裝在講者的筆電上。沒有它時，<b>選擇題完全一樣</b>，文字題也能用，只是顯示一般的文字雲。少了這些功能：</p>
+      <h3>想用 Google？改用 Antigravity CLI</h3>
+      <p>如果你有 Google 帳號而沒有 Claude，可以安裝 Google 的 Antigravity CLI，執行一次 <code>agy</code> 並用 Google 登入，然後加上 <code>--ai antigravity</code> 啟動。預設仍是 Claude。</p>
+<pre><code># macOS / Linux
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Windows（PowerShell）
+irm https://antigravity.google/cli/install.ps1 | iex
+
+uv run simple-ars questions/my-talk.yaml --ai antigravity</code></pre>
+      <p class="note">Antigravity 本身無法關閉工具，所以 simple_ars 一律封鎖它所有的工具，並在啟動時測試封鎖是否有效；測試沒通過就不會使用它。</p>
+    </div>
+    <div class="callout">
+      <h3>沒有 AI CLI 也能用</h3>
+      <p>Claude Code（或 Antigravity）是選用的，而且只需要裝在講者的筆電上。沒有它時，<b>選擇題完全一樣</b>，文字題也能用，只是顯示一般的文字雲。少了這些功能：</p>
       <ul>
         <li><b>相似回答不會合併。</b>只有完全相同的回答會合併，例如「寫程式」和「coding」會是兩個詞。</li>
         <li><b>沒有主題列表。</b></li>

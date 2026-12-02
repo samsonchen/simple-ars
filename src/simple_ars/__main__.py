@@ -17,6 +17,8 @@ from pathlib import Path
 import uvicorn
 
 from .app import create_app
+from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL
+from .antigravity import AgyRunner, tools_locked
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .state import Engine
@@ -45,7 +47,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     g.add_argument("--no-tunnel", action="store_true", help="same Wi-Fi only: http://<LAN IP>:<port>")
     p.add_argument("--runs-dir", default="runs", help="where per-run results go (default: runs/)")
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
-    return p.parse_args(argv)
+    p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
+                   help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
+    p.add_argument("--ai-model", help=f"model for --ai antigravity (default {AGY_DEFAULT_MODEL}; list: agy models)")
+    a = p.parse_args(argv)
+    if a.ai_model and a.ai != "antigravity":
+        p.error("--ai-model only applies to --ai antigravity (Claude always uses Haiku)")
+    return a
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -133,28 +141,47 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     tunnel: QuickTunnel | None = None
     side_tasks: list[asyncio.Task] = []
 
-    # AI grouping: check `claude -p` in the background, then run the grouping loop (design-plan §8).
-    runner = ClaudeRunner()
+    # AI grouping: check the AI CLI in the background, then run the grouping loop (design-plan §8).
+    runner: ClaudeRunner | AgyRunner = (
+        AgyRunner(model=args.ai_model) if args.ai == "antigravity" else ClaudeRunner()
+    )
     grouper = Grouper(engine, app.state.lock, runner)
+
+    def log_check(kind: str, ok: bool, why: str) -> None:
+        last = runner.last or {}
+        engine.sink.ai_call({"kind": kind, "ai": runner.name, "ok": ok, "error": why or None,
+                             "isolated": getattr(runner, "isolated", None), "command": last.get("command"),
+                             "returncode": last.get("returncode"), "cli_output": last.get("stdout"),
+                             "stderr": last.get("stderr") or None})
+
+    def unavailable(why: str, fix: str) -> None:
+        print(f"warning: AI grouping unavailable. {runner.label} said: {why}", file=sys.stderr)
+        print("  Text questions will show raw answers. Polls are not affected.", file=sys.stderr)
+        print(f"  Fix: {fix}", file=sys.stderr)
 
     async def ai_check() -> None:
         ok, why = await check_available(runner)
+        log_check("startup_check", ok, why)
+        if ok and isinstance(runner, AgyRunner):
+            # agy can't switch its tools off; make sure the deny rules really block them (antigravity.py).
+            ok, why = await tools_locked(runner)
+            log_check("tool_lock_test", ok, why)
+            if not ok:
+                engine.ai_available = False
+                engine.sink.event("ai_check", ok=False, detail=f"tool lock test: {why}")
+                engine.bump()
+                unavailable(f"safety test failed: {why}",
+                            "this agy version doesn't honour the deny rules; use --ai claude, or update agy.")
+                return
         engine.ai_available = ok
         engine.sink.event("ai_check", ok=ok, detail=why)
-        last = runner.last or {}
-        engine.sink.ai_call({"kind": "startup_check", "ok": ok, "error": why or None,
-                             "isolated": runner.isolated, "command": last.get("command"),
-                             "returncode": last.get("returncode"), "claude_output": last.get("stdout"),
-                             "stderr": last.get("stderr") or None})
         engine.bump()
         if not ok:
-            print(f"warning: AI grouping unavailable. claude said: {why}", file=sys.stderr)
-            print("  Text questions will show raw answers. Polls are not affected.", file=sys.stderr)
-            print('  Fix: run `claude` in a terminal and log in (or check `claude -p "hi"` works), then restart.',
-                  file=sys.stderr)
+            unavailable(why, runner.login_hint)
         else:
-            mode = "" if runner.isolated else " (using your Claude settings files for login)"
-            console(f"grouping ready (claude -p answered){mode}")
+            mode = "" if getattr(runner, "isolated", True) else " (using your Claude settings files for login)"
+            model = f", model {runner.model}, tools locked" if isinstance(runner, AgyRunner) else ""
+            console(f"grouping ready ({runner.label} answered{model}){mode}")
             await grouper.loop()
 
     side_tasks.append(asyncio.create_task(ai_check()))
@@ -197,7 +224,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     try:
         await task
     finally:
-        grouper.stop()  # kills a running `claude -p`
+        grouper.stop()  # kills a running `claude -p` / `agy -p`
         if tunnel:
             await tunnel.stop()
         for t in side_tasks:

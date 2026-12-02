@@ -13,13 +13,17 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12+ for you)
 - `cloudflared`: macOS `brew install cloudflared`; Windows `winget install --id Cloudflare.cloudflared -e` (other platforms: https://developers.cloudflare.com/tunnel/downloads/)
-- [Claude Code](https://claude.com/claude-code), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
+- An AI CLI for grouping text answers (optional; polls work without it). Either:
+  - [Claude Code](https://claude.com/claude-code) (default), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
+  - or Google's [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`), logged in with Google; start with `--ai antigravity`. simple_ars locks its tools (it can't switch them off itself) and tests the lock at startup. Setup: [user manual §1](docs/user-manual.md#or-google-antigravity-cli-instead-of-claude).
+
+simple_ars never asks for an AI API key; it only uses the login the CLI already has.
 
 Runs on macOS, Windows 10/11 and Linux. Step-by-step install for each: [docs/user-manual.md §1](docs/user-manual.md#1-install-once).
 
-### Without Claude Code
+### Without an AI CLI
 
-Claude Code is optional. It runs only on the presenter's laptop; the audience never needs it. Without it, the app starts with a warning and:
+Claude Code (or Antigravity) is optional. It runs only on the presenter's laptop; the audience never needs it. Without one, the app starts with a warning and:
 
 - **Multiple-choice polls work exactly the same.**
 - **Text questions still work**, with a plain word cloud. What you don't get:
@@ -56,6 +60,8 @@ Options:
 | `--public-url URL` | you run your own tunnel to `http://127.0.0.1:<port>` |
 | `--no-browser` | don't open the presenter page |
 | `--runs-dir DIR` | where results go (default `runs/`) |
+| `--ai claude\|antigravity` | which AI CLI groups text answers (default `claude`) |
+| `--ai-model NAME` | model for `--ai antigravity` (default `gemini-4-hydrogen-low`; list with `agy models`) |
 
 Tunnel modes and a pre-talk checklist: [docs/tunnel-setup.md](docs/tunnel-setup.md).
 

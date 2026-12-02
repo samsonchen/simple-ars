@@ -41,10 +41,10 @@
     <p class="sub">Ask the room a question and show the answers live, without sending anyone's data to a third-party service.</p>
     <ul class="points">
       <li><b>Multiple-choice polls</b>2–8 options, live bar chart on the projector.</li>
-      <li><b>Open-text word clouds</b>Answers that mean the same thing, in English or Chinese, are grouped by Claude into one circled term, with broader themes listed beside the cloud.</li>
+      <li><b>Open-text word clouds</b>Answers that mean the same thing, in English or Chinese, are grouped by AI (Claude, or Google's Gemini through Antigravity) into one circled term, with broader themes listed beside the cloud.</li>
       <li><b>Runs on your laptop</b>Phones reach it through a free Cloudflare Quick Tunnel. Results are saved as CSV files.</li>
       <li><b>Phones follow you</b>When you move to the next question, every phone moves with you and waits for Start Vote.</li>
-      <li class="free"><b>Free and open source</b>MIT License: use it, change it and share it at no cost. No paid plan. Word-cloud grouping uses your own Claude Code login.</li>
+      <li class="free"><b>Free and open source</b>MIT License: use it, change it and share it at no cost. No paid plan. Word-cloud grouping runs through your own Claude Code or Antigravity login; simple_ars never asks for an API key.</li>
     </ul>
   </section>
 
@@ -54,7 +54,7 @@
     <ol class="steps">
       <li><b>Install the tools.</b>
         <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you) and <code>cloudflared</code>.
-        For text questions, also install <a href="https://claude.com/claude-code">Claude Code</a> and log in once; polls work without it.
+        For text questions, also install <a href="https://claude.com/claude-code">Claude Code</a> and log in once (or use Google's Antigravity CLI, below); polls work without it.
         <div class="os">macOS <span>Terminal, with <a href="https://brew.sh/">Homebrew</a></span></div>
 <pre><code>brew install uv cloudflared git
 curl -fsSL https://claude.ai/install.sh | bash
@@ -87,8 +87,19 @@ questions:
         <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
     </ol>
     <div class="callout">
-      <h3>Without Claude Code</h3>
-      <p>Claude Code is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
+      <h3>Prefer Google? Use Antigravity CLI</h3>
+      <p>If you have a Google account instead of Claude, install Google's Antigravity CLI, run <code>agy</code> once and log in with Google, then start with <code>--ai antigravity</code>. Claude stays the default.</p>
+<pre><code># macOS / Linux
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Windows (PowerShell)
+irm https://antigravity.google/cli/install.ps1 | iex
+
+uv run simple-ars questions/my-talk.yaml --ai antigravity</code></pre>
+      <p class="note">Antigravity can't switch its tools off by itself, so simple_ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p>
+    </div>
+    <div class="callout">
+      <h3>Without an AI CLI</h3>
+      <p>Claude Code (or Antigravity) is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
       <ul>
         <li><b>Grouping of similar answers.</b> Only identical answers merge, so "coding" and "寫程式" stay separate words.</li>
         <li><b>The themes list</b> beside the cloud.</li>

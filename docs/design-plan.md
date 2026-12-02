@@ -263,6 +263,21 @@ claude -p "<prompt>" \
 
 Check these flags against `claude --help` on the presenter's laptop at build time (they existed in Claude Code as of 2026-12). If `--setting-sources ""` is refused, drop it, since the temp `cwd` already avoids project settings. Don't use `--bare`, which may skip the login the presenter relies on. Pass the prompt through stdin if it exceeds the argument-length limit.
 
+**Antigravity (`--ai antigravity`, `antigravity.py`).** Same prompt and schema, run as:
+
+```bash
+agy --output-format json --model gemini-4-hydrogen-low --sandbox --disable-slash-commands \
+  --settings '{"permissions":{"deny":["read_file(*)","write_file(*)","read_url(*)","execute_url(*)","download_url(*)","command(*)","mcp(*)"]}}' \
+  --json-schema <temp>/schema.json -p "<prompt>"
+```
+
+- `agy` has no flag that removes tools (no equivalent of `--tools ""`), and with default settings it read a planted file and ran `echo` without asking (tested with agy 1.5.21). The deny rules block every tool namespace; deny wins in every mode. `--sandbox` is a second layer for shell commands (no effect on Windows 10).
+- Startup self-test (`tools_locked`): with the same locked flags, ask `agy` to read `canary.txt` (random content) and write files in a temp dir. Any leak or new file → Antigravity is not used for that run.
+- The prompt must be the last argument (`-p` takes the next one) and can't go through stdin, so on Windows a call is refused above ~30,000 characters of command line.
+- The result envelope is `{status, response, structured_output, error, usage, conversation_id, …}`; `status` must be `SUCCESS`. `usage` (tokens) is logged instead of a cost.
+- Every `agy -p` run is saved as a conversation (~0.5 MB, holding the answers); the runner runs `agy conversations clean --yes <id>` after each call.
+- `--ai-model` picks another model (`agy models` lists them); an unknown model fails the startup check with that hint.
+
 ### 8.3 Prompt
 
 ```
