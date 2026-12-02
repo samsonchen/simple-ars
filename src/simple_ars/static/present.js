@@ -111,7 +111,7 @@ function showFatal(msg) {
 function render() {
   if (!S.question) {
     const tp = S.title_page;
-    const k = ["title", tp.title, tp.subtitle, tp.code, S.public_url, S.questions.length].join("|");
+    const k = ["title", tp.title, tp.subtitle, S.code, S.public_url, S.questions.length].join("|");
     if (k !== layoutKey) { layoutKey = k; buildTitlePage(); }
     update();
     return;
@@ -119,7 +119,7 @@ function render() {
   const q = S.question, s = S.session;
   const hideNow = q.hide_results && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
-    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), q.code, S.language].join("|");
+    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
     build();
@@ -127,29 +127,38 @@ function render() {
   update();
 }
 
-function qrBlock(cls) {
-  const q = S.question;
-  const wrap = el("div", cls);
+// The same QR code and session code on every screen: they join the talk, not one question,
+// and the phone then moves to wherever the presenter is.
+function qrImage() {
   const box = el("div", "qrbox");
-  if (q.qr) {
+  if (S.qr) {
     const img = el("img");
     img.alt = "";
-    img.src = q.qr;
+    img.src = S.qr;
     box.append(img);
   }
-  wrap.append(box);
+  return box;
+}
+
+function codeChip(cls) {
+  const chip = el("div", cls);
+  chip.append(el("span", "k", inline("code")), document.createTextNode(S.code));
+  return chip;
+}
+
+function qrBlock(cls) {
+  const wrap = el("div", cls);
+  wrap.append(qrImage());
   const join = el("div", "joinline");
   join.append(document.createTextNode(S.public_host || ""));
-  if (q.code) {
-    const c = el("span", "nowrap");
-    c.append(el("span", "dim", ` · ${inline("code")} `), document.createTextNode(q.code));
-    join.append(c);
-  }
+  const c = el("span", "nowrap");
+  c.append(el("span", "dim", ` · ${inline("code")} `), document.createTextNode(S.code));
+  join.append(c);
   wrap.append(join);
   return wrap;
 }
 
-// Title page: talk title, a big QR to the landing page, and the session code. Only [Next ▶].
+// Title page: talk title, the big QR code and the session code. Only [Next ▶].
 function buildTitlePage() {
   clearTimeout(clearTimer);
   refs = {};
@@ -164,21 +173,10 @@ function buildTitlePage() {
   const text = el("div", "tp-text");
   text.append(el("h1", "title", tp.title));
   if (tp.subtitle) text.append(el("div", "subtitle", tp.subtitle));
-  text.append(el("div", "tp-join", inline(tp.code ? "join_scan_or_code" : "join_scan")));
+  text.append(el("div", "tp-join", inline("join_scan_or_code")));
   if (S.public_host) text.append(el("div", "tp-url", S.public_host));
-  if (tp.code) {
-    const chip = el("div", "chip tp-code");
-    chip.append(el("span", "k", inline("code")), document.createTextNode(tp.code));
-    text.append(chip);
-  }
-  const box = el("div", "qrbox");
-  if (tp.qr) {
-    const img = el("img");
-    img.alt = "";
-    img.src = tp.qr;
-    box.append(img);
-  }
-  page.append(text, box);
+  text.append(codeChip("chip tp-code"));
+  page.append(text, qrImage());
   stage.append(page);
 
   const foot = el("div", "foot");
@@ -213,11 +211,7 @@ function build() {
   if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
   left.append(eb);
   head.append(left);
-  if (q.code) {
-    const chip = el("div", "chip");
-    chip.append(el("span", "k", inline("code")), document.createTextNode(q.code));
-    head.append(chip);
-  }
+  head.append(codeChip("chip"));
   stage.append(head);
   stage.append(el("h1", "title", q.title));
   if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));

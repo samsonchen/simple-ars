@@ -172,6 +172,8 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     print("simple-ars ready", flush=True)
     print(f"Presenter:  {presenter}")
     print(f"Audience:   {engine.public_url}")
+    made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
+    print(f"Code:       {engine.join_code}{made_up}")
     print(f"Results:    {run_dir}/", flush=True)
     if sys.platform == "darwin":
         # Keep the laptop awake while the server runs.

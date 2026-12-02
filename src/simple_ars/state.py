@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import secrets
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
@@ -138,12 +139,15 @@ class Engine:
         presenter_key: str,
         sink: Sink,
         question_file: str = "",
+        generated_code: str | None = None,
     ):
         self.qfile = qfile
         self.run_secret = run_secret
         self.presenter_key = presenter_key
         self.sink = sink
         self.question_file = question_file
+        # Used when the file has no top-level `code`, so there is always a code on screen (decisions.md Q6).
+        self.generated_code = generated_code or f"{secrets.randbelow(10000):04d}"
         self.current_index = TITLE  # the run opens on the title page
         self.session_counter = 0
         self.session: Session | None = None
@@ -176,11 +180,10 @@ class Engine:
         i = self.qfile.index_of(qid)
         return self.qfile.questions[i] if i is not None else None
 
-    def question_by_code(self, code: str) -> Question | None:
-        for q in self.qfile.questions:
-            if q.code is not None and q.code == code:
-                return q
-        return None
+    @property
+    def join_code(self) -> str:
+        """The one session code for the whole talk: the file's `code`, or the one made up at start."""
+        return self.qfile.code or self.generated_code
 
     @property
     def on_title(self) -> bool:
@@ -462,6 +465,7 @@ class Engine:
             "presenter_key": self.presenter_key,
             "run_secret": self.run_secret.hex(),
             "question_file": self.question_file,
+            "generated_code": self.generated_code,
             "current_index": self.current_index,
             "current_question_id": self.current.id if self.current else None,
             "session_counter": self.session_counter,

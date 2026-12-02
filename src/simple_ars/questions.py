@@ -14,8 +14,11 @@ ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
 TOP_KEYS = {"title", "subtitle", "code", "language", "questions"}
-QUESTION_KEYS = {"id", "code", "type", "title", "subtitle", "options", "hide_results"}
+QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
+# Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
+QUESTION_CODE_RETIRED = ("per-question `code` is no longer used (ignored in {where}); people join with the one "
+                         "top-level `code`, shown on every screen")
 
 
 class _Loader(yaml.SafeLoader):
@@ -39,7 +42,6 @@ class Question:
     title: str
     subtitle: str = ""
     options: tuple[str, ...] = ()
-    code: str | None = None
     hide_results: bool = False
 
 
@@ -49,7 +51,7 @@ class QuestionFile:
     language: str
     questions: tuple[Question, ...]
     subtitle: str = ""        # shown on the title page
-    code: str | None = None   # session code: typed on the landing page to join before any question opens
+    code: str | None = None   # session code, shown on every screen; None → the engine makes one up at start
 
     def index_of(self, question_id: str) -> int | None:
         for i, q in enumerate(self.questions):
@@ -127,7 +129,7 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
 
     questions: list[Question] = []
     seen_ids: set[str] = set()
-    seen_codes: dict[str, str] = {session_code: "the title page"} if session_code else {}
+    old_codes: list[str] = []
 
     for i, raw in enumerate(raw_questions):
         label = f"question #{i + 1}"
@@ -146,7 +148,7 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
         for key in raw:
             if key in RETIRED_KEYS:
                 warnings.append(f"{label}: {RETIRED_KEYS[key]} (ignored)")
-            elif key not in QUESTION_KEYS:
+            elif key not in QUESTION_KEYS and key != "code":  # old per-question code: one warning below
                 warnings.append(f"{label}: unknown key '{key}' ignored")
 
         qtype = raw.get("type")
@@ -163,18 +165,8 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             errors.append(f"{label}: subtitle must be a string of at most 200 characters")
             subtitle = ""
 
-        code = raw.get("code")
-        if code is not None:
-            if not isinstance(code, str):
-                errors.append(f"{label}: code must be a quoted 4-digit string — quote the code, e.g. code: \"0123\"")
-                code = None
-            elif not CODE_RE.match(code):
-                errors.append(f"{label}: code must be exactly 4 digits (got {code!r})")
-                code = None
-            elif code in seen_codes:
-                errors.append(f"{label}: code {code} is already used by '{seen_codes[code]}'")
-            else:
-                seen_codes[code] = qid if isinstance(qid, str) else label
+        if "code" in raw:
+            old_codes.append(qid if isinstance(qid, str) else label)
 
         options = raw.get("options")
         opts: tuple[str, ...] = ()
@@ -206,11 +198,12 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
                 title=qtitle.strip(),
                 subtitle=subtitle.strip(),
                 options=opts,
-                code=code,
                 hide_results=hide,
             )
         )
 
+    if old_codes:
+        warnings.append(QUESTION_CODE_RETIRED.format(where=", ".join(old_codes)))
     if errors:
         raise QuestionFileError(errors)
     qf = QuestionFile(

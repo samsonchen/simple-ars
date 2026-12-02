@@ -160,8 +160,14 @@ def test_tokens_stable_and_distinct(engine):
     assert len(set(t)) == 3 and all(len(x) == 8 for x in t)
     assert t[0] == make_token(b"s" * 32, "q1")
     assert engine.question_by_token(t[1]).id == "q2"
-    assert engine.question_by_code("3333").id == "q3"
-    assert engine.question_by_code("9999") is None
+
+
+def test_join_code_uses_the_file_code_or_a_made_up_one(engine):
+    assert engine.qfile.code is None and engine.join_code == engine.generated_code
+    assert len(engine.join_code) == 4 and engine.join_code.isdigit()
+    assert engine.snapshot()["generated_code"] == engine.generated_code
+    engine.qfile = type(engine.qfile)(**{**vars(engine.qfile), "code": "2468"})
+    assert engine.join_code == "2468"
 
 
 def test_events_and_state_written(engine, sink):

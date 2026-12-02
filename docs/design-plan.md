@@ -76,6 +76,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
    simple-ars ready
    Presenter:  http://localhost:8000/present?key=Xa9…
    Audience:   https://lamp-ocean-river-mint.trycloudflare.com
+   Code:       1810 (session code; made up at start if the file has none)
    AI:         checking… (shown on presenter screen)
    Results:    runs/20261204-140512/
    ```
@@ -86,7 +87,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type, title, subtitle?, options?, code?, hide_results, cloud_language
+Question    id, type, title, subtitle?, options?, hide_results, cloud_language
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|voting|stopped,
@@ -141,7 +142,6 @@ title: "Software's 1811 — NDHU CSIE"   # optional, shown on landing page
 language: en                           # en | zh-TW | bilingual (default bilingual)
 questions:
   - id: ai-dividend                    # required, unique, [a-z0-9-]{1,40}
-    code: "1814"                       # optional, quoted, ^[0-9]{4}$, unique
     type: text                         # choice | text
     title: "Who should get the AI dividend, and why?"
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
@@ -157,7 +157,7 @@ questions:
 
 - `questions` is a list of 1 to 200 items.
 - `id` is unique and matches `^[a-z0-9-]{1,40}$`.
-- `code`: if present, a string matching `^[0-9]{4}$`, unique across the file. An unquoted YAML number such as `0123` is rejected with the hint "quote the code".
+- `code` (top level only): if present, a string matching `^[0-9]{4}$`. An unquoted YAML number such as `0123` is rejected with the hint "quote the code". Without it, the engine makes up a random 4-digit code at start (`Engine.join_code`). Questions have no `code` (decisions.md Q6); an old per-question `code` is ignored with one warning.
 - `type: choice` requires 2–8 non-empty `options`. `type: text` must not have `options`.
 - `title` is 1–200 characters. `subtitle` is 0–200. Options are 1–80 characters each.
 - Unknown keys produce a warning, not an error, so a future file still loads on an older build.
@@ -180,11 +180,11 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 | Path | Who | Notes |
 |---|---|---|
-| `GET /` | audience | landing: code box + [Go to current question →] |
+| `GET /` | audience | landing: code box; moves to the presenter's current question by itself |
 | `GET /q/{token}` | audience | question page |
-| `GET /join?code=1234` | audience | 302 to `/q/{token}`, or back to `/` with `?err=unknown_code` |
+| `GET /join?code=1234` | audience | session code → 302 to `/?joined=1`; anything else → `/?err=unknown_code` |
 | `GET /present?key=` | presenter | presenter screen |
-| `GET /qr/{token}.svg` | any | QR code for `<public_url>/q/{token}`, cached until the public URL changes |
+| `GET /qr/home.svg` | any | the one QR code, for `<public_url>/join?code=<session code>`, shown on every screen |
 | `GET /healthz` | any | `ok` |
 
 ### 6.2 Audience API
@@ -222,7 +222,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 ### 6.3 Presenter API
 
-`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, code, type), `current_index`, the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
+`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
 
 `POST /api/presenter/action`: see [§4.3](#43-actions).
 
@@ -345,7 +345,7 @@ All screens follow [§11](#11-visual-design-course-deck). The presenter screen i
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ QUESTION 3 OF 7                                          [CODE 1813]     │ eyebrow · code chip
+│ QUESTION 3 OF 7                                          [CODE 1810]     │ eyebrow · code chip
 │ If a model is 95% accurate, would you let it decide                      │ title 40/800
 │ who gets stopped by police?                                              │
 │ 如果模型準確率 95%，你願意讓它決定誰被警察盤查嗎？                            │ subtitle, grey-400
@@ -355,13 +355,13 @@ All screens follow [§11](#11-visual-design-course-deck). The presenter screen i
 │  │   QR 300px   │    ③ Only with a human check                           │
 │  │              │                                                        │
 │  └──────────────┘                                                        │
-│  lamp-ocean-river-mint.trycloudflare.com  ·  code 1813                   │ mono
+│  lamp-ocean-river-mint.trycloudflare.com  ·  code 1810                   │ mono
 │                                                                          │
 │  [ ◀ Previous ]                [ Start Vote ]               [ Next ▶ ]   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Without a code: no code chip, and the URL line shows the base URL only.
+- The code chip and QR code are the same on every question and on the title page: the session code and `/qr/home.svg`.
 - A text question shows "Open answer · up to 140 characters" in place of the options.
 - Status line, bottom left, in `caption` and `grey-500`: tunnel status ("Public URL ready", or "Tunnel reconnecting…" in amber), and AI status for text questions.
 - `reload_error` banner across the top in terracotta.
@@ -380,7 +380,7 @@ All screens follow [§11](#11-visual-design-course-deck). The presenter screen i
 │  No                   ███████████        15   36%    └────────────────┘  │
 │  Only with a human…   ███████             9   21%    lamp-ocean-river-   │ mono, wraps
 │                                                      mint.trycloudflare  │
-│                                                      .com · code 1813    │
+│                                                      .com · code 1810    │
 │                              [ Stop Vote ]                               │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
@@ -419,11 +419,11 @@ Clicking a cloud word (Voting or Stopped) hides it immediately. A small "Hidden:
 
 ### 10.5 Audience — landing page
 
-Title (from the file), a 4-digit numeric input (`inputmode="numeric"`, `maxlength=4`, auto-submits on the 4th digit), and a **[Go to current question →]** button when the presenter is on a question. An unknown code shows "No question with that code".
+Title (from the file), a 4-digit numeric input (`inputmode="numeric"`, `maxlength=4`, auto-submits on the 4th digit), and a **[Go to current question →]** button when the presenter is on a question. A wrong code shows "That code is not right. Check the screen." The landing page moves to the presenter's current question by itself.
 
 ### 10.6 UI strings ([`i18n.py`](#2-project-layout))
 
-Every fixed string exists in `en` and `zh-TW`. `bilingual` shows `English` with the `中文` on a second, smaller line. Examples: Waiting for the presenter to open voting / 等待講者開放投票, Vote received. Thank you. / 已收到你的投票，謝謝, Voting is closed. / 投票已結束, Go to current question / 前往目前的題目, Send / 送出, Enter the 4-digit code / 輸入 4 位數代碼.
+Every fixed string exists in `en` and `zh-TW`. `bilingual` shows `English` with the `中文` on a second, smaller line. Examples: Waiting for the presenter to open voting / 等待講者開放投票, Vote received. Thank you. / 已收到你的投票，謝謝, Voting is closed. / 投票已結束, Send / 送出, Enter the 4-digit code / 輸入 4 位數代碼.
 
 ## 11. Visual design (Course Deck)
 

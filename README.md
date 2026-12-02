@@ -5,7 +5,7 @@ A small self-hosted audience response system for talks and meetups of up to abou
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
 
-**How to use it: [docs/user-manual.md](docs/user-manual.md).**
+**How to use it: [docs/user-manual.md](docs/user-manual.md).** Website with screenshots: https://samsonchen.github.io/simple_ars/ ([中文](https://samsonchen.github.io/simple_ars/zh-tw/)).
 
 It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database.
 
@@ -27,10 +27,11 @@ It prints a presenter URL and opens it in your browser:
 simple-ars ready
 Presenter:  http://localhost:8000/present?key=Xa9…
 Audience:   https://lamp-ocean-river-mint.trycloudflare.com
+Code:       1810
 Results:    runs/20261204-140512/
 ```
 
-Put the presenter page on the projector. It opens on a title page with a QR code and the session code. Each question also shows its own QR code; people can open the audience URL and type a 4-digit code. Scanning the title-page QR code is the same as typing the session code. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
+Put the presenter page on the projector. It opens on a title page with a QR code and the session code. The same QR code and code stay on every screen, so latecomers can join any time. Scanning the QR code is the same as opening the audience URL and typing the code. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
 
 Options:
 
@@ -63,11 +64,10 @@ If the Quick Tunnel restarts, its URL changes. The presenter screen and QR codes
 ```yaml
 title: "My talk"        # required; shown on the title page
 subtitle: "Somewhere · 2026-12-04"
-code: "1810"            # optional session code on the title page, 4 digits, QUOTED
+code: "1810"            # session code, shown on every screen; 4 digits, QUOTED
 language: en            # en | zh-TW | bilingual (default) — fixed UI text and AI theme labels
 questions:
   - id: bubble          # unique, lowercase letters, digits, hyphens
-    code: "1814"        # optional, 4 digits, QUOTED
     type: choice        # choice (2–8 options) or text (up to 140 characters)
     title: "Bubble, or the price of building infrastructure?"
     subtitle: "泡沫，還是建設基礎設施的成本？"
@@ -78,7 +78,7 @@ questions:
     hide_results: true  # only the response count shows until Stop
 ```
 
-List order is presentation order. A question without `code` shows no code on screen; the QR code is the only way in. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
+List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 
 ## Results
 

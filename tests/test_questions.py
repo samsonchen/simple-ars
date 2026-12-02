@@ -15,7 +15,6 @@ def test_sample_file_loads():
     qf, warnings = parse_questions(Path("docs/questions.sample.yaml").read_text(encoding="utf-8"))
     assert qf.language == "en"
     assert len(qf.questions) == 7
-    assert qf.questions[1].code is None
     assert warnings == []
 
 
@@ -23,7 +22,7 @@ def test_defaults():
     qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: T}\n")
     q = qf.questions[0]
     assert qf.language == "bilingual"
-    assert q.hide_results is False and q.code is None
+    assert q.hide_results is False and qf.code is None
 
 
 def test_cloud_language_is_retired_with_a_warning():
@@ -42,11 +41,8 @@ def test_cloud_language_is_retired_with_a_warning():
         ("questions:\n  - {id: a, type: choice, title: T, options: [x]}", "2–8 options"),
         ("questions:\n  - {id: a, type: choice, title: T, options: [x, '']}", "option 2"),
         ("questions:\n  - {id: a, type: text, title: T, options: [x, y]}", "must not have options"),
-        ("questions:\n  - {id: a, type: text, title: T, code: 1234}", "quote the code"),
-        ("questions:\n  - {id: a, type: text, title: T, code: 0123}", "quote the code"),
-        ("questions:\n  - {id: a, type: text, title: T, code: '123'}", "exactly 4 digits"),
-        ("questions:\n  - {id: a, type: text, title: T, code: '1234'}\n  - {id: b, type: text, title: U, code: '1234'}",
-         "already used by 'a'"),
+        ("code: 1234\nquestions:\n  - {id: a, type: text, title: T}", "quote the code"),
+        ("code: '123'\nquestions:\n  - {id: a, type: text, title: T}", "exactly 4 digits"),
         ("language: zh-CN\nquestions:\n  - {id: a, type: text, title: T}", "language: must be"),
         ("questions:\n  - {id: a, type: text, title: T, hide_results: yes please}", "hide_results"),
         ("questions:\n  - {id: a, type: text, title: T\n", "YAML syntax error (line"),
@@ -81,5 +77,10 @@ def test_title_page_fields_and_session_code():
     qf, w = parse_questions('title: Talk\nsubtitle: Sub\ncode: "1000"\nquestions:\n  - {id: a, type: text, title: T}')
     assert (qf.title, qf.subtitle, qf.code, w) == ("Talk", "Sub", "1000", [])
     assert "quote the code" in errs("title: Talk\ncode: 1000\nquestions:\n  - {id: a, type: text, title: T}")
-    clash = errs('title: Talk\ncode: "1000"\nquestions:\n  - {id: a, code: "1000", type: text, title: T}')
-    assert "title page" in clash
+
+
+def test_question_codes_are_retired_with_one_warning():
+    qf, w = parse_questions('title: X\ncode: "1000"\nquestions:\n'
+                            '  - {id: a, code: "1000", type: text, title: T}\n  - {id: b, code: "1234", type: text, title: U}')
+    assert qf.code == "1000" and len(qf.questions) == 2
+    assert len(w) == 1 and "per-question `code` is no longer used" in w[0] and "a, b" in w[0]

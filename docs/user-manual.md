@@ -58,18 +58,16 @@ A minimal file:
 ```yaml
 title: "My talk"                  # required, shown on the title page
 subtitle: "Somewhere · 2026-12-04" # optional
-code: "1810"                      # optional session code, 4 digits, in quotes
+code: "1810"                      # session code, 4 digits, in quotes
 language: en                      # en | zh-TW | bilingual
 
 questions:
   - id: warm-up
-    code: "1811"
     type: choice
     title: "Have you used an AI coding tool?"
     options: ["Every day", "Sometimes", "Never"]
 
   - id: one-word
-    code: "1812"
     type: text
     title: "One word for AI in your work?"
     hide_results: true
@@ -81,7 +79,7 @@ questions:
 |---|---|---|
 | `title` | yes | Talk title, shown on the title page and on phones. |
 | `subtitle` | no | Second line on the title page. |
-| `code` | no | Session code shown on the title page. Typing it on the audience page, or scanning the title-page QR code, joins the session. |
+| `code` | no | The session code: one code for the whole talk, shown with the QR code on every screen. Typing it on the audience page, or scanning the QR code, joins. Without it, a random code is made up each time the app starts; set it if you print it on a handout or slide. |
 | `language` | no | Fixed text on phones and the presenter screen, and the language of AI theme labels: `en`, `zh-TW`, or `bilingual` (both). Default `bilingual`. |
 | `questions` | yes | The list of questions, in presentation order. |
 
@@ -94,13 +92,12 @@ questions:
 | `title` | yes | The question. |
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
-| `code` | no | 4 digits, in quotes. Without it, no code is shown and the QR code is the only way in. |
 | `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
 
 Rules:
 
-- Put codes in quotes: `code: "0123"`. Without quotes, YAML reads `0123` as a number.
-- Every code must be different, including the session code.
+- Put the code in quotes: `code: "0123"`. Without quotes, YAML reads `0123` as a number.
+- Questions don't have their own code. An old file with a `code` on a question still loads; that code is ignored and the app prints a warning.
 - Text answers can be up to 140 characters.
 
 If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml` is.
@@ -119,6 +116,7 @@ After 5–15 seconds it prints:
 simple-ars ready
 Presenter:  http://localhost:8000/present?key=Xa9…
 Audience:   https://some-random-words.trycloudflare.com
+Code:       1810
 Results:    runs/20261204-140512/
 ```
 
@@ -163,7 +161,7 @@ Each question has three states. Only the buttons allowed in that state are shown
 - **Clear Vote** needs two taps: the first changes it to "Tap again to clear". It starts a new round on the same question; everyone can vote again.
 - Leaving a question and coming back also starts a new round. Earlier rounds are kept in the results files.
 - ◀ Previous on question 1 goes back to the title page.
-- The QR code for the current question stays on screen in every state, so latecomers can join.
+- The same QR code and session code stay on screen on every question and in every state, so latecomers can join any time. They land on the question you are on.
 
 ### Text questions
 
@@ -192,7 +190,7 @@ If the tunnel restarts, its address changes. The QR codes update by themselves a
 
 ## 5. What the audience sees
 
-1. They scan a QR code (or open the address and type a code).
+1. They scan the QR code (or open the address and type the session code). The phone goes to the question you are on, or waits if you are still on the title page.
 2. While you are on a question but haven't started: the question and "Waiting for the presenter to open voting".
 3. While voting: options to tap, or a text box, then a Send button.
 4. After sending: "Vote received. Thank you."
@@ -258,7 +256,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | Presenter page says the key is missing or out of date | The app was restarted. Open the new Presenter address from the terminal. |
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
-| Question file error at start | Read the message; it names the question and line. Check that codes are quoted and unique. |
+| Question file error at start | Read the message; it names the question and line. Check that the code is quoted. |
 | "Address already in use" | Another copy is running, or use `--port 8001`. |
 
 ---

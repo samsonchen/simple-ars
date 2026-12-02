@@ -8,13 +8,13 @@
 # Rules (see docs/design-plan.md §5):
 #   - title: required. The run opens on a title page showing title, subtitle, a QR code
 #     to the audience address, and the session code.
-#   - code (top level): optional session code, 4 digits, QUOTED. Typing it on the audience
-#     page joins without a question; phones then jump to each question when voting starts.
-#     It must differ from every question code.
+#   - code: the session code, 4 digits, QUOTED. One code for the whole talk, shown with the
+#     QR code on every screen. Typing it (or scanning the QR code) joins; the phone then
+#     moves to whatever question the presenter is on. Leave it out and a random code is
+#     made up at each start, so set it if you print it on a handout or slide.
+#   - Questions have no code of their own (dropped 2026-12-02; an old one is ignored with a warning).
 #   - List order = presentation order.
 #   - id: unique, lowercase letters/digits/hyphens.
-#   - code: optional, exactly 4 digits, QUOTED, unique. No code → nothing shown on screen,
-#     and the QR code is the only way in.
 #   - type: choice (needs 2–8 options) or text (max 140 chars per answer).
 #   - hide_results: true → presenter sees only the response count until Stop.
 #   - AI grouping keeps each answer's own language in the word cloud (never translated);
@@ -23,18 +23,17 @@
 
 title: "Software's 1811"
 subtitle: "NDHU CSIE seminar · 2026-12-04"
-code: "1810"            # session code shown on the title page
+code: "1810"            # session code, shown on every screen
 language: en            # fixed UI text on phones and presenter screen: en | zh-TW | bilingual
 
 questions:
   # Slide 4 — opening
   - id: opening-most-complex
-    code: "1811"
     type: text
     title: "What's the most complex thing you've done with AI?"
     subtitle: "One sentence."
 
-  # Slide 11 — 1811 section, discussion (extra choice poll; no code on purpose, to test QR-only)
+  # Slide 11 — 1811 section, discussion (extra choice poll)
   - id: trucks-who-pays
     type: choice
     title: "When self-driving trucks reach your country, who should pay for the transition?"
@@ -47,7 +46,6 @@ questions:
 
   # Slide 14 — 1811 section, the AI dividend (open-ended per 12/01 decision)
   - id: ai-dividend
-    code: "1812"
     type: text
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
@@ -55,7 +53,6 @@ questions:
 
   # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
   - id: compas-95
-    code: "1813"
     type: choice
     title: "If a model is 95% accurate, would you let it decide who gets stopped by police?"
     subtitle: "如果模型準確率 95%，你願意讓它決定誰被警察盤查嗎？"
@@ -66,7 +63,6 @@ questions:
 
   # Slide 37 — invisible costs section, Zitron discussion (extra choice poll)
   - id: bubble-or-infrastructure
-    code: "1814"
     type: choice
     title: "AI spending: bubble, or the price of building infrastructure?"
     subtitle: "泡沫，還是建設基礎設施的成本？"
@@ -78,14 +74,12 @@ questions:
 
   # Slide 45 — who writes the new rules
   - id: who-writes-rules
-    code: "1815"
     type: text
     title: "In your country, who should write the rules for AI?"
     subtitle: "AI 的規則該由誰來寫？"
 
   # Slide 47 — closing
   - id: closing-forward-or-back
-    code: "1816"
     type: text
     title: "Will AI push your future forward, or hold it back?"
     subtitle: "One word, then one sentence why."

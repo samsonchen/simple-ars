@@ -126,7 +126,7 @@ def test_title_page_api(app, engine):
     assert s["status"] == "not_current" and s["current"]["state"] == "title"
     p = c.get("/api/presenter/state", headers={"X-ARS-Key": engine.presenter_key}).json()
     assert p["question"] is None and p["session"] is None and p["title_page"]["title"] == "Test talk"
-    assert p["title_page"]["url"] == "http://test.local/" and c.get(p["title_page"]["qr"]).status_code == 200
+    assert p["title_page"]["url"] == "http://test.local/" and c.get(p["qr"]).status_code == 200
 
 
 def test_etag_304(app, engine):
@@ -175,11 +175,22 @@ def test_audience_never_sees_results(app, engine):
 
 
 def test_join_by_code(app, engine):
+    # One session code for the whole talk; the landing page then moves to the presenter's question.
     c = TestClient(app, follow_redirects=False)
-    r = c.get("/join?code=1111")
-    assert r.status_code == 302 and r.headers["location"] == f"/q/{tok(engine, 'q1')}"
-    r = c.get("/join?code=9999")
-    assert r.headers["location"] == "/?err=unknown_code"
+    r = c.get(f"/join?code={engine.join_code}")
+    assert r.status_code == 302 and r.headers["location"] == "/?joined=1"
+    wrong = f"{(int(engine.join_code) + 1) % 10000:04d}"
+    assert c.get(f"/join?code={wrong}").headers["location"] == "/?err=unknown_code"
+
+
+def test_every_screen_shows_the_session_code_and_one_qr(app, engine):
+    c = TestClient(app)
+    title = c.get("/api/presenter/state", headers={"X-ARS-Key": engine.presenter_key}).json()
+    act(app, "next")
+    question = c.get("/api/presenter/state", headers={"X-ARS-Key": engine.presenter_key}).json()
+    assert title["code"] == question["code"] == engine.join_code
+    assert title["qr"] == question["qr"] and title["qr"].startswith("/qr/home.svg")
+    assert "code" not in question["question"] and all("code" not in q for q in question["questions"])
 
 
 def test_unknown_token(app):
@@ -197,7 +208,7 @@ def test_vote_body_limit(app, engine):
 
 
 def test_qr_svg(app, engine):
-    r = phone(app).get(f"/qr/{tok(engine, 'q1')}.svg")
+    r = phone(app).get("/qr/home.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and "<svg" in r.text
 
 
@@ -208,7 +219,9 @@ def test_pages_served(app, engine):
 
 
 def test_title_qr_joins_with_session_code(engine):
-    assert title_join_url(engine) == "http://test.local/?joined=1"  # no session code in the test file
+    # No `code` in the test file: the engine made one up, and the QR uses it.
+    assert len(engine.join_code) == 4 and engine.join_code.isdigit()
+    assert title_join_url(engine) == f"http://test.local/join?code={engine.join_code}"
     engine.qfile = type(engine.qfile)(**{**vars(engine.qfile), "code": "1000"})
     assert title_join_url(engine) == "http://test.local/join?code=1000"
     c = phone(create_app(engine))

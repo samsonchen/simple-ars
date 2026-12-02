@@ -34,9 +34,9 @@ uv run python tests/load_test.py                # 100 simulated phones through t
 - **One process, all state in memory** behind one `asyncio.Lock`. It supervises two kinds of child processes: `cloudflared` (restarted with back-off; URL changes on restart → QR cache cleared, `v` bumped) and short-lived `claude -p` calls. Both must be killed on Ctrl-C.
 - **Persistence** per run in `runs/<YYYYMMDD-HHMMSS>/`: append-only `events.jsonl` (flushed every write), `state.json` rewritten atomically after every change (enables crash resume with same presenter key, tokens, session and votes), `sessions.csv`/`answers.csv` (UTF-8 with BOM) written on session end.
 - **Presenter state machine** per question: Idle → Voting → Stopped → (Clear) → Idle. Prev/Next allowed only in Idle/Stopped. Arriving at a question or Clear always creates a new **session**; votes are one per device **per session**. Every presenter action carries `session_id`; mismatch → `409 stale`, disallowed action → `409 not_allowed` (this makes double taps harmless). Server enforces all rules regardless of UI.
-- **Title page**: the run opens on it (`current_index == -1`, no session, `engine.current is None`). Only Next is allowed there, with `session_id: null`; Previous from Q1 returns to it. The file's top-level `code` is a session code that sends phones to the landing page.
-- **Phones follow the presenter**: `/api/current` and the question-state `current` field say where the presenter is; whenever that is another question (any state), the phone page `location.replace`s itself there. There is no [Go to current question →] button any more. The title-page QR opens `/join?code=<session code>`.
-- **Question URLs** use `token = base32(hmac_sha256(run_secret, id))[:8]`; optional 4-digit `code` maps to the token via `/join`. Any question URL works anytime, but the page immediately moves to the presenter's current question (it stays put only while the presenter is on the title page).
+- **Title page**: the run opens on it (`current_index == -1`, no session, `engine.current is None`). Only Next is allowed there, with `session_id: null`; Previous from Q1 returns to it. The file's top-level `code` is the one session code for the whole talk (`Engine.join_code`; made up at start if missing). It and one QR code (`/qr/home.svg` → `/join?code=…`) are shown on every screen. Questions have no codes (decisions.md Q6, 2026-12-02).
+- **Phones follow the presenter**: `/api/current` and the question-state `current` field say where the presenter is; whenever that is another question (any state), the phone page `location.replace`s itself there. There is no [Go to current question →] button any more. The QR code opens `/join?code=<session code>`, which sends the phone to the landing page, which moves to the current question.
+- **Question URLs** use `token = base32(hmac_sha256(run_secret, id))[:8]`; phones use them to follow the presenter (no one types or scans them). Any question URL works anytime, but the page immediately moves to the presenter's current question (it stays put only while the presenter is on the title page).
 - **Device identity**: `ars_did` HttpOnly cookie with localStorage copy sent as `X-ARS-Device`; server order cookie → header → none (re-sets cookie from header). IP is logged only, never used for rules.
 - **Polling + ETags**: phones poll every 2s (stop while `document.hidden`), presenter every 1s; global version `v` drives `If-None-Match`/304.
 - **Hot reload** of the YAML by mtime every 1s (300 ms debounce). Keep position by question `id`; end the session if the question was removed or its `type`/`options` changed. Invalid file → keep last good version, show banner.
@@ -47,6 +47,10 @@ uv run python tests/load_test.py                # 100 simulated phones through t
 
 - Presenter screen: fixed 1280×720 stage scaled by CSS transform; Course Deck tokens (design-plan §11) as CSS variables in `app.css`, **light theme** (changed from dark on 2026-12-02, see decisions.md Q30); no icons/emoji; QR visible in every state.
 - Audience page must stay tiny (<50 KB, system fonts, one CSS + one JS module) and must not disturb other tabs: no `window.open`, no redirects of other tabs, no Service Worker/push/wake lock/sound/permission prompts, no work while hidden.
+
+## Website
+
+`site/` is the GitHub Pages site (English `index.html`, Traditional Chinese `zh-tw/index.html`, shared `style.css`), deployed by `.github/workflows/pages.yml` on push to `main`. Screenshots in `site/img/<en|zh-TW>/` come from the real app: `uv run --with playwright python tools/site/screens.py` (demo questions in `tools/site/demo.*.yaml`; needs network for `claude -p`, so run outside the sandbox). Re-run it after UI changes.
 
 ## Repo hygiene
 

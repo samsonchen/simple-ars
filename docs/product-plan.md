@@ -38,7 +38,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 
 | User | Device | What they need |
 |---|---|---|
-| **Presenter** | Laptop connected to the projector. Browser full-screen. | Show a question with its QR code, open and close voting, see live results, move between questions without mistakes. |
+| **Presenter** | Laptop connected to the projector. Browser full-screen. | Show a question with the join QR code, open and close voting, see live results, move between questions without mistakes. |
 | **Audience member** | Own phone, usually on campus Wi-Fi or 4G/5G. Opened from a camera QR scan, LINE, or a typed URL. | Answer the current question in a few seconds. Move to the next question without scanning again. |
 | **Question author** | Text editor or Claude Code. | Write and reorder questions in one file, including during the talk. |
 
@@ -47,7 +47,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 ### Presenter
 
 - P1. I run `uv run simple-ars questions.yaml` and get one presenter URL. I open it on the projector.
-- P2. The presenter screen shows the first question with its QR code, its 4-digit code (if the file has one), the question text, the options (for choice questions), and a **[Start Vote]** button.
+- P2. The presenter screen shows the first question with the QR code, the session code, the question text, the options (for choice questions), and a **[Start Vote]** button.
 - P3. Before voting, I can go **[Previous]** or **[Next]** if I'm on the wrong question.
 - P4. When I press **[Start Vote]**, the screen shows the question and live results. Prev and Next disappear. Only **[Stop Vote]** is available.
 - P5. When I press **[Stop Vote]**, voting closes. The final results stay on screen. I see **[Clear Vote]**, **[Previous]**, and **[Next]**.
@@ -60,8 +60,8 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 
 ### Audience
 
-- A1. I scan the QR code on the screen and land on that question's page. There is no login and no install.
-- A2. Alternatively, I open the base URL, type the 4-digit code, and land on that question's page.
+- A1. I scan the QR code on the screen and land on the presenter's current question. There is no login and no install.
+- A2. Alternatively, I open the base URL, type the 4-digit session code, and land on the presenter's current question (or wait on the landing page while the presenter is on the title page).
 - A3. Before voting opens, I see the question and "Waiting for the presenter to open voting".
 - A4. When voting opens (my page updates by itself), I pick one option or type up to 140 characters, then press **[Send]**.
 - A5. After sending, I see "Vote received". I can't vote again on this question until the presenter clears it or comes back to it later.
@@ -72,7 +72,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 ### Question author
 
 - Q1. I write one YAML file with a list of questions. List order is the presentation order.
-- Q2. Each question can have a fixed 4-digit code. If it has none, no code shows on screen and the QR code is the only way in.
+- Q2. One 4-digit session code for the whole talk (top-level `code`), shown with the QR code on every screen. Questions have no codes of their own. Without a `code` in the file, a random one is made up at start.
 - Q3. If I save a broken file during the talk, the presenter screen shows a warning and keeps using the last valid version.
 
 ## 5. Functional requirements
@@ -81,7 +81,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 
 - Format: YAML, UTF-8, one file per run. Path given on the command line. Schema in [design-plan.md §5](design-plan.md#5-question-file).
 - Top level: `title` (optional), `language` (`en` | `zh-TW` | `bilingual`, default `bilingual`), `questions` (list).
-- Per question: `id` (required, unique, slug-like), `type` (`choice` | `text`), `title` (required), `subtitle` (optional, e.g. the 中文 line), `options` (2–8 strings, choice only), `code` (optional, exactly 4 digits as a quoted string, unique), `hide_results` (optional, default `false`), `cloud_language` (optional, text only, overrides `language` for AI labels).
+- Per question: `id` (required, unique, slug-like), `type` (`choice` | `text`), `title` (required), `subtitle` (optional, e.g. the 中文 line), `options` (2–8 strings, choice only), `hide_results` (optional, default `false`), `cloud_language` (optional, text only, overrides `language` for AI labels).
 - The file is checked at startup. Errors stop startup with a clear message that includes the line or question id.
 - Hot reload: the server checks the file's modification time every second. A valid new version replaces the old one. The presenter stays on the same question `id`. If that question was removed, the presenter moves to the question now at the same position (or the last one), and the current session ends. An invalid version is ignored and a warning banner shows on the presenter screen until a valid version is saved.
 - Simplified Chinese is never generated by the system. Question text is shown exactly as written.
@@ -92,11 +92,11 @@ Each question, while the presenter is on it, is in one of three states:
 
 | State | Shows | Buttons |
 |---|---|---|
-| **Idle** | QR code (large), 4-digit code if any, join URL text, question, options preview | [Start Vote] · [Previous] · [Next] |
-| **Voting** | Question, live results (or count only if `hide_results`), response count, QR code + 4-digit code in a right-hand column | [Stop Vote] |
-| **Stopped** | Question, final results, response count, QR code + 4-digit code in a right-hand column | [Clear Vote] (tap twice) · [Previous] · [Next] |
+| **Idle** | QR code (large), session code, join URL text, question, options preview | [Start Vote] · [Previous] · [Next] |
+| **Voting** | Question, live results (or count only if `hide_results`), response count, QR code + session code in a right-hand column | [Stop Vote] |
+| **Stopped** | Question, final results, response count, QR code + session code in a right-hand column | [Clear Vote] (tap twice) · [Previous] · [Next] |
 
-- The QR code (and the code, if the question has one) is visible in **every** state, so people still opening the link can join at any time. It's largest in Idle and moves to a right-hand column, still scannable from the back of the room, once results are on screen.
+- The QR code and the session code are the same on every screen and visible in **every** state, so people still opening the link can join at any time. It's largest in Idle and moves to a right-hand column, still scannable from the back of the room, once results are on screen.
 
 - [Previous] is hidden on the first question. [Next] is hidden on the last.
 - The server enforces these rules too. A Next request while voting is rejected, even if a stale screen sends it.
@@ -122,9 +122,9 @@ Each question, while the presenter is on it, is in one of three states:
 ### 5.5 Audience navigation
 
 - Each question has its own URL. A phone on Q1's URL stays on Q1 until the person taps something.
-- The base URL shows a 4-digit code box and, while the presenter is on a question, a [Go to current question →] button.
+- The base URL shows a 4-digit code box. After the session code is entered, the page moves to the presenter's current question by itself.
 - Every question page shows [Go to current question →] when the presenter's current question is a different question. The button always targets the presenter's current question. **Superseded 2026-12-02:** phones now follow the presenter by themselves and this button was removed; see decisions.md Q5/Q23.
-- Codes that don't exist show "No question with that code".
+- A wrong code shows "That code is not right. Check the screen."
 
 ### 5.6 Results display
 
@@ -181,7 +181,7 @@ Each milestone must work on its own, so a partial build is still usable on 12/04
 | # | Milestone | Done when |
 |---|---|---|
 | M1 | Choice polls end to end on localhost | Question file loads; presenter Idle/Voting/Stopped flow works; phones (same Wi-Fi, `--no-tunnel`) vote; one vote per device per session; results log written. |
-| M2 | Public access | Quick Tunnel starts automatically; QR codes and codes work; base URL code box and [Go to current question →]; `--public-url` works. |
+| M2 | Public access | Quick Tunnel starts automatically; the QR code and session code work; base URL code box; `--public-url` works. |
 | M3 | Open text with raw cloud | Text questions accept answers; raw cloud and [Show answers]; click a word to hide it. |
 | M4 | AI grouping | `claude -p` grouping with terms, themes, bilingual labels, moderation, fallbacks; startup check. |
 | M5 | Hardening | Hot reload, crash recovery, CSV export, load test with 100 simulated phones through the tunnel, Course Deck styling pass. |
@@ -195,7 +195,7 @@ M1–M3 are required for 12/04. M4 is strongly wanted. M5 items can slip except 
 3. Stop, Clear (two taps), Start again: the same phones can vote again.
 4. Next → Previous: the question is fresh, and phones can vote again.
 5. While the presenter is on Q3, a phone still on Q1 moves to Q3 by itself within about 2 seconds. (Changed 2026-12-02.)
-6. Entering a valid code on the base URL opens that question. An unknown code shows an error.
+6. Entering the session code on the base URL opens the presenter's current question. A wrong code shows an error.
 7. A text question with answers like "cheap", "lower cost", 「便宜」 groups into one cloud entry within about 10s.
 8. Kill the server during Voting and restart it: same question, same votes, still Voting.
 9. Save a broken YAML: warning banner, nothing breaks. Fix it: banner goes away.

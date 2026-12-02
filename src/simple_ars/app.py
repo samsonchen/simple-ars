@@ -71,13 +71,10 @@ def create_app(engine: Engine) -> FastAPI:
 
     @app.get("/join")
     async def join(code: str = "") -> RedirectResponse:
-        code = code.strip()
-        if engine.qfile.code and code == engine.qfile.code:
-            return RedirectResponse("/?joined=1", status_code=302)  # session code: wait on the landing page
-        q = engine.question_by_code(code)
-        if q is None:
-            return RedirectResponse("/?err=unknown_code", status_code=302)
-        return RedirectResponse(f"/q/{engine.token_for(q.id)}", status_code=302)
+        # One session code for the whole talk. The landing page then moves to the presenter's question.
+        if code.strip() == engine.join_code:
+            return RedirectResponse("/?joined=1", status_code=302)
+        return RedirectResponse("/?err=unknown_code", status_code=302)
 
     @app.get("/present")
     async def present(request: Request) -> Response:
@@ -91,17 +88,10 @@ def create_app(engine: Engine) -> FastAPI:
 
     @app.get("/qr/home.svg")
     async def qr_home() -> Response:
-        """Title-page QR: joins as if the session code had been typed."""
+        """The one QR code, on every screen: joins as if the session code had been typed."""
         if not engine.public_url:
             return PlainTextResponse("Not found", status_code=404)
         return Response(qr_svg(title_join_url(engine)), media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
-
-    @app.get("/qr/{token}.svg")
-    async def qr(token: str) -> Response:
-        if engine.question_by_token(token) is None or not engine.public_url:
-            return PlainTextResponse("Not found", status_code=404)
-        svg = qr_svg(f"{engine.public_url}/q/{token}")
-        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
 
     # ---- audience API ----------------------------------------------------
 
@@ -237,8 +227,7 @@ p{color:#5c5c5c;margin:8px 0}</style></head><body><main>
 
 
 def title_join_url(engine: Engine) -> str:
-    code = engine.qfile.code
-    return f"{engine.public_url}/join?code={code}" if code else f"{engine.public_url}/?joined=1"
+    return f"{engine.public_url}/join?code={engine.join_code}"
 
 
 def current_info(engine: Engine) -> dict:
@@ -255,12 +244,16 @@ def presenter_payload(engine: Engine) -> dict:
     s = engine.session
     public = engine.public_url or ""
     qf = engine.qfile
+    code = engine.join_code
+    qr = f"/qr/home.svg?u={abs(hash((public, code)))}" if public else ""
     base = {
         "v": engine.v,
         "title": qf.title,
         "language": qf.language,
         "ui": ui_strings(qf.language),
-        "questions": [{"id": x.id, "title": x.title, "code": x.code, "type": x.type} for x in qf.questions],
+        "questions": [{"id": x.id, "title": x.title, "type": x.type} for x in qf.questions],
+        "code": code,  # the session code, shown on every screen
+        "qr": qr,      # the one QR code, shown on every screen
         "current_index": engine.current_index,
         "public_url": public,
         "public_host": urlsplit(public).netloc if public else "",
@@ -276,9 +269,7 @@ def presenter_payload(engine: Engine) -> dict:
             "title_page": {
                 "title": qf.title,
                 "subtitle": qf.subtitle,
-                "code": qf.code,
                 "url": f"{public}/" if public else "",
-                "qr": f"/qr/home.svg?u={abs(hash((public, qf.code)))}" if public else "",
             },
             "question": None,
             "session": None,
@@ -299,11 +290,8 @@ def presenter_payload(engine: Engine) -> dict:
             "title": q.title,
             "subtitle": q.subtitle,
             "options": list(q.options),
-            "code": q.code,
             "hide_results": q.hide_results,
             "token": token,
-            "url": f"{public}/q/{token}" if public else "",
-            "qr": f"/qr/{token}.svg?u={abs(hash(public))}" if public else "",
         },
         "session": session,
     }

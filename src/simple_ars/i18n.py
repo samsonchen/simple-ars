@@ -16,7 +16,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "cookies_needed": ("Please allow cookies in this browser to vote.", "請允許這個瀏覽器使用 Cookie 才能投票"),
     "unknown_question": ("This question link is not valid.", "這個題目連結無效"),
     "enter_code": ("Enter the 4-digit code", "輸入 4 位數代碼"),
-    "unknown_code": ("No question with that code", "沒有這個代碼的題目"),
+    "unknown_code": ("That code is not right. Check the screen.", "代碼不對，請看投影畫面上的代碼"),
     "no_current": ("No question is open yet.", "目前還沒有題目"),
     "text_placeholder": ("Type your answer", "輸入你的回答"),
     "reconnecting": ("Reconnecting…", "重新連線中…"),
@@ -48,7 +48,6 @@ STRINGS: dict[str, tuple[str, str]] = {
     "hidden_n": ("Hidden", "已隱藏"),
     "grouping": ("Grouping…", "分組中…"),
     "no_answers_yet": ("No answers yet", "還沒有回答"),
-    "join_scan": ("Scan to join", "掃描 QR code 加入"),
     "join_scan_or_code": ("Scan to join, or open this address and enter the code", "掃描 QR code 加入，或開啟這個網址並輸入代碼"),
     # audience: title page / auto-jump
     "joined": ("You're in. Questions will appear here when voting starts.", "你已加入。開始投票時，題目會自動出現在這裡"),

@@ -9,7 +9,6 @@ title: Test talk
 language: en
 questions:
   - id: q1
-    code: "1111"
     type: choice
     title: First?
     options: [A, B, C]
@@ -17,7 +16,6 @@ questions:
     type: text
     title: Second?
   - id: q3
-    code: "3333"
     type: choice
     title: Third?
     hide_results: true
