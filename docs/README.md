@@ -2,7 +2,9 @@
 
 A small self-hosted audience response system: multiple-choice polls and AI-grouped word clouds, run from the presenter's laptop through a free tunnel. Built for talks and meetups of up to about 100 people.
 
-Read in this order:
+Using simple_ars: [user-manual.md](user-manual.md).
+
+Building simple_ars — read in this order:
 
 1. [product-plan.md](product-plan.md) — what it does, user stories, rules, milestones, acceptance tests
 2. [design-plan.md](design-plan.md) — architecture, state machine, API, AI pipeline, screens, Course Deck styling

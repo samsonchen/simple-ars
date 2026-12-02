@@ -1,0 +1,256 @@
+# simple_ars — User Manual
+
+simple_ars runs live polls and word clouds for a talk of up to about 100 people. It runs on your laptop. The audience joins from their phones by scanning a QR code; they don't install anything or sign up.
+
+- **Multiple-choice polls** show live bar charts on the projector.
+- **Open-text questions** show a word cloud. Answers that mean the same thing are grouped by Claude, in English or Chinese.
+
+Results appear only on the projector, never on phones.
+
+---
+
+## 1. Install (once)
+
+You need a Mac or Linux laptop with:
+
+| Tool | Install | Used for |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | runs the app (installs Python for you) |
+| cloudflared | `brew install cloudflared` ([other platforms](https://developers.cloudflare.com/tunnel/downloads/)) | gives phones a public address to your laptop |
+| [Claude Code](https://claude.com/claude-code) | install, then run `claude` once and log in | groups text answers; polls work without it |
+
+Then get the code:
+
+```bash
+git clone https://github.com/samsonchen/simple_ars.git
+cd simple_ars
+```
+
+---
+
+## 2. Write your question file
+
+Copy the sample and edit it:
+
+```bash
+cp questions/sample.yaml questions/my-talk.yaml
+```
+
+A minimal file:
+
+```yaml
+title: "My talk"                  # required, shown on the title page
+subtitle: "Somewhere · 2026-12-04" # optional
+code: "1810"                      # optional session code, 4 digits, in quotes
+language: en                      # en | zh-TW | bilingual
+
+questions:
+  - id: warm-up
+    code: "1811"
+    type: choice
+    title: "Have you used an AI coding tool?"
+    options: ["Every day", "Sometimes", "Never"]
+
+  - id: one-word
+    code: "1812"
+    type: text
+    title: "One word for AI in your work?"
+    hide_results: true
+```
+
+**Top level**
+
+| Key | Required | Meaning |
+|---|---|---|
+| `title` | yes | Talk title, shown on the title page and on phones. |
+| `subtitle` | no | Second line on the title page. |
+| `code` | no | Session code shown on the title page. Typing it on the audience page, or scanning the title-page QR code, joins the session. |
+| `language` | no | Fixed text on phones and the presenter screen, and the language of AI theme labels: `en`, `zh-TW`, or `bilingual` (both). Default `bilingual`. |
+| `questions` | yes | The list of questions, in presentation order. |
+
+**Each question**
+
+| Key | Required | Meaning |
+|---|---|---|
+| `id` | yes | Unique name: lowercase letters, digits, hyphens. |
+| `type` | yes | `choice` or `text`. |
+| `title` | yes | The question. |
+| `subtitle` | no | A second line, e.g. a translation. |
+| `options` | for `choice` | 2 to 8 options. |
+| `code` | no | 4 digits, in quotes. Without it, no code is shown and the QR code is the only way in. |
+| `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
+
+Rules:
+
+- Put codes in quotes: `code: "0123"`. Without quotes, YAML reads `0123` as a number.
+- Every code must be different, including the session code.
+- Text answers can be up to 140 characters.
+
+If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml` is.
+
+---
+
+## 3. Start
+
+```bash
+uv run simple-ars questions/my-talk.yaml
+```
+
+After 5–15 seconds it prints:
+
+```
+simple-ars ready
+Presenter:  http://localhost:8000/present?key=Xa9…
+Audience:   https://some-random-words.trycloudflare.com
+Results:    runs/20261204-140512/
+```
+
+and opens the presenter page in your browser. Put that page on the projector, full screen. On a Mac the laptop is kept awake while the app runs.
+
+Options:
+
+| Option | Use |
+|---|---|
+| `--port 8000` | Local port. |
+| `--no-tunnel` | Same Wi-Fi only (`http://<laptop IP>:8000`). For testing at home. |
+| `--public-url URL` | You run your own tunnel to `http://127.0.0.1:<port>`; see [tunnel-setup.md](tunnel-setup.md). |
+| `--no-browser` | Don't open the presenter page. |
+| `--runs-dir DIR` | Where results go (default `runs/`). |
+
+To stop: press Ctrl-C in the terminal. Results are saved when it stops.
+
+The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each start makes a new key; after a restart, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
+
+---
+
+## 4. Present
+
+### Title page
+
+The run opens on a title page: your title, the address, the session code, and a large QR code. Leave it up while people come in. Scanning the QR code is the same as typing the session code: the phone shows "You're in" and waits.
+
+The title page has only **Next ▶**.
+
+### Each question
+
+Each question has three states. Only the buttons allowed in that state are shown.
+
+| State | Screen | Buttons |
+|---|---|---|
+| Idle | Question, options, QR code | Start Vote, ◀ Previous, Next ▶ |
+| Voting | Live results (or only the count, with `hide_results`) | Stop Vote |
+| Stopped | Final results | Clear Vote, ◀ Previous, Next ▶ |
+
+- When you go to a question, every phone with the page open moves to it by itself within about 2 seconds and waits for Start Vote. When you press Start Vote, phones can answer.
+- Each phone gets one vote per round.
+- **Clear Vote** needs two taps: the first changes it to "Tap again to clear". It starts a new round on the same question; everyone can vote again.
+- Leaving a question and coming back also starts a new round. Earlier rounds are kept in the results files.
+- ◀ Previous on question 1 goes back to the title page.
+- The QR code for the current question stays on screen in every state, so latecomers can join.
+
+### Text questions
+
+- The word cloud first shows answers as typed. After Claude groups them (usually 5–15 seconds), the cloud switches to grouped words, and the list on the right shows themes with counts. A small "Grouping…" label shows while Claude is working.
+- Words keep the audience's own language. A group that merged answers in different languages is drawn with each wording on its own line inside a circle, e.g. "cooking" over "燒飯".
+- Click a word or circle to hide it from the projector. A "Hidden: … ✕" chip appears below the cloud; click it to bring the word back.
+- Answers that are abusive, hateful, sexual, or aimed at a person are hidden automatically.
+- After Stop Vote, **Show answers** lists every answer as typed. Automatically hidden ones are under "Hidden (n)". This is on the projector too, so check before you click it.
+
+### Status line
+
+The bottom line of the presenter screen:
+
+| Text | Meaning |
+|---|---|
+| Public URL ready | Phones anywhere can reach you. |
+| Tunnel starting… / Tunnel reconnecting… | Wait; phones may not reach you right now. |
+| Public URL not reachable from this laptop yet | Usually a slow address lookup on the laptop itself; phones are normally fine. It clears within about a minute. |
+| Same Wi-Fi only (--no-tunnel) | Only phones on the same network can join. |
+| AI grouping unavailable — showing raw answers | Text questions show answers as typed. See Troubleshooting. |
+| Server not responding… | The app stopped or the laptop is overloaded. |
+
+If the tunnel restarts, its address changes. The QR codes update by themselves and an amber banner says "Tunnel restarted — audience needs to rescan". Ask people to scan again.
+
+---
+
+## 5. What the audience sees
+
+1. They scan a QR code (or open the address and type a code).
+2. While you are on a question but haven't started: the question and "Waiting for the presenter to open voting".
+3. While voting: options to tap, or a text box, then a Send button.
+4. After sending: "Vote received. Thank you."
+5. When you move to another question, their page follows.
+
+Phones never see results. The page doesn't open other tabs, ask for permissions, play sound, or run in the background.
+
+---
+
+## 6. After the talk
+
+Each run has its own folder, `runs/<date-time>/`:
+
+| File | Contents |
+|---|---|
+| `sessions.csv` | One row per round: question, start and stop time, total, results. Opens in Excel, Chinese included. |
+| `answers.csv` | Every text answer, with its grouped word, theme, and whether it was hidden. |
+| `events.jsonl` | Every action and vote, in order. |
+| `ai_calls.jsonl` | Every Claude call in full: prompt, output, time, cost, errors. |
+| `state.json` | Where the run was, saved after every change. |
+
+---
+
+## 7. AI grouping and cost
+
+Text questions call `claude -p` with the Haiku model, using your own Claude login. While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; in testing each call cost about US$0.001–0.002.
+
+The terminal prints one line per call, for example:
+
+```
+[14:40:08] AI round 1 [one-word]: grouping 13 answers with claude -p…
+[14:40:21] AI round 1: done in 12.7s: 9 terms, 4 themes, 0 hidden
+```
+
+If Claude is missing, not logged in, or fails 3 times in a row on one round, that round shows answers as typed. Polls are not affected.
+
+---
+
+## 8. Before every talk
+
+Allow 10 minutes:
+
+1. Start the app at the venue, on the network you will use.
+2. Wait for "Public URL ready" on the status line.
+3. Turn Wi-Fi off on your own phone and scan the title-page QR code over mobile data.
+4. Go to a question, Start Vote, send a vote from your phone, and check it appears.
+5. Do the same for one text question and check the cloud appears.
+6. Restart the app so the real run starts clean, and open the new Presenter address.
+
+More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
+
+---
+
+## 9. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "cloudflared not found" | `brew install cloudflared`, or start with `--no-tunnel` for same-Wi-Fi only. |
+| Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
+| Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |
+| Presenter page says the key is missing or out of date | The app was restarted. Open the new Presenter address from the terminal. |
+| "AI grouping unavailable" | Run `claude` once in a terminal and log in, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
+| A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
+| Question file error at start | Read the message; it names the question and line. Check that codes are quoted and unique. |
+| "Address already in use" | Another copy is running, or use `--port 8001`. |
+
+---
+
+## 10. Current limits
+
+- Editing the question file while the app runs has no effect yet; restart the app to load changes.
+- A restart starts a new run with a new presenter key, new question links, and a new tunnel address. Rounds from the earlier run stay in its own folder. Resuming an interrupted run is not built yet.
+- The Quick Tunnel has no uptime guarantee from Cloudflare. If you need a fixed address, see [tunnel-setup.md](tunnel-setup.md).
+- Designed for about 100 people at a time.
+
+---
+
+Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple_ars

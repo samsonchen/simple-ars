@@ -5,6 +5,8 @@ A small self-hosted audience response system for talks and meetups of up to abou
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
 
+**How to use it: [docs/user-manual.md](docs/user-manual.md).**
+
 It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database.
 
 ## Requirements
