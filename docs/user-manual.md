@@ -71,7 +71,7 @@ If you have a Google account (for example a Google AI plan) and no Claude, text 
 4. Start simple_ars with `--ai antigravity`:
 
    ```bash
-   uv run simple-ars questions/my-talk.yaml --ai antigravity
+   uv run simple-ars questions/sample.yaml --ai antigravity
    ```
 
 The default model is `gemini-4-hydrogen-low` (fast). `agy models` lists the models your account has; pick another with `--ai-model <name>`.

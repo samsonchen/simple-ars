@@ -70,7 +70,17 @@ claude    # 登入後離開</code></pre>
       <li><b>下載程式碼。</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>
-      <li><b>寫題目檔</b>（YAML），或從 <code>questions/sample.yaml</code> 改起。
+      <li><b>用範例題目執行。</b>瀏覽器會自動開啟講者頁面，把它投影出來即可。選擇用哪個 AI 分組文字回答：
+<pre><code># 使用 Claude Code（預設）
+uv run simple-ars questions/sample.yaml
+
+# 或使用 Google Antigravity
+uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
+        <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
+      <li><b>寫自己的題目。</b>複製範例、修改內容，再用同樣的方式執行你的檔案。
+<pre><code>cp questions/sample.yaml questions/my-talk.yaml
+uv run simple-ars questions/my-talk.yaml</code></pre>
+        題目檔長這樣：
 <pre><code>title: "我的演講"
 code: "2000"              # 整場一個代碼，每個畫面都會顯示
 language: zh-TW           # en | zh-TW | bilingual
@@ -82,9 +92,6 @@ questions:
   - id: what-for
     type: text            # 開放回答，最多 140 字
     title: "你最常用 AI 做什麼？"</code></pre></li>
-      <li><b>執行。</b>瀏覽器會自動開啟講者頁面，把它投影出來即可。
-<pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
-        <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
     </ol>
     <div class="callout">
       <h3>想用 Google？改用 Antigravity CLI</h3>
@@ -94,7 +101,7 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash
 # Windows（PowerShell）
 irm https://antigravity.google/cli/install.ps1 | iex
 
-uv run simple-ars questions/my-talk.yaml --ai antigravity</code></pre>
+uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
       <p class="note">Antigravity 本身無法關閉工具，所以 simple_ars 一律封鎖它所有的工具，並在啟動時測試封鎖是否有效；測試沒通過就不會使用它。</p>
     </div>
     <div class="callout">

@@ -70,7 +70,17 @@ claude    # log in, then quit</code></pre>
       <li><b>Get the code.</b>
 <pre><code>git clone https://github.com/samsonchen/simple_ars.git
 cd simple_ars</code></pre></li>
-      <li><b>Write your questions</b> in a YAML file, or start from <code>questions/sample.yaml</code>.
+      <li><b>Run it with the sample questions.</b> The presenter page opens in your browser; put it on the projector. Choose the AI that groups text answers:
+<pre><code># with Claude Code (default)
+uv run simple-ars questions/sample.yaml
+
+# or with Google Antigravity
+uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
+        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
+      <li><b>Write your own questions.</b> Copy the sample, edit it, and run your file the same way.
+<pre><code>cp questions/sample.yaml questions/my-talk.yaml
+uv run simple-ars questions/my-talk.yaml</code></pre>
+        A question file looks like this:
 <pre><code>title: "My talk"
 code: "2000"              # one code for the whole talk, on every screen
 language: en              # en | zh-TW | bilingual
@@ -82,9 +92,6 @@ questions:
   - id: what-for
     type: text            # open answer, up to 140 characters
     title: "What do you mostly use AI for?"</code></pre></li>
-      <li><b>Run it.</b> The presenter page opens in your browser; put it on the projector.
-<pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
-        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
     </ol>
     <div class="callout">
       <h3>Prefer Google? Use Antigravity CLI</h3>
@@ -94,7 +101,7 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash
 # Windows (PowerShell)
 irm https://antigravity.google/cli/install.ps1 | iex
 
-uv run simple-ars questions/my-talk.yaml --ai antigravity</code></pre>
+uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
       <p class="note">Antigravity can't switch its tools off by itself, so simple_ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p>
     </div>
     <div class="callout">

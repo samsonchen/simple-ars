@@ -35,9 +35,14 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
+Run the sample question file:
+
 ```bash
-uv run simple-ars questions/sample.yaml
+uv run simple-ars questions/sample.yaml                    # text answers grouped by Claude Code (default)
+uv run simple-ars questions/sample.yaml --ai antigravity   # or by Google Antigravity (agy)
 ```
+
+For your own talk, copy the sample and run your copy: `cp questions/sample.yaml questions/my-talk.yaml`, then `uv run simple-ars questions/my-talk.yaml`.
 
 It prints a presenter URL and opens it in your browser:
 
