@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>simple_ars — 在你的筆電上執行的即時投票系統</title>
-<meta name="description" content="小型、自己架設的即時回饋系統：選擇題投票與 AI 分組的文字雲，在你的筆電上執行，聽眾用手機參與。">
+<title>simple_ars — 免費、開源，在你的筆電上執行的即時投票系統</title>
+<meta name="description" content="免費、開源（MIT 授權）、自己架設的即時回饋系統：選擇題投票與 AI 分組的文字雲，在你的筆電上執行，聽眾用手機參與。">
 <link rel="alternate" hreflang="en" href="../">
 <link rel="alternate" hreflang="zh-Hant-TW" href="./">
 <link rel="stylesheet" href="../style.css">
@@ -25,8 +25,9 @@
 
 <main class="wrap">
   <div class="hero">
+    <p class="badge"><b>免費</b> · <b>開源</b> · MIT 授權</p>
     <h1>演講現場的即時投票與文字雲，在你的筆電上就能執行。</h1>
-    <p class="lead">simple_ars 是一個小型的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫。</p>
+    <p class="lead">simple_ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
     <div class="cta">
       <a class="btn primary" href="#start">快速開始</a>
       <a class="btn" href="https://github.com/samsonchen/simple_ars">GitHub 原始碼</a>
@@ -43,6 +44,7 @@
       <li><b>開放式文字雲</b>意思相同的回答，不論中文或英文，都會由 Claude 合併成一個圈起來的詞，旁邊列出較大的主題。</li>
       <li><b>在你的筆電上執行</b>手機透過免費的 Cloudflare Quick Tunnel 連進來。結果存成 CSV 檔。</li>
       <li><b>手機跟著你走</b>你切到下一題時，所有手機會自動跟著切換，等你按「開始投票」。</li>
+      <li class="free"><b>免費、開源</b>MIT 授權：可以免費使用、修改與分享。沒有付費方案。文字雲分組使用你自己的 Claude Code 登入。</li>
     </ul>
   </section>
 
@@ -128,7 +130,7 @@ questions:
 </main>
 
 <footer>
-  <div class="wrap">simple_ars by Samson Chen · MIT License · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
+  <div class="wrap">simple_ars by Samson Chen · 免費、開源，MIT 授權 · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
 </footer>
 </body>
 </html>

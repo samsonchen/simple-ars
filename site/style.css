@@ -35,6 +35,10 @@ header nav a:hover { color: var(--ink); }
 .hero { padding: 56px 0 24px; }
 .hero h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.15; color: var(--ink); margin: 0 0 16px; letter-spacing: -.01em; }
 .hero p.lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 46em; margin: 0 0 24px; }
+.badge { display: inline-block; margin: 0 0 16px; padding: 4px 12px; border-radius: 999px; font-size: 14px;
+  color: #1d5b45; background: #e3f1ea; border: 1px solid #b9dcca; }
+.badge b { color: #14432f; }
+.points li.free { grid-column: 1 / -1; border-color: #b9dcca; background: #f3faf6; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
 .btn { display: inline-block; padding: 10px 20px; border-radius: 10px; font-weight: 600; text-decoration: none;
   border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
