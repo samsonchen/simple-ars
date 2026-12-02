@@ -1,0 +1,68 @@
+"""Fixed UI strings in en / zh-TW / bilingual (design-plan §10.6). Traditional Chinese (Taiwan) only."""
+
+from __future__ import annotations
+
+# key: (English, 繁體中文)
+STRINGS: dict[str, tuple[str, str]] = {
+    # audience
+    "waiting": ("Waiting for the presenter to open voting", "等待講者開放投票"),
+    "voted": ("Vote received. Thank you.", "已收到你的投票，謝謝"),
+    "closed": ("Voting is closed.", "投票已結束"),
+    "not_current": ("This question is not open right now.", "這個題目目前沒有開放"),
+    "send_vote": ("Send vote", "送出投票"),
+    "send": ("Send", "送出"),
+    "send_failed": ("Couldn't send — try again", "無法送出，請再試一次"),
+    "round_changed": ("This round has changed", "這一輪已經更新"),
+    "cookies_needed": ("Please allow cookies in this browser to vote.", "請允許這個瀏覽器使用 Cookie 才能投票"),
+    "unknown_question": ("This question link is not valid.", "這個題目連結無效"),
+    "enter_code": ("Enter the 4-digit code", "輸入 4 位數代碼"),
+    "unknown_code": ("No question with that code", "沒有這個代碼的題目"),
+    "no_current": ("No question is open yet.", "目前還沒有題目"),
+    "text_placeholder": ("Type your answer", "輸入你的回答"),
+    "reconnecting": ("Reconnecting…", "重新連線中…"),
+    # presenter
+    "question_n_of_m": ("Question {n} of {m}", "第 {n} 題，共 {m} 題"),
+    "voting": ("Voting", "投票中"),
+    "voting_closed": ("Voting closed", "投票已結束"),
+    "start_vote": ("Start Vote", "開始投票"),
+    "stop_vote": ("Stop Vote", "停止投票"),
+    "clear_vote": ("Clear Vote", "清除投票"),
+    "tap_again_clear": ("Tap again to clear", "再按一次清除"),
+    "previous": ("◀ Previous", "◀ 上一題"),
+    "next": ("Next ▶", "下一題 ▶"),
+    "responses": ("responses", "份回應"),
+    "response": ("response", "份回應"),
+    "results_after_stop": ("Results will show when voting stops", "停止投票後顯示結果"),
+    "open_answer": ("Open answer · up to 140 characters", "開放回答 · 最多 140 字"),
+    "code": ("code", "代碼"),
+    "reload_error": (
+        "questions file has an error — still using the last good version:",
+        "題目檔有錯誤，仍使用上一個正確版本：",
+    ),
+    "tunnel_restarted": ("Tunnel restarted — audience needs to rescan", "通道已重新啟動，聽眾需要重新掃描"),
+    "show_answers": ("Show answers", "顯示回答"),
+    "hide_answers": ("Hide answers", "隱藏回答"),
+    "themes": ("Themes", "主題"),
+    "top_answers": ("Top answers", "最多的回答"),
+    "hidden_label": ("Hidden:", "已隱藏："),
+    "hidden_n": ("Hidden", "已隱藏"),
+    "grouping": ("Grouping…", "分組中…"),
+    "no_answers_yet": ("No answers yet", "還沒有回答"),
+    "join_scan": ("Scan to join", "掃描 QR code 加入"),
+    "join_scan_or_code": ("Scan to join, or open this address and enter the code", "掃描 QR code 加入，或開啟這個網址並輸入代碼"),
+    # audience: title page / auto-jump
+    "joined": ("You're in. Questions will appear here when voting starts.", "你已加入。開始投票時，題目會自動出現在這裡"),
+}
+
+
+def ui_strings(language: str) -> dict[str, list[str]]:
+    """Each value is a list of lines: [en], [zh], or [en, zh] for bilingual."""
+    out: dict[str, list[str]] = {}
+    for key, (en, zh) in STRINGS.items():
+        if language == "en":
+            out[key] = [en]
+        elif language == "zh-TW":
+            out[key] = [zh]
+        else:
+            out[key] = [en, zh]
+    return out

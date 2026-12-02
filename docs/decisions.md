@@ -1,0 +1,87 @@
+# simple_ars — Decisions
+
+Record of the design interview on 2026-12-02 (Samson ↔ Claude). Each line states what was decided and why, so the implementer does not reopen them. Q-numbers match the interview.
+
+## Scope and timing
+
+| # | Decision | Why |
+|---|---|---|
+| Q1 | Build it today and use it at the 2026-12-04 NDHU talk. No commercial ARS. | Commercial plans cost too much for occasional talks; the talk is the first real test. |
+| — | Two features only: multiple-choice polls and AI-grouped word clouds for short text. | Everything else in Vevox-class tools is unused. |
+| Q3 | Designed for about 100 participants, no more. | Talks and meetups, not conferences. Keeps the design simple. |
+| Q31 | Build in milestones M1–M5; each one usable on its own. | A partial build must still work on 12/04. |
+
+## Hosting and network
+
+| # | Decision | Why |
+|---|---|---|
+| Q2, Q21, Q32 | Run on the presenter's laptop. Default exposure: Cloudflare **Quick Tunnel** started by the app (no account, no domain, free). Escape hatch: `--public-url` for any other tunnel. | Free, one command, works for any user who clones the repo. ngrok free was rejected: browser interstitial page and a 20,000 requests/month cap that 100 polling phones would use up in minutes. |
+| Q2 | Not using gigahertz.us or AWS. | gigahertz.us DNS is on Route 53; a Cloudflare named tunnel on the free plan would need the whole domain moved to Cloudflare. AWS has no free one-command tunnel. A custom domain is optional later ([tunnel-setup.md](tunnel-setup.md)). |
+| Q22 | No Supabase. | A second moving part with no benefit at this scale. |
+| Q3 | Short polling only (phones 2s, presenter 1s). No SSE or WebSockets. | Quick Tunnels don't support SSE; polling is simplest and adequate for 100 users. |
+| Q18 | Python + `uv`, FastAPI, in-memory state + JSONL log, server-made QR SVGs, plain HTML/JS with no build step. | One process, easy to read, `claude -p` is a subprocess call. |
+
+## Identity and voting rules
+
+| # | Decision | Why |
+|---|---|---|
+| Q4, Q20, Q33 | One vote per phone = a random device ID in an HttpOnly cookie (1 year), with a localStorage copy as backup. IP is logged only, never used for rules. | Browsers do not expose a phone's private IP, and a campus network shares one public IP. Deleting cookies lets someone vote again — accepted. |
+| — | One vote per device **per session**. A session starts on arriving at a question or on [Clear Vote]. Leaving and returning makes the question fresh. | Samson's rule: returning to Q1 is a new session. |
+| Q10 | Text answers: one per phone per session, max 140 characters. | No essays. |
+| Q25 | Choice questions: single choice; a vote cannot be changed. | Simple and matches "one vote". |
+
+## Presenter
+
+| # | Decision | Why |
+|---|---|---|
+| — | Three states per question: Idle ([Start Vote], Prev/Next) → Voting ([Stop Vote] only) → Stopped ([Clear Vote], Prev/Next). | Samson's spec: no navigation during voting, to avoid errors. |
+| Q26 | [Clear Vote] needs a second tap within 3s; in-page confirm, never a browser dialog. Other buttons are single tap. | Clear destroys results on screen. |
+| Q17 | No keyboard or clicker shortcuts. | Avoid accidental actions mid-talk. |
+| Q16 | One presenter URL: `/present?key=<random>`, works on localhost and through the tunnel. | Students cannot reach the controls; Samson could drive it from another device. |
+| Q9 | Results are live by default; `hide_results: true` on a question shows only the response count until Stop. | Some polls should not bias later voters. |
+| Q7 | Results appear on the presenter screen only, never on phones. | Samson's spec. |
+| Q8 | Every session is logged (JSONL + CSV); the screen always starts empty. | Opening vs. closing comparisons and later analysis need old data. |
+| Q27 | Crash recovery: resume the same question, session and votes from `state.json`. | A laptop restart mid-talk should cost seconds, not the poll. |
+| Q28 | Text results: cloud left, AI themes with counts right; raw answers hidden behind [Show answers]. | Keep unfiltered text off the projector. |
+
+## Audience
+
+| # | Decision | Why |
+|---|---|---|
+| Q5, Q23 | Each question has its own URL (QR). The base URL has a 4-digit code box. Every audience page shows **[Go to current question →]** when the presenter is on a different question; it always goes to the presenter's current question, never "next in file". **Changed 2026-12-02 (Samson):** every open ARS page (question page or landing page) follows the presenter by itself, in its own tab, whenever the presenter moves to a question (Next, Previous, or Start). It shows "Waiting for the presenter to open voting" until Start. An unsent answer on the old question is dropped; that question's window closed at Stop. On the title page phones stay where they are. The [Go to current question →] button was removed, since it could no longer appear. | People skip questions; rescanning every question is tedious. Waiting for people to tap the button wasted time. |
+| — | The run opens on a **title page**: the file's `title` (now required) and optional `subtitle`, a large QR code, the audience address, and an optional session `code`. The QR code opens `/join?code=<session code>` (or `/?joined=1` without one), so scanning it is the same as typing the code: the phone shows "You're in" and waits. Typing the session code on the landing page does the same. The phone moves to question 1 as soon as the presenter presses Next. Previous from question 1 returns to the title page. (Samson, 2026-12-02.) | Gives people a way in before the first question, instead of opening on Q1. |
+| Q6 | Questions without a `code` still get a URL with an unguessable token; no code is shown on screen. | Samson's spec: no code in file → no code on screen. |
+| Q7 | A phone on a question that is not live sees the question and a waiting/closed message. | Clear feedback without moving the user. |
+
+## Question file
+
+| # | Decision | Why |
+|---|---|---|
+| Q14 | One YAML file; list order is presentation order. Codes are pre-assigned 4-digit quoted strings, unique, optional. | Easy for Claude Code to validate and for a human to edit. |
+| Q15 | New questions during a talk: edit and save the file; the server hot-reloads it and keeps the presenter's position. No add-question UI. Invalid saves are ignored with a warning. | The file stays the single source of truth; no extra UI. |
+| Q29 | `language: en | zh-TW | bilingual` (default bilingual) at the top of the file sets the fixed UI text. 12/04 uses `en`. | The system is reused at Mandarin events. |
+
+## AI
+
+| # | Decision | Why |
+|---|---|---|
+| Q11, Q24 | `claude -p` (Haiku, no tools, temp cwd) groups text answers into **terms** (cloud) and **themes** (side list). Runs at most every 5s while answers arrive, one call at a time, plus a final pass on Stop; 30s timeout; falls back to the last good result or a raw cloud. Startup check warns if `claude -p` does not answer. | Merge different phrasings of the same idea without ever blocking the live screen. |
+| Q12 | Merge answers with the same meaning across English and Chinese. Labels follow the question's `cloud_language` or the file's `language`; bilingual labels are `English / 中文`. Never Simplified Chinese. | Mixed-language audiences; organization language rule. |
+| Q13 | Light moderation: hide only abusive, hateful, sexual or person-targeting entries; on-topic jokes stay. The presenter can click a cloud word to hide it. | Projector safety without killing the fun. |
+| — | Server never trusts model counts; answers are passed as data; output is schema-checked. | Prompt injection from the audience. |
+
+## Design
+
+| # | Decision | Why |
+|---|---|---|
+| Q30 | Use the Course Deck design system (Manrope + JetBrains Mono, semantic accents, hairlines, no icons). Tokens are copied into [design-plan.md §11](design-plan.md#11-visual-design-course-deck). **Changed 2026-12-02 (Samson):** light theme instead of dark: the inverse of the original tokens, with accents darkened for contrast on a bright background. Phone pages use the same light palette. | Samson's default design system; the dark version felt too dark and gloomy on the projector. |
+| — | A credit line, "Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple_ars", is shown in small type on the presenter screen's status line and at the bottom of the phone pages. (Samson, 2026-12-02.) | Attribution. |
+| — | The QR code (and code) is on the presenter screen in every state: large in Idle, in a right-hand column (QR about 240px) during Voting and Stopped. | People still opening the link must be able to join at any time. (Samson, 2026-12-02 follow-up.) |
+| — | Votes from an out-of-date phone page (old session id) are rejected; the page refreshes itself and shows the current round. | A phone that slept or was offline across a Clear or a Prev/Next must not put a vote into the wrong round. |
+| — | The ARS page must not disturb other tabs on the phone, such as the live-interpretation page foreign students use: it opens in its own tab, never opens or redirects other tabs, and stops polling while hidden. | Some audience members keep an interpretation page open in another tab during the talk. |
+
+## Docs
+
+| # | Decision |
+|---|---|
+| Q19 | Docs in English in `simple_ars/docs/`: product-plan, design-plan, decisions, tunnel-setup, questions.sample.yaml. |

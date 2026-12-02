@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Status
+
+simple_ars is a small self-hosted audience response system (multiple-choice polls + AI-grouped word clouds) that runs on the presenter's laptop and is exposed to ~100 phones through a Cloudflare Quick Tunnel. Progress: **M1–M3 done** (choice polls, Quick Tunnel / `--public-url` / `--no-tunnel`, text questions with raw cloud). M4 (AI grouping) and M5 not started; until M4, `ai_available` is forced to `False` in `__main__.py`. First real use: NDHU talk on 2026-12-04.
+
+Testing note: Claude Code's Bash sandbox blocks cloudflared's connection to `api.trycloudflare.com` (curl works, cloudflared times out). Run tunnel tests with the sandbox disabled. On macOS, a brand-new trycloudflare hostname can take a minute to resolve on the laptop itself; phones are not affected.
+
+Read before building, in this order: `docs/product-plan.md` (what, milestones, acceptance tests) → `docs/design-plan.md` (how: state machine, API, AI pipeline, screens, styling) → `docs/decisions.md` (why) → `docs/tunnel-setup.md`. `docs/questions.sample.yaml` is the sample question file.
+
+## Ground rules
+
+- Implement milestones **M1 → M5 in order** (product-plan §7). Each milestone must be usable on its own; M1–M3 are required for 12/04, M4 strongly wanted, M5 may slip except crash recovery.
+- **Do not reopen anything settled in `docs/decisions.md` without asking Samson.** This includes: polling only (no SSE/WebSockets), no Supabase/AWS/ngrok-free, no keyboard shortcuts, no results on phones, no add-question UI, no `confirm()` dialogs.
+- UI and AI-generated text: English or Traditional Chinese (Taiwan) only — never Simplified Chinese.
+
+## Planned stack and commands
+
+Python 3.12+ via `uv`, FastAPI + uvicorn (single worker), `pyyaml`, `segno` (QR SVG); dev: `pytest`, `httpx`. Front end is plain HTML/CSS/ES modules in `src/simple_ars/static/` with **no build step and no CDNs** (vendor `wordcloud2.js` and woff2 fonts). External binaries: `cloudflared`, `claude` CLI.
+
+```bash
+uv run simple-ars questions/<talk>.yaml [--port 8000] [--public-url URL] [--no-tunnel] [--resume <run-dir>]
+uv run pytest                                   # unit + API tests
+uv run pytest tests/test_state.py::test_name    # single test
+uv run python tests/load_test.py                # 100 simulated phones through the public URL; pass = 0 errors, p95 < 500 ms
+```
+
+`--no-tunnel` (same-Wi-Fi, binds 0.0.0.0) is the easiest mode for local testing. Package layout is in design-plan §2.
+
+## Architecture (big picture)
+
+- **One process, all state in memory** behind one `asyncio.Lock`. It supervises two kinds of child processes: `cloudflared` (restarted with back-off; URL changes on restart → QR cache cleared, `v` bumped) and short-lived `claude -p` calls. Both must be killed on Ctrl-C.
+- **Persistence** per run in `runs/<YYYYMMDD-HHMMSS>/`: append-only `events.jsonl` (flushed every write), `state.json` rewritten atomically after every change (enables crash resume with same presenter key, tokens, session and votes), `sessions.csv`/`answers.csv` (UTF-8 with BOM) written on session end.
+- **Presenter state machine** per question: Idle → Voting → Stopped → (Clear) → Idle. Prev/Next allowed only in Idle/Stopped. Arriving at a question or Clear always creates a new **session**; votes are one per device **per session**. Every presenter action carries `session_id`; mismatch → `409 stale`, disallowed action → `409 not_allowed` (this makes double taps harmless). Server enforces all rules regardless of UI.
+- **Title page**: the run opens on it (`current_index == -1`, no session, `engine.current is None`). Only Next is allowed there, with `session_id: null`; Previous from Q1 returns to it. The file's top-level `code` is a session code that sends phones to the landing page.
+- **Phones follow the presenter**: `/api/current` and the question-state `current` field say where the presenter is; whenever that is another question (any state), the phone page `location.replace`s itself there. There is no [Go to current question →] button any more. The title-page QR opens `/join?code=<session code>`.
+- **Question URLs** use `token = base32(hmac_sha256(run_secret, id))[:8]`; optional 4-digit `code` maps to the token via `/join`. Any question URL works anytime, but the page immediately moves to the presenter's current question (it stays put only while the presenter is on the title page).
+- **Device identity**: `ars_did` HttpOnly cookie with localStorage copy sent as `X-ARS-Device`; server order cookie → header → none (re-sets cookie from header). IP is logged only, never used for rules.
+- **Polling + ETags**: phones poll every 2s (stop while `document.hidden`), presenter every 1s; global version `v` drives `If-None-Match`/304.
+- **Hot reload** of the YAML by mtime every 1s (300 ms debounce). Keep position by question `id`; end the session if the question was removed or its `type`/`options` changed. Invalid file → keep last good version, show banner.
+- **AI grouping** (text questions): `claude -p --model haiku --tools "" ... --output-format json --json-schema ...` run from a fresh temp dir, max one call in flight, ≥5s apart, final pass on Stop, 30s timeout, give up after 3 consecutive failures per session. Answers are passed as JSON data with server-generated ids (`a1`, `a2`, …); **never trust model counts** — sanitize ids, recompute counts server-side, fall back to the raw cloud. Verify the CLI flags against `claude --help` (design-plan §8.2).
+- **Security**: presenter endpoints need `?key=`/`X-ARS-Key` checked with `hmac.compare_digest`; render user text with `textContent` only.
+
+## Front-end constraints
+
+- Presenter screen: fixed 1280×720 stage scaled by CSS transform; Course Deck tokens (design-plan §11) as CSS variables in `app.css`, **light theme** (changed from dark on 2026-12-02, see decisions.md Q30); no icons/emoji; QR visible in every state.
+- Audience page must stay tiny (<50 KB, system fonts, one CSS + one JS module) and must not disturb other tabs: no `window.open`, no redirects of other tabs, no Service Worker/push/wake lock/sound/permission prompts, no work while hidden.
+
+## Repo hygiene
+
+The current `.gitignore` is a Node template. When adding code, also ignore Python artifacts, `runs/`, and `questions/*.yaml` except `questions/sample.yaml` (design-plan §13).

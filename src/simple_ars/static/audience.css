@@ -1,0 +1,38 @@
+/* Phone pages: system fonts only, no web fonts, one file (design-plan §10.4). Light theme, same tokens as the presenter. */
+:root { --bg: #f7f6f3; --card: #ffffff; --raised: #eef3fb; --line: #e0ddd7; --strong: #c4c0b8;
+  --text: #111111; --body: #333333; --sec: #5c5c5c; --muted: #6b6b6b;
+  --blue: #2c5ea8; --blue-hi: #3f72bf; --blue-lo: #1f4682; --terra: #b04e2c; --amber: #8a5a00; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--body);
+  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 16px 32px; }
+h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
+.subtitle { margin-top: 6px; color: var(--sec); font-size: 17px; }
+.opts { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+.opt { width: 100%; min-height: 56px; padding: 14px 16px; text-align: left; font: inherit; font-weight: 600; color: var(--text);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.opt[aria-pressed="true"] { border: 2px solid var(--blue); padding: 13px 15px; background: var(--raised); }
+.opt:disabled { color: var(--muted); cursor: default; }
+textarea { width: 100%; margin-top: 22px; min-height: 120px; padding: 14px; font: inherit; color: var(--text);
+  background: var(--card); border: 1px solid var(--strong); border-radius: 10px; resize: vertical; }
+textarea:focus, .opt:focus-visible, .btn:focus-visible, input:focus { outline: 1px solid var(--blue); outline-offset: 2px; }
+.counter { text-align: right; color: var(--muted); font-size: 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.counter.over { color: var(--terra); }
+.btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 52px;
+  margin-top: 16px; padding: 8px 16px; font: inherit; font-weight: 600; border-radius: 10px; cursor: pointer;
+  background: var(--blue); color: #fff; border: 1px solid var(--blue); -webkit-tap-highlight-color: transparent; }
+.btn:active { background: var(--blue-lo); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn .sub, .msg .sub { font-size: 0.82em; font-weight: 500; opacity: 0.85; }
+.msg { margin-top: 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--body); }
+.msg .sub { display: block; }
+.msg.ok { border-color: var(--blue); color: var(--text); }
+.msg.warn { border-color: var(--terra); color: var(--text); }
+.note { margin-top: 10px; color: var(--terra); font-size: 15px; }
+.note .sub { display: block; font-size: 0.9em; }
+.code { display: block; width: 100%; margin-top: 22px; padding: 14px; font: 700 32px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: 0.3em; text-align: center; color: var(--text); background: var(--card); border: 1px solid var(--strong); border-radius: 10px; }
+label.lbl { display: block; margin-top: 28px; color: var(--sec); }
+[hidden] { display: none !important; }
+.credit { margin-top: 48px; font-size: 12px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }

@@ -1,0 +1,30 @@
+[project]
+name = "simple-ars"
+version = "0.1.0"
+description = "Small self-hosted audience response system: polls and AI-grouped word clouds"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pyyaml>=6.0",
+    "segno>=1.6",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+simple-ars = "simple_ars.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/simple_ars"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

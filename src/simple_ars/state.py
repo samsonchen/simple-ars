@@ -1,0 +1,405 @@
+"""Presenter state machine, sessions and votes (design-plan §4).
+
+The Engine is synchronous and does no locking; the web app serialises calls behind one asyncio.Lock.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import time
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from .cloud import raw_term, raw_terms
+from .questions import Question, QuestionFile
+from .storage import now_iso
+
+TEXT_MAX = 140
+TITLE = -1  # current_index of the title page (no question, no session)
+
+
+class Sink(Protocol):
+    def event(self, type_: str, **data: Any) -> None: ...
+    def save_state(self, snapshot: dict) -> None: ...
+    def append_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None: ...
+
+
+ACTIONS = ("start", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
+
+
+class ActionError(Exception):
+    """Presenter action refused. code: stale | not_allowed | invalid."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+class VoteError(Exception):
+    """Vote refused. code: not_open | stale_session | already_voted | invalid | rate_limited."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass
+class Vote:
+    device_id: str
+    at: str
+    ip: str | None = None
+    option: int | None = None
+    text: str | None = None
+
+
+@dataclass
+class Session:
+    id: int
+    question_id: str
+    state: str = "idle"  # idle | voting | stopped
+    started_at: str | None = None
+    stopped_at: str | None = None
+    votes: dict[str, Vote] = field(default_factory=dict)
+    hidden_terms: set[str] = field(default_factory=set)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "question_id": self.question_id,
+            "state": self.state,
+            "started_at": self.started_at,
+            "stopped_at": self.stopped_at,
+            "votes": [vars(v) for v in self.votes.values()],
+            "hidden_terms": sorted(self.hidden_terms),
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> Session:
+        s = cls(
+            id=d["id"],
+            question_id=d["question_id"],
+            state=d["state"],
+            started_at=d.get("started_at"),
+            stopped_at=d.get("stopped_at"),
+            hidden_terms=set(d.get("hidden_terms", [])),
+        )
+        for v in d.get("votes", []):
+            s.votes[v["device_id"]] = Vote(**v)
+        return s
+
+
+def make_token(run_secret: bytes, question_id: str) -> str:
+    digest = hmac.new(run_secret, question_id.encode(), hashlib.sha256).digest()
+    return base64.b32encode(digest).decode().lower()[:8]
+
+
+def clean_text(text: str) -> str:
+    # Drop control characters, collapse whitespace runs, trim.
+    text = "".join(ch if ch.isprintable() or ch == " " else " " for ch in text)
+    return " ".join(text.split())
+
+
+class RateLimiter:
+    """Sliding-window counter per key."""
+
+    def __init__(self, limit: int, window: float):
+        self.limit = limit
+        self.window = window
+        self.hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        q = self.hits[key]
+        while q and now - q[0] >= self.window:
+            q.popleft()
+        if len(q) >= self.limit:
+            return False
+        q.append(now)
+        return True
+
+
+class Engine:
+    def __init__(
+        self,
+        qfile: QuestionFile,
+        *,
+        run_secret: bytes,
+        presenter_key: str,
+        sink: Sink,
+        question_file: str = "",
+    ):
+        self.qfile = qfile
+        self.run_secret = run_secret
+        self.presenter_key = presenter_key
+        self.sink = sink
+        self.question_file = question_file
+        self.current_index = TITLE  # the run opens on the title page
+        self.session_counter = 0
+        self.session: Session | None = None
+        self.v = 1
+        # Shown on the presenter screen; set by tunnel / AI / reload code.
+        self.public_url: str | None = None
+        self.tunnel_status = "none"
+        self.tunnel_restarts = 0  # the presenter screen warns "audience needs to rescan" when this grows
+        self.ai_available: bool | None = None
+        self.ai_busy = False
+        self.reload_error: str | None = None
+        self.device_limiter = RateLimiter(10, 60.0)
+        self.ip_limiter = RateLimiter(60, 1.0)
+        self._tokens: dict[str, str] = {}
+        self._rebuild_tokens()
+
+    # ---- lookup ----------------------------------------------------------
+
+    def _rebuild_tokens(self) -> None:
+        self._tokens = {make_token(self.run_secret, q.id): q.id for q in self.qfile.questions}
+        self._token_by_id = {qid: tok for tok, qid in self._tokens.items()}
+
+    def token_for(self, question_id: str) -> str:
+        return self._token_by_id[question_id]
+
+    def question_by_token(self, token: str) -> Question | None:
+        qid = self._tokens.get(token)
+        if qid is None:
+            return None
+        i = self.qfile.index_of(qid)
+        return self.qfile.questions[i] if i is not None else None
+
+    def question_by_code(self, code: str) -> Question | None:
+        for q in self.qfile.questions:
+            if q.code is not None and q.code == code:
+                return q
+        return None
+
+    @property
+    def on_title(self) -> bool:
+        return self.current_index == TITLE
+
+    @property
+    def current(self) -> Question | None:
+        """The presenter's question, or None on the title page."""
+        return None if self.on_title else self.qfile.questions[self.current_index]
+
+    # ---- lifecycle -------------------------------------------------------
+
+    def start(self) -> None:
+        """Begin a fresh run on the title page."""
+        self.sink.event("run_started", question_file=self.question_file, questions=len(self.qfile.questions))
+        self._changed()
+
+    def _new_session(self) -> None:
+        q = self.current
+        assert q is not None
+        self.session_counter += 1
+        self.session = Session(id=self.session_counter, question_id=q.id)
+        self.sink.event("session_started", session_id=self.session.id, question_id=q.id)
+
+    def _end_session(self, reason: str) -> None:
+        s = self.session
+        if s is None:
+            return
+        i = self.qfile.index_of(s.question_id)
+        q = self.qfile.questions[i] if i is not None else None
+        summary = self.results(s, q) if q else {}
+        self.sink.event("session_ended", session_id=s.id, question_id=s.question_id, reason=reason, results=summary)
+        self._write_session_csv(s, q, reason, summary)
+        self.session = None
+
+    def _write_session_csv(self, s: Session, q: Question | None, reason: str, summary: dict) -> None:
+        if s.started_at is None:
+            return  # never opened: nothing worth a row
+        if q is not None and q.type == "choice":
+            detail = "; ".join(f"{opt}: {n}" for opt, n in zip(q.options, summary.get("counts", [])))
+        else:
+            terms = summary.get("terms", [])[:10]
+            detail = "; ".join(f"{t['label']}: {t['count']}" for t in terms)
+        self.sink.append_csv(
+            "sessions.csv",
+            ["session_id", "question_id", "type", "title", "started_at", "stopped_at", "ended_reason", "total", "results"],
+            [[s.id, s.question_id, q.type if q else "", q.title if q else "", s.started_at, s.stopped_at or "",
+              reason, len(s.votes), detail]],
+        )
+        if q is not None and q.type == "text":
+            self.sink.append_csv(
+                "answers.csv",
+                ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden"],
+                [[s.id, s.question_id, v.at, v.device_id, v.text, raw_term(v.text), "",
+                  "yes" if raw_term(v.text) in s.hidden_terms else ""]
+                 for v in sorted(s.votes.values(), key=lambda v: v.at) if v.text],
+            )
+
+    def _changed(self) -> None:
+        self.v += 1
+        self.sink.save_state(self.snapshot())
+
+    def bump(self) -> None:
+        """Mark a display-only change (tunnel URL, AI status) so pollers refresh."""
+        self.v += 1
+
+    def set_tunnel(self, status: str, url: str | None) -> None:
+        if url and url != self.public_url:
+            if self.public_url is not None:
+                self.tunnel_restarts += 1
+            self.public_url = url
+            self.sink.event("tunnel_url", url=url)
+        if status != self.tunnel_status:
+            self.sink.event("tunnel_status", status=status)
+        self.tunnel_status = status
+        self.bump()
+
+    def shutdown(self) -> None:
+        """Log the live session as ended. state.json is left as it was, so a restart can resume it."""
+        if self.session is not None:
+            self._end_session("shutdown")
+        self.sink.event("run_stopped")
+
+    # ---- presenter actions ----------------------------------------------
+
+    def action(self, action: str, session_id: int | None, term: str | None = None) -> None:
+        s = self.session
+        if s is None:
+            # Title page: the only move is Next to the first question. It carries session_id null.
+            if session_id is not None:
+                raise ActionError("stale")
+            if action != "next" or not self.on_title:
+                raise ActionError("not_allowed" if action in ACTIONS else "invalid")
+            self.current_index = 0
+            self.sink.event("left_title_page")
+            self._new_session()
+            self._changed()
+            return
+        if session_id != s.id:
+            raise ActionError("stale")
+        if action == "start":
+            if s.state != "idle":
+                raise ActionError("not_allowed")
+            s.state = "voting"
+            s.started_at = now_iso()
+            self.sink.event("voting_started", session_id=s.id, question_id=s.question_id)
+        elif action == "stop":
+            if s.state != "voting":
+                raise ActionError("not_allowed")
+            s.state = "stopped"
+            s.stopped_at = now_iso()
+            self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes))
+        elif action == "clear":
+            if s.state != "stopped":
+                raise ActionError("not_allowed")
+            self._end_session("clear")
+            self._new_session()
+        elif action in ("next", "prev"):
+            if s.state == "voting":
+                raise ActionError("not_allowed")
+            target = self.current_index + (1 if action == "next" else -1)
+            if not TITLE <= target < len(self.qfile.questions):
+                raise ActionError("not_allowed")
+            self._end_session("navigate")
+            self.current_index = target
+            if target == TITLE:
+                self.sink.event("back_to_title_page")
+            else:
+                self._new_session()
+        elif action in ("hide_term", "unhide_term"):
+            if s.state == "idle" or self.current is None or self.current.type != "text" or not isinstance(term, str) or not term:
+                raise ActionError("not_allowed")
+            if action == "hide_term":
+                s.hidden_terms.add(term)
+                self.sink.event("term_hidden", session_id=s.id, term=term)
+            else:
+                s.hidden_terms.discard(term)
+                self.sink.event("term_unhidden", session_id=s.id, term=term)
+        else:
+            raise ActionError("invalid")
+        self._changed()
+
+    # ---- voting ----------------------------------------------------------
+
+    def status_for(self, q: Question) -> str:
+        if self.current is None or q.id != self.current.id or self.session is None:
+            return "not_current"
+        return self.session.state
+
+    def has_voted(self, q: Question, device_id: str | None) -> bool:
+        return (
+            device_id is not None
+            and self.session is not None
+            and self.session.question_id == q.id
+            and device_id in self.session.votes
+        )
+
+    def vote(
+        self,
+        q: Question,
+        *,
+        device_id: str,
+        session_id: Any,
+        option: Any = None,
+        text: Any = None,
+        ip: str | None = None,
+    ) -> None:
+        s = self.session
+        if s is None or self.current is None or q.id != self.current.id:
+            raise VoteError("not_open")
+        if session_id != s.id:
+            raise VoteError("stale_session")
+        if s.state != "voting":
+            raise VoteError("not_open")
+        if not self.device_limiter.allow(device_id) or (ip and not self.ip_limiter.allow(ip)):
+            raise VoteError("rate_limited")
+        if q.type == "choice":
+            if not isinstance(option, int) or isinstance(option, bool) or not 0 <= option < len(q.options):
+                raise VoteError("invalid")
+            vote = Vote(device_id=device_id, at=now_iso(), ip=ip, option=option)
+        else:
+            if not isinstance(text, str):
+                raise VoteError("invalid")
+            cleaned = clean_text(text)
+            if not 1 <= len(cleaned) <= TEXT_MAX:
+                raise VoteError("invalid")
+            vote = Vote(device_id=device_id, at=now_iso(), ip=ip, text=cleaned)
+        if device_id in s.votes:
+            raise VoteError("already_voted")
+        s.votes[device_id] = vote
+        self.sink.event(
+            "vote", session_id=s.id, question_id=q.id, device_id=device_id, ip=ip, option=vote.option, text=vote.text
+        )
+        self._changed()
+
+    # ---- results ---------------------------------------------------------
+
+    def results(self, s: Session, q: Question) -> dict:
+        if q.type == "choice":
+            counts = [0] * len(q.options)
+            for v in s.votes.values():
+                if v.option is not None and 0 <= v.option < len(counts):
+                    counts[v.option] += 1
+            return {"counts": counts}
+        texts = [v.text for v in s.votes.values() if v.text]
+        return {"terms": raw_terms(texts, s.hidden_terms), "themes": [], "source": "raw"}
+
+    def answers(self, s: Session) -> list[dict]:
+        """Raw text answers for [Show answers], oldest first, flagged when their term is hidden."""
+        out = []
+        for v in sorted(s.votes.values(), key=lambda v: v.at):
+            if v.text is None:
+                continue
+            term = raw_term(v.text)
+            out.append({"text": v.text, "at": v.at, "term": term, "hidden": term in s.hidden_terms})
+        return out
+
+    # ---- persistence -----------------------------------------------------
+
+    def snapshot(self) -> dict:
+        return {
+            "saved_at": now_iso(),
+            "presenter_key": self.presenter_key,
+            "run_secret": self.run_secret.hex(),
+            "question_file": self.question_file,
+            "current_index": self.current_index,
+            "current_question_id": self.current.id if self.current else None,
+            "session_counter": self.session_counter,
+            "session": self.session.to_dict() if self.session else None,
+        }

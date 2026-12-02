@@ -1,0 +1,307 @@
+"""FastAPI app: pages and JSON API (design-plan §6)."""
+
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from .i18n import ui_strings
+from .identity import client_ip, is_https, new_device_id, read_device, set_device_cookie
+from .qr import qr_svg
+from .state import ActionError, Engine, VoteError
+
+STATIC = Path(__file__).parent / "static"
+NO_STORE = {"Cache-Control": "no-store"}
+VOTE_BODY_LIMIT = 2048
+PRESENTER_COOKIE = "ars_pk"
+
+
+def _json(data: dict, status: int = 200, etag: str | None = None) -> JSONResponse:
+    headers = dict(NO_STORE)
+    if etag:
+        headers["ETag"] = etag
+    return JSONResponse(data, status_code=status, headers=headers)
+
+
+def _not_modified(request: Request, etag: str) -> bool:
+    return request.headers.get("if-none-match") == etag
+
+
+def create_app(engine: Engine) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.engine = engine
+    lock = asyncio.Lock()
+    app.state.lock = lock
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    def check_key(request: Request) -> bool:
+        given = (
+            request.query_params.get("key")
+            or request.headers.get("x-ars-key")
+            or request.cookies.get(PRESENTER_COOKIE)
+            or ""
+        )
+        return hmac.compare_digest(given.encode(), engine.presenter_key.encode())
+
+    def page(name: str) -> FileResponse:
+        return FileResponse(STATIC / name, headers=NO_STORE)
+
+    # ---- pages -----------------------------------------------------------
+
+    @app.get("/healthz")
+    async def healthz() -> PlainTextResponse:
+        return PlainTextResponse("ok", headers=NO_STORE)
+
+    @app.get("/")
+    async def landing() -> FileResponse:
+        return page("landing.html")
+
+    @app.get("/q/{token}")
+    async def question_page(token: str) -> FileResponse:
+        return page("audience.html")
+
+    @app.get("/join")
+    async def join(code: str = "") -> RedirectResponse:
+        code = code.strip()
+        if engine.qfile.code and code == engine.qfile.code:
+            return RedirectResponse("/?joined=1", status_code=302)  # session code: wait on the landing page
+        q = engine.question_by_code(code)
+        if q is None:
+            return RedirectResponse("/?err=unknown_code", status_code=302)
+        return RedirectResponse(f"/q/{engine.token_for(q.id)}", status_code=302)
+
+    @app.get("/present")
+    async def present(request: Request) -> Response:
+        if not check_key(request):
+            return HTMLResponse(PRESENTER_FORBIDDEN, status_code=403)
+        resp = page("present.html")
+        # The page strips ?key= from the address bar; this cookie lets a reload still work.
+        resp.set_cookie(PRESENTER_COOKIE, engine.presenter_key, path="/", httponly=True, samesite="strict",
+                        secure=is_https(request))
+        return resp
+
+    @app.get("/qr/home.svg")
+    async def qr_home() -> Response:
+        """Title-page QR: joins as if the session code had been typed."""
+        if not engine.public_url:
+            return PlainTextResponse("Not found", status_code=404)
+        return Response(qr_svg(title_join_url(engine)), media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/qr/{token}.svg")
+    async def qr(token: str) -> Response:
+        if engine.question_by_token(token) is None or not engine.public_url:
+            return PlainTextResponse("Not found", status_code=404)
+        svg = qr_svg(f"{engine.public_url}/q/{token}")
+        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+    # ---- audience API ----------------------------------------------------
+
+    @app.get("/api/current")
+    async def current() -> JSONResponse:
+        return _json(current_info(engine))
+
+    @app.get("/api/meta")
+    async def meta() -> JSONResponse:
+        """Landing-page title and UI strings."""
+        return _json({"title": engine.qfile.title, "subtitle": engine.qfile.subtitle,
+                      "ui": ui_strings(engine.qfile.language)})
+
+    @app.get("/api/q/{token}/state")
+    async def q_state(token: str, request: Request) -> Response:
+        q = engine.question_by_token(token)
+        if q is None:
+            return _json({"error": "unknown_question", "ui": ui_strings(engine.qfile.language)}, 404)
+        device, from_cookie = read_device(request)
+        new_device = None
+        if device is None:
+            device = new_device = new_device_id()
+        want_ui = request.query_params.get("ui") == "1"
+        etag = f'"{engine.v}-{device}"'
+        if not want_ui and new_device is None and from_cookie and _not_modified(request, etag):
+            return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
+
+        status = engine.status_for(q)
+        body: dict = {
+            "v": engine.v,
+            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options)},
+            "status": status,
+            "session_id": engine.session.id if status != "not_current" and engine.session else None,
+            "has_voted": engine.has_voted(q, device),
+        }
+        if engine.current is None or engine.current.id != q.id:
+            body["current"] = current_info(engine)
+        if new_device:
+            body["device"] = new_device
+        if want_ui:
+            body["ui"] = ui_strings(engine.qfile.language)
+        resp = _json(body, etag=etag)
+        if not from_cookie:
+            set_device_cookie(request, resp, device)
+        return resp
+
+    @app.post("/api/q/{token}/vote")
+    async def q_vote(token: str, request: Request) -> JSONResponse:
+        q = engine.question_by_token(token)
+        if q is None:
+            return _json({"error": "unknown_question"}, 404)
+        raw = await request.body()
+        if len(raw) > VOTE_BODY_LIMIT:
+            return _json({"error": "invalid"}, 400)
+        try:
+            data = json.loads(raw or b"{}")
+        except (ValueError, UnicodeDecodeError):
+            return _json({"error": "invalid"}, 400)
+        if not isinstance(data, dict):
+            return _json({"error": "invalid"}, 400)
+        device, from_cookie = read_device(request)
+        if device is None:
+            return _json({"error": "no_device"}, 400)
+        async with lock:
+            try:
+                engine.vote(
+                    q,
+                    device_id=device,
+                    session_id=data.get("session_id"),
+                    option=data.get("option"),
+                    text=data.get("text"),
+                    ip=client_ip(request),
+                )
+                resp = _json({"ok": True})
+            except VoteError as e:
+                status = 400 if e.code == "invalid" else 429 if e.code == "rate_limited" else 409
+                resp = _json({"error": e.code}, status)
+        if not from_cookie:
+            set_device_cookie(request, resp, device)
+        return resp
+
+    # ---- presenter API ---------------------------------------------------
+
+    @app.get("/api/presenter/state")
+    async def presenter_state(request: Request) -> Response:
+        if not check_key(request):
+            return _json({"error": "forbidden"}, 403)
+        etag = f'"{engine.v}"'
+        if _not_modified(request, etag):
+            return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
+        return _json(presenter_payload(engine), etag=etag)
+
+    @app.post("/api/presenter/action")
+    async def presenter_action(request: Request) -> JSONResponse:
+        if not check_key(request):
+            return _json({"error": "forbidden"}, 403)
+        try:
+            data = await request.json()
+        except ValueError:
+            return _json({"error": "invalid"}, 400)
+        if not isinstance(data, dict):
+            return _json({"error": "invalid"}, 400)
+        async with lock:
+            try:
+                engine.action(str(data.get("action", "")), data.get("session_id"), data.get("term"))
+            except ActionError as e:
+                return _json({"error": e.code}, 400 if e.code == "invalid" else 409)
+        return _json({"ok": True})
+
+    @app.get("/api/presenter/answers")
+    async def presenter_answers(request: Request, session_id: int = 0) -> JSONResponse:
+        if not check_key(request):
+            return _json({"error": "forbidden"}, 403)
+        s = engine.session
+        if s is None or s.id != session_id:
+            return _json({"error": "stale"}, 409)
+        return _json({"session_id": s.id, "answers": engine.answers(s)})
+
+    return app
+
+
+PRESENTER_FORBIDDEN = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>simple_ars — Presenter key needed</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f6f3;color:#111;
+font:20px/1.5 system-ui,sans-serif}main{max-width:40em;padding:24px}h1{font-size:28px;margin:0 0 12px}
+p{color:#5c5c5c;margin:8px 0}</style></head><body><main>
+<h1>Presenter key missing or out of date</h1>
+<p>A new key is made every time simple-ars starts, so an old presenter tab stops working after a restart.</p>
+<p>Open the <b>Presenter</b> URL printed in the terminal (the one with <code>?key=</code>).</p>
+<p lang="zh-Hant-TW">講者金鑰缺少或已過期。每次啟動 simple-ars 都會產生新的金鑰，請開啟終端機顯示的 Presenter 網址。</p>
+</main></body></html>"""
+
+
+def title_join_url(engine: Engine) -> str:
+    code = engine.qfile.code
+    return f"{engine.public_url}/join?code={code}" if code else f"{engine.public_url}/?joined=1"
+
+
+def current_info(engine: Engine) -> dict:
+    """Where the presenter is, for phones. Phones move to any question the presenter goes to."""
+    q = engine.current
+    if q is None:
+        return {"token": None, "title": None, "state": "title"}
+    s = engine.session
+    return {"token": engine.token_for(q.id), "title": q.title, "state": s.state if s else "idle"}
+
+
+def presenter_payload(engine: Engine) -> dict:
+    q = engine.current
+    s = engine.session
+    public = engine.public_url or ""
+    qf = engine.qfile
+    base = {
+        "v": engine.v,
+        "title": qf.title,
+        "language": qf.language,
+        "ui": ui_strings(qf.language),
+        "questions": [{"id": x.id, "title": x.title, "code": x.code, "type": x.type} for x in qf.questions],
+        "current_index": engine.current_index,
+        "public_url": public,
+        "public_host": urlsplit(public).netloc if public else "",
+        "tunnel_status": engine.tunnel_status,
+        "tunnel_restarts": engine.tunnel_restarts,
+        "ai_available": engine.ai_available,
+        "ai_busy": engine.ai_busy,
+        "reload_error": engine.reload_error,
+    }
+    if q is None:
+        return {
+            **base,
+            "title_page": {
+                "title": qf.title,
+                "subtitle": qf.subtitle,
+                "code": qf.code,
+                "url": f"{public}/" if public else "",
+                "qr": f"/qr/home.svg?u={abs(hash((public, qf.code)))}" if public else "",
+            },
+            "question": None,
+            "session": None,
+        }
+    token = engine.token_for(q.id)
+    session: dict | None = None
+    if s is not None:
+        session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms)}
+        if not (q.hide_results and s.state == "voting"):
+            session["results"] = engine.results(s, q)
+    return {
+        **base,
+        "title_page": None,
+        "question": {
+            "id": q.id,
+            "type": q.type,
+            "title": q.title,
+            "subtitle": q.subtitle,
+            "options": list(q.options),
+            "code": q.code,
+            "hide_results": q.hide_results,
+            "token": token,
+            "url": f"{public}/q/{token}" if public else "",
+            "qr": f"/qr/{token}.svg?u={abs(hash(public))}" if public else "",
+        },
+        "session": session,
+    }

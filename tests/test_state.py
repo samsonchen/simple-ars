@@ -1,0 +1,256 @@
+import pytest
+
+from simple_ars.state import ActionError, Engine, VoteError, make_token
+
+
+def act(e, action, **kw):
+    e.action(action, e.session.id, **kw)
+
+
+def vote(e, device, **kw):
+    q = e.current
+    e.vote(q, device_id=device, session_id=e.session.id, **kw)
+
+
+def test_starts_idle_on_first_question(engine):
+    assert engine.current.id == "q1"
+    assert engine.session.state == "idle"
+    assert engine.session.id == 1
+
+
+def test_full_cycle(engine):
+    act(engine, "start")
+    assert engine.session.state == "voting"
+    vote(engine, "d1", option=0)
+    vote(engine, "d2", option=2)
+    act(engine, "stop")
+    assert engine.session.state == "stopped"
+    assert engine.results(engine.session, engine.current) == {"counts": [1, 0, 1]}
+    act(engine, "clear")
+    assert engine.session.state == "idle" and engine.session.id == 2 and not engine.session.votes
+
+
+@pytest.mark.parametrize(
+    "setup, action",
+    [
+        ([], "stop"),
+        ([], "clear"),
+        (["start"], "start"),
+        (["start"], "next"),
+        (["start"], "prev"),
+        (["start"], "clear"),
+        (["start", "stop"], "start"),
+        (["start", "stop"], "stop"),
+    ],
+)
+def test_disallowed_actions(engine, setup, action):
+    for a in setup:
+        act(engine, a)
+    before = (engine.session.id, engine.session.state, engine.current_index, engine.v)
+    with pytest.raises(ActionError) as ei:
+        act(engine, action)
+    assert ei.value.code == "not_allowed"
+    assert (engine.session.id, engine.session.state, engine.current_index, engine.v) == before
+
+
+def test_next_hidden_on_last(engine):
+    act(engine, "next")
+    act(engine, "next")
+    with pytest.raises(ActionError):
+        act(engine, "next")
+
+
+def test_stale_session_id_rejected(engine):
+    old = engine.session.id
+    act(engine, "next")
+    with pytest.raises(ActionError) as ei:
+        engine.action("next", old)  # double tap on Next must not skip two questions
+    assert ei.value.code == "stale"
+    assert engine.current_index == 1
+
+
+def test_unknown_action(engine):
+    with pytest.raises(ActionError) as ei:
+        act(engine, "explode")
+    assert ei.value.code == "invalid"
+
+
+def test_coming_back_is_fresh(engine):
+    act(engine, "start")
+    vote(engine, "d1", option=1)
+    act(engine, "stop")
+    act(engine, "next")
+    act(engine, "prev")
+    assert engine.current.id == "q1"
+    assert engine.session.state == "idle" and not engine.session.votes
+    act(engine, "start")
+    vote(engine, "d1", option=1)  # same phone may vote again
+
+
+def test_one_vote_per_device_per_session(engine):
+    act(engine, "start")
+    vote(engine, "d1", option=0)
+    with pytest.raises(VoteError) as ei:
+        vote(engine, "d1", option=1)
+    assert ei.value.code == "already_voted"
+
+
+def test_vote_before_start_or_after_stop(engine):
+    with pytest.raises(VoteError) as ei:
+        vote(engine, "d1", option=0)
+    assert ei.value.code == "not_open"
+    act(engine, "start")
+    act(engine, "stop")
+    with pytest.raises(VoteError) as ei:
+        vote(engine, "d1", option=0)
+    assert ei.value.code == "not_open"
+
+
+def test_vote_with_stale_session(engine):
+    act(engine, "start")
+    old = engine.session.id
+    act(engine, "stop")
+    act(engine, "clear")
+    act(engine, "start")
+    with pytest.raises(VoteError) as ei:
+        engine.vote(engine.current, device_id="d1", session_id=old, option=0)
+    assert ei.value.code == "stale_session"
+
+
+def test_vote_on_non_current_question(engine):
+    act(engine, "start")
+    q3 = engine.qfile.questions[2]
+    with pytest.raises(VoteError) as ei:
+        engine.vote(q3, device_id="d1", session_id=engine.session.id, option=0)
+    assert ei.value.code == "not_open"
+
+
+@pytest.mark.parametrize("option", [-1, 3, "1", None, True, 1.0])
+def test_invalid_option(engine, option):
+    act(engine, "start")
+    with pytest.raises(VoteError) as ei:
+        vote(engine, "d1", option=option)
+    assert ei.value.code == "invalid"
+
+
+def test_text_votes(engine):
+    act(engine, "next")
+    act(engine, "start")
+    vote(engine, "d1", text="  cheap   and\nfast  ")
+    assert engine.session.votes["d1"].text == "cheap and fast"
+    vote(engine, "d2", text="x" * 140)
+    for bad in ["", "   ", "x" * 141, None, 5]:
+        with pytest.raises(VoteError) as ei:
+            vote(engine, "d3", text=bad)
+        assert ei.value.code == "invalid"
+
+
+def test_device_rate_limit(engine):
+    act(engine, "start")
+    for _ in range(10):
+        with pytest.raises(VoteError):
+            vote(engine, "d1", option=9)  # invalid, but counts towards the cap
+    with pytest.raises(VoteError) as ei:
+        vote(engine, "d1", option=0)
+    assert ei.value.code == "rate_limited"
+
+
+def test_tokens_stable_and_distinct(engine):
+    t = [engine.token_for(q.id) for q in engine.qfile.questions]
+    assert len(set(t)) == 3 and all(len(x) == 8 for x in t)
+    assert t[0] == make_token(b"s" * 32, "q1")
+    assert engine.question_by_token(t[1]).id == "q2"
+    assert engine.question_by_code("3333").id == "q3"
+    assert engine.question_by_code("9999") is None
+
+
+def test_events_and_state_written(engine, sink):
+    act(engine, "start")
+    vote(engine, "d1", option=0)
+    act(engine, "stop")
+    act(engine, "next")
+    types = [e["type"] for e in sink.events]
+    assert types == ["run_started", "left_title_page", "session_started", "voting_started", "vote", "voting_stopped",
+                     "session_ended", "session_started"]
+    assert sink.events[6]["reason"] == "navigate" and sink.events[6]["results"] == {"counts": [1, 0, 0]}
+    assert sink.snapshot["current_question_id"] == "q2"
+    row = sink.csv["sessions.csv"][0]
+    assert row[1] == "q1" and row[7] == 1 and "A: 1" in row[8]
+
+
+def test_hide_term_only_for_text(engine):
+    act(engine, "start")
+    with pytest.raises(ActionError):
+        act(engine, "hide_term", term="x")
+
+
+def test_shutdown_logs_session_but_keeps_state(engine, sink):
+    act(engine, "start")
+    vote(engine, "d1", option=0)
+    saved = sink.snapshot
+    engine.shutdown()
+    assert sink.events[-2]["type"] == "session_ended" and sink.events[-2]["reason"] == "shutdown"
+    assert sink.snapshot is saved and saved["session"]["state"] == "voting"
+    assert sink.csv["sessions.csv"][0][6] == "shutdown"
+
+
+def test_raw_cloud_merges_identical_answers(engine):
+    act(engine, "next")
+    act(engine, "start")
+    for i, t in enumerate(["Cheap", "cheap ", "ＣＨＥＡＰ", "便宜", "a very long answer that goes past twenty chars"]):
+        vote(engine, f"d{i}", text=t)
+    terms = engine.results(engine.session, engine.current)["terms"]
+    assert terms[0] == {"label": "cheap", "count": 3, "hidden": False}
+    assert {"label": "便宜", "count": 1, "hidden": False} in terms
+    assert any(t["label"] == "a very long answer t…" for t in terms)
+    act(engine, "hide_term", term="cheap")
+    terms = engine.results(engine.session, engine.current)["terms"]
+    assert terms[0]["hidden"] is True
+    ans = engine.answers(engine.session)
+    assert [a["hidden"] for a in ans].count(True) == 3
+    act(engine, "unhide_term", term="cheap")
+    assert engine.results(engine.session, engine.current)["terms"][0]["hidden"] is False
+
+
+def test_text_session_csv(engine, sink):
+    act(engine, "next")
+    act(engine, "start")
+    vote(engine, "d1", text="Cheap")
+    vote(engine, "d2", text="cheap")
+    act(engine, "hide_term", term="cheap")
+    act(engine, "stop")
+    act(engine, "clear")
+    assert "cheap: 2" in sink.csv["sessions.csv"][0][8]
+    rows = sink.csv["answers.csv"]
+    assert len(rows) == 2 and rows[0][5] == "cheap" and rows[0][7] == "yes"
+
+
+def test_hide_term_not_in_idle(engine):
+    act(engine, "next")
+    with pytest.raises(ActionError):
+        act(engine, "hide_term", term="x")
+
+
+def test_title_page(qfile, sink):
+    e = Engine(qfile, run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.start()
+    assert e.on_title and e.current is None and e.session is None
+    assert sink.snapshot["current_question_id"] is None
+    q1 = qfile.questions[0]
+    assert e.status_for(q1) == "not_current"
+    with pytest.raises(VoteError):
+        e.vote(q1, device_id="d1", session_id=None, option=0)
+    for bad in ("prev", "start", "stop", "clear"):
+        with pytest.raises(ActionError) as ei:
+            e.action(bad, None)
+        assert ei.value.code == "not_allowed"
+    e.action("next", None)
+    assert e.current.id == "q1" and e.session.id == 1
+    with pytest.raises(ActionError) as ei:
+        e.action("next", None)  # double tap on the title page's Next
+    assert ei.value.code == "stale"
+    e.action("prev", 1)  # Previous from the first question goes back to the title page
+    assert e.on_title and e.session is None
+    with pytest.raises(ActionError) as ei:
+        e.action("prev", 1)
+    assert ei.value.code == "stale"

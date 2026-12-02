@@ -1,0 +1,85 @@
+import pytest
+
+from simple_ars.questions import QuestionFileError, parse_questions
+
+
+def errs(text):
+    with pytest.raises(QuestionFileError) as ei:
+        parse_questions(text)
+    return "\n".join(ei.value.errors)
+
+
+def test_sample_file_loads():
+    from pathlib import Path
+
+    qf, warnings = parse_questions(Path("docs/questions.sample.yaml").read_text(encoding="utf-8"))
+    assert qf.language == "en"
+    assert len(qf.questions) == 7
+    assert qf.questions[1].code is None
+    assert warnings == []
+
+
+def test_defaults():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: T}\n")
+    q = qf.questions[0]
+    assert qf.language == "bilingual"
+    assert q.cloud_language == "bilingual" and q.hide_results is False and q.code is None
+
+
+def test_cloud_language_defaults_to_file_language():
+    qf, _ = parse_questions("title: X\nlanguage: zh-TW\nquestions:\n  - {id: a, type: text, title: T}\n")
+    assert qf.questions[0].cloud_language == "zh-TW"
+
+
+@pytest.mark.parametrize(
+    "body, needle",
+    [
+        ("questions: []", "1 to 200"),
+        ("questions:\n  - {id: A_B, type: text, title: T}", "id must match"),
+        ("questions:\n  - {id: a, type: text, title: T}\n  - {id: a, type: text, title: U}", "duplicate id"),
+        ("questions:\n  - {id: a, type: poll, title: T}", "type must be"),
+        ("questions:\n  - {id: a, type: text, title: ''}", "title is required"),
+        ("questions:\n  - {id: a, type: choice, title: T, options: [x]}", "2–8 options"),
+        ("questions:\n  - {id: a, type: choice, title: T, options: [x, '']}", "option 2"),
+        ("questions:\n  - {id: a, type: text, title: T, options: [x, y]}", "must not have options"),
+        ("questions:\n  - {id: a, type: text, title: T, code: 1234}", "quote the code"),
+        ("questions:\n  - {id: a, type: text, title: T, code: 0123}", "quote the code"),
+        ("questions:\n  - {id: a, type: text, title: T, code: '123'}", "exactly 4 digits"),
+        ("questions:\n  - {id: a, type: text, title: T, code: '1234'}\n  - {id: b, type: text, title: U, code: '1234'}",
+         "already used by 'a'"),
+        ("language: zh-CN\nquestions:\n  - {id: a, type: text, title: T}", "language: must be"),
+        ("questions:\n  - {id: a, type: text, title: T, hide_results: yes please}", "hide_results"),
+        ("questions:\n  - {id: a, type: text, title: T\n", "YAML syntax error (line"),
+    ],
+)
+def test_validation_errors(body, needle):
+    assert needle in errs(body)
+
+
+def test_errors_name_the_question():
+    assert "question 'bad'" in errs("questions:\n  - {id: bad, type: choice, title: T}")
+    assert "question #2" in errs("questions:\n  - {id: a, type: text, title: T}\n  - {type: text, title: U}")
+
+
+def test_unknown_keys_warn_not_fail():
+    qf, warnings = parse_questions("title: X\nfoo: 1\nquestions:\n  - {id: a, type: text, title: T, colour: red}")
+    assert len(qf.questions) == 1
+    assert any("foo" in w for w in warnings) and any("colour" in w for w in warnings)
+
+
+def test_yes_no_options_stay_text():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: choice, title: T, options: [Yes, No, On, Off], hide_results: true}")
+    assert qf.questions[0].options == ("Yes", "No", "On", "Off")
+    assert qf.questions[0].hide_results is True
+
+
+def test_title_required():
+    assert "title" in errs("questions:\n  - {id: a, type: text, title: T}")
+
+
+def test_title_page_fields_and_session_code():
+    qf, w = parse_questions('title: Talk\nsubtitle: Sub\ncode: "1000"\nquestions:\n  - {id: a, type: text, title: T}')
+    assert (qf.title, qf.subtitle, qf.code, w) == ("Talk", "Sub", "1000", [])
+    assert "quote the code" in errs("title: Talk\ncode: 1000\nquestions:\n  - {id: a, type: text, title: T}")
+    clash = errs('title: Talk\ncode: "1000"\nquestions:\n  - {id: a, code: "1000", type: text, title: T}')
+    assert "title page" in clash

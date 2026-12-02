@@ -1,0 +1,509 @@
+// Presenter screen (design-plan §10.1–10.3). Polls every 1s; all rules are also enforced by the server.
+
+const KEY_STORE = "ars_presenter_key";
+let key = new URLSearchParams(location.search).get("key");
+if (key) {
+  try { sessionStorage.setItem(KEY_STORE, key); } catch {}
+  history.replaceState(null, "", "/present"); // keep the key off the projected address bar
+} else {
+  try { key = sessionStorage.getItem(KEY_STORE); } catch {}
+}
+
+const stage = document.getElementById("stage");
+let S = null;          // last presenter state
+let etag = null;
+let layoutKey = null;  // rebuild the DOM only when this changes
+let refs = {};
+let inFlight = false;
+let clearTimer = null;
+let lastOk = Date.now();
+let seenRestarts = null, rescanUntil = 0;
+const CREDIT = "Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple_ars";
+
+// ---------- helpers ----------
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function lines(k, vars = {}) {
+  const raw = (S && S.ui && S.ui[k]) || [k];
+  return raw.map((s) => s.replace(/\{(\w+)\}/g, (_, v) => (v in vars ? vars[v] : "")));
+}
+// One line, joined with " · " when bilingual (for eyebrows and status text).
+const inline = (k, vars) => lines(k, vars).join(" · ");
+// Stacked: second language as a smaller second line (for buttons).
+function stacked(node, k, vars) {
+  const ls = lines(k, vars);
+  node.textContent = "";
+  node.append(document.createTextNode(ls[0]));
+  if (ls[1]) node.append(el("span", "sub", ls[1]));
+  return node;
+}
+
+let stageScale = 1;
+let cloudSig = null; // redraw the cloud only when the visible terms (or the stage size) change
+function fit() {
+  const s = Math.min(innerWidth / 1280, innerHeight / 720);
+  if (s !== stageScale) { stageScale = s; cloudSig = null; }
+  stage.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px, ${(innerHeight - 720 * s) / 2}px) scale(${s})`;
+}
+addEventListener("resize", () => { fit(); if (S) update(); });
+fit();
+
+// ---------- network ----------
+
+async function poll(force = false) {
+  if (!key) { showFatal("Presenter key missing. Open the presenter URL printed in the terminal."); return; }
+  try {
+    const headers = { "X-ARS-Key": key };
+    if (etag && !force) headers["If-None-Match"] = etag;
+    const r = await fetch("/api/presenter/state", { headers, cache: "no-store" });
+    if (r.status === 403) { showFatal("Wrong presenter key. Open the presenter URL printed in the terminal."); return; }
+    lastOk = Date.now();
+    if (r.status === 304) { updateStatus(); return; }
+    if (!r.ok) throw new Error(r.status);
+    etag = r.headers.get("ETag");
+    S = await r.json();
+    render();
+  } catch {
+    updateStatus();
+  }
+}
+
+async function act(action, extra = {}) {
+  if (inFlight || !S) return;
+  inFlight = true;
+  setButtonsDisabled(true);
+  try {
+    await fetch("/api/presenter/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-ARS-Key": key },
+      body: JSON.stringify({ action, session_id: S.session ? S.session.id : null, ...extra }), // null on the title page
+    });
+    // 409 (stale / not_allowed) needs no message: the refreshed state shows the truth.
+  } catch {}
+  inFlight = false;
+  await poll(true);
+  setButtonsDisabled(false);
+}
+
+function setButtonsDisabled(d) {
+  stage.querySelectorAll(".foot .btn").forEach((b) => (b.disabled = d));
+}
+
+function loop() {
+  const run = () => poll().finally(() => setTimeout(run, 1000));
+  run();
+}
+
+function showFatal(msg) {
+  stage.textContent = "";
+  const h = el("h1", "title", msg);
+  stage.append(h);
+}
+
+// ---------- rendering ----------
+
+function render() {
+  if (!S.question) {
+    const tp = S.title_page;
+    const k = ["title", tp.title, tp.subtitle, tp.code, S.public_url, S.questions.length].join("|");
+    if (k !== layoutKey) { layoutKey = k; buildTitlePage(); }
+    update();
+    return;
+  }
+  const q = S.question, s = S.session;
+  const hideNow = q.hide_results && s && s.state === "voting";
+  const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
+    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), q.code, S.language].join("|");
+  if (k !== layoutKey) {
+    layoutKey = k;
+    build();
+  }
+  update();
+}
+
+function qrBlock(cls) {
+  const q = S.question;
+  const wrap = el("div", cls);
+  const box = el("div", "qrbox");
+  if (q.qr) {
+    const img = el("img");
+    img.alt = "";
+    img.src = q.qr;
+    box.append(img);
+  }
+  wrap.append(box);
+  const join = el("div", "joinline");
+  join.append(document.createTextNode(S.public_host || ""));
+  if (q.code) {
+    const c = el("span", "nowrap");
+    c.append(el("span", "dim", ` · ${inline("code")} `), document.createTextNode(q.code));
+    join.append(c);
+  }
+  wrap.append(join);
+  return wrap;
+}
+
+// Title page: talk title, a big QR to the landing page, and the session code. Only [Next ▶].
+function buildTitlePage() {
+  clearTimeout(clearTimer);
+  refs = {};
+  cloudSig = null;
+  const tp = S.title_page;
+  stage.textContent = "";
+  refs.banner = el("div", "banner");
+  refs.banner.hidden = true;
+  stage.append(refs.banner);
+
+  const page = el("div", "title-page");
+  const text = el("div", "tp-text");
+  text.append(el("h1", "title", tp.title));
+  if (tp.subtitle) text.append(el("div", "subtitle", tp.subtitle));
+  text.append(el("div", "tp-join", inline(tp.code ? "join_scan_or_code" : "join_scan")));
+  if (S.public_host) text.append(el("div", "tp-url", S.public_host));
+  if (tp.code) {
+    const chip = el("div", "chip tp-code");
+    chip.append(el("span", "k", inline("code")), document.createTextNode(tp.code));
+    text.append(chip);
+  }
+  const box = el("div", "qrbox");
+  if (tp.qr) {
+    const img = el("img");
+    img.alt = "";
+    img.src = tp.qr;
+    box.append(img);
+  }
+  page.append(text, box);
+  stage.append(page);
+
+  const foot = el("div", "foot");
+  const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
+  const b = stacked(el("button", "btn"), "next");
+  b.type = "button";
+  b.onclick = () => act("next");
+  r.append(b);
+  foot.append(l, c, r);
+  stage.append(foot);
+  refs.status = el("div", "status");
+  stage.append(refs.status);
+}
+
+function build() {
+  clearTimeout(clearTimer);
+  refs = {};
+  cloudSig = null;
+  const q = S.question, s = S.session;
+  const state = s ? s.state : "idle";
+  stage.textContent = "";
+
+  refs.banner = el("div", "banner");
+  refs.banner.hidden = true;
+  stage.append(refs.banner);
+
+  // Head
+  const head = el("div", "head");
+  const left = el("div");
+  const eb = el("div", "eyebrow");
+  eb.append(document.createTextNode(inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
+  if (state === "voting") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("voting"))); }
+  if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
+  left.append(eb);
+  head.append(left);
+  if (q.code) {
+    const chip = el("div", "chip");
+    chip.append(el("span", "k", inline("code")), document.createTextNode(q.code));
+    head.append(chip);
+  }
+  stage.append(head);
+  stage.append(el("h1", "title", q.title));
+  if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+
+  // Body
+  const body = el("div", "body");
+  if (state === "idle") {
+    body.append(qrBlock("idle-left"));
+    const pv = el("div", "preview");
+    if (q.type === "choice") {
+      q.options.forEach((o, i) => {
+        const row = el("div", "opt");
+        row.append(el("span", "num", String(i + 1)), el("span", null, o));
+        pv.append(row);
+      });
+    } else {
+      pv.append(el("div", "note", inline("open_answer")));
+    }
+    body.append(pv);
+  } else {
+    const res = el("div", "results");
+    const hideNow = q.hide_results && state === "voting";
+    const cnt = el("div", "count");
+    refs.n = el("span", "n", "0");
+    refs.nl = el("span", "l", "");
+    cnt.append(refs.n, refs.nl);
+    if (hideNow) {
+      const big = el("div", "big-count");
+      big.append(cnt);
+      big.append(el("div", "hidden-note", inline("results_after_stop")));
+      res.append(big);
+    } else if (q.type === "text") {
+      buildText(res, cnt, state);
+    } else {
+      res.append(cnt);
+      const bars = el("div", "bars");
+      refs.bars = q.options.map((o) => {
+        const row = el("div", "bar");
+        const lab = el("div", "lab", o);
+        lab.title = o;
+        const track = el("div", "track");
+        const fill = el("div", "fill");
+        track.append(fill);
+        const c = el("div", "c", "0");
+        const p = el("div", "p", "0%");
+        row.append(lab, track, c, p);
+        bars.append(row);
+        return { fill, c, p };
+      });
+      res.append(bars);
+    }
+    body.append(res);
+    body.append(qrBlock("qrcol"));
+  }
+  stage.append(body);
+
+  // Footer: only the buttons allowed in this state are rendered at all.
+  const foot = el("div", "foot");
+  const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
+  const last = S.current_index === S.questions.length - 1;
+  const btn = (k, cls, fn) => { const b = stacked(el("button", "btn " + (cls || "")), k); b.type = "button"; b.onclick = fn; return b; };
+  if (state === "idle" || state === "stopped") {
+    l.append(btn("previous", "", () => act("prev"))); // from question 1 it goes back to the title page
+    if (!last) r.append(btn("next", "", () => act("next")));
+  }
+  if (state === "idle") c.append(btn("start_vote", "primary", () => act("start")));
+  if (state === "voting") c.append(btn("stop_vote", "primary", () => act("stop")));
+  if (state === "stopped") {
+    const b = btn("clear_vote", "", () => {
+      if (b.classList.contains("armed")) {
+        clearTimeout(clearTimer);
+        act("clear");
+      } else {
+        b.classList.add("armed");
+        stacked(b, "tap_again_clear");
+        clearTimer = setTimeout(() => { b.classList.remove("armed"); stacked(b, "clear_vote"); }, 3000);
+      }
+    });
+    c.append(b);
+  }
+  foot.append(l, c, r);
+  stage.append(foot);
+
+  refs.status = el("div", "status");
+  stage.append(refs.status);
+}
+
+function update() {
+  const q = S.question, s = S.session;
+  if (s && refs.n) {
+    refs.n.textContent = String(s.count);
+    refs.nl.textContent = inline(s.count === 1 ? "response" : "responses");
+    if (refs.cloud && s.results && s.results.terms) updateText(s);
+    if (refs.bars && s.results && s.results.counts) {
+      const counts = s.results.counts;
+      const total = counts.reduce((a, b) => a + b, 0);
+      const max = Math.max(1, ...counts);
+      counts.forEach((n, i) => {
+        const r = refs.bars[i];
+        if (!r) return;
+        r.fill.style.width = `${(n / max) * 100}%`;
+        r.c.textContent = String(n);
+        r.p.textContent = total ? `${Math.round((n / total) * 100)}%` : "0%";
+      });
+    }
+  }
+  // A restarted Quick Tunnel has a new URL: warn for 30s (tracked on this screen's clock).
+  if (seenRestarts === null) seenRestarts = S.tunnel_restarts;
+  if (S.tunnel_restarts > seenRestarts) { seenRestarts = S.tunnel_restarts; rescanUntil = Date.now() + 30000; }
+  updateBanner();
+  updateStatus();
+}
+
+function updateBanner() {
+  if (!refs.banner || !S) return;
+  refs.banner.classList.remove("amber");
+  if (S.reload_error) {
+    refs.banner.hidden = false;
+    refs.banner.textContent = `${inline("reload_error")} ${S.reload_error}`;
+  } else if (Date.now() < rescanUntil) {
+    refs.banner.hidden = false;
+    refs.banner.classList.add("amber");
+    refs.banner.textContent = inline("tunnel_restarted");
+  } else {
+    refs.banner.hidden = true;
+  }
+}
+
+function updateStatus() {
+  updateBanner();
+  if (!refs.status || !S) return;
+  refs.status.textContent = "";
+  const add = (text, cls) => refs.status.append(el("span", cls, text));
+  if (Date.now() - lastOk > 4000) add("Server not responding…", "warn");
+  const ts = S.tunnel_status;
+  if (ts === "ready") add("Public URL ready", "ok");
+  else if (ts === "unverified") add("Public URL not reachable from this laptop yet", "warn");
+  else if (ts === "lan") add("Same Wi-Fi only (--no-tunnel)", "ok");
+  else if (ts === "starting") add("Tunnel starting…", "warn");
+  else if (ts === "down") add("Tunnel reconnecting…", "warn");
+  if (S.question && S.question.type === "text") {
+    if (S.ai_available === false) add("AI grouping unavailable — showing raw answers", "warn");
+    else if (S.ai_available === null) add("AI: checking…", "ok");
+  }
+  add(CREDIT, "credit");
+}
+
+// ---------- text questions: raw cloud, side list, hidden chips, [Show answers] ----------
+
+
+function buildText(res, cnt, state) {
+  const row = el("div", "count-row");
+  row.append(cnt);
+  refs.grouping = el("span", "grouping", "");
+  row.append(refs.grouping);
+  if (state === "stopped") {
+    const b = stacked(el("button", "btn small"), "show_answers");
+    b.type = "button";
+    b.onclick = () => toggleAnswers(b);
+    row.append(b);
+  }
+  res.append(row);
+
+  const wrap = el("div", "textres");
+  const cloudBox = el("div", "cloudbox");
+  refs.cloud = el("canvas", "cloud");
+  refs.cloudEmpty = el("div", "cloud-empty", inline("no_answers_yet"));
+  refs.answers = el("div", "answers");
+  refs.answers.hidden = true;
+  cloudBox.append(refs.cloud, refs.cloudEmpty, refs.answers);
+  refs.cloudBox = cloudBox;
+  const side = el("div", "side");
+  refs.sideHead = el("div", "eyebrow", "");
+  refs.sideList = el("div", "side-list");
+  side.append(refs.sideHead, refs.sideList);
+  wrap.append(cloudBox, side);
+  res.append(wrap);
+
+  refs.chips = el("div", "chips");
+  res.append(refs.chips);
+}
+
+function updateText(s) {
+  const r = s.results;
+  const visible = r.terms.filter((t) => !t.hidden);
+  const sig = JSON.stringify(visible) + "|" + stageScale + "|" + refs.cloudBox.clientWidth + "x" + refs.cloudBox.clientHeight;
+  if (sig !== cloudSig) {
+    cloudSig = sig;
+    drawCloud(visible);
+  }
+  refs.grouping.textContent = S.ai_busy ? inline("grouping") : "";
+
+  // Side list: AI themes when available, otherwise the most common answers.
+  const themes = r.themes || [];
+  const items = (themes.length ? themes : visible).slice(0, 6);
+  refs.sideHead.textContent = inline(themes.length ? "themes" : "top_answers");
+  refs.sideList.textContent = "";
+  items.forEach((t) => {
+    const li = el("div", "side-item");
+    li.append(el("span", "lab", t.label), el("span", "c", String(t.count)));
+    refs.sideList.append(li);
+  });
+
+  // Hidden-term chips: tap to undo.
+  refs.chips.textContent = "";
+  if (s.hidden_terms.length) {
+    refs.chips.append(el("span", "chips-label", inline("hidden_label")));
+    s.hidden_terms.forEach((term) => {
+      const c = el("button", "chip-btn", `${term} ✕`);
+      c.type = "button";
+      c.onclick = () => act("unhide_term", { term });
+      refs.chips.append(c);
+    });
+  }
+}
+
+function drawCloud(terms) {
+  const canvas = refs.cloud, box = refs.cloudBox;
+  const w = box.clientWidth, h = box.clientHeight;
+  refs.cloudEmpty.hidden = terms.length > 0;
+  const ratio = (window.devicePixelRatio || 1) * stageScale;
+  canvas.width = Math.max(1, Math.round(w * ratio));
+  canvas.height = Math.max(1, Math.round(h * ratio));
+  if (!terms.length || typeof WordCloud === "undefined") {
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+  // Colours (design-plan §11.3): largest term blue-400, top ~20% white, middle body grey, rest secondary.
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  const colour = {};
+  const n = terms.length;
+  terms.forEach((t, i) => {
+    colour[t.label] = i === 0 ? v("--blue-400")
+      : i < Math.ceil(n * 0.2) ? v("--text-primary")
+      : i < Math.ceil(n * 0.6) ? v("--text-body")
+      : v("--text-secondary");
+  });
+  const max = terms[0].count;
+  const top = n > 40 ? 40 : n > 15 ? 50 : 60;
+  const size = (c) => 16 + (top - 16) * Math.sqrt(c / max);
+  WordCloud(canvas, {
+    list: terms.map((t) => [t.label, t.count]),
+    weightFactor: (c) => size(c) * ratio,
+    gridSize: Math.round(6 * ratio),
+    fontFamily: v("--font-sans"),
+    fontWeight: 700,
+    color: (word) => colour[word] || v("--text-secondary"),
+    backgroundColor: "rgba(0,0,0,0)",
+    rotateRatio: 0,
+    shuffle: false,
+    shrinkToFit: true,
+    drawOutOfBound: false,
+    wait: 0,
+    hover: (item) => { canvas.style.cursor = item ? "pointer" : "default"; },
+    click: (item) => { if (item) act("hide_term", { term: item[0] }); }, // hide a word from the projector
+  });
+}
+
+async function toggleAnswers(btn) {
+  const panel = refs.answers;
+  if (!panel.hidden) {
+    panel.hidden = true;
+    stacked(btn, "show_answers");
+    return;
+  }
+  stacked(btn, "hide_answers");
+  panel.hidden = false;
+  panel.textContent = "";
+  try {
+    const r = await fetch(`/api/presenter/answers?session_id=${S.session.id}`, { headers: { "X-ARS-Key": key }, cache: "no-store" });
+    const data = await r.json();
+    const shown = (data.answers || []).filter((a) => !a.hidden);
+    const hidden = (data.answers || []).filter((a) => a.hidden);
+    shown.forEach((a) => panel.append(el("div", "ans", a.text)));
+    if (hidden.length) {
+      const d = el("details", "ans-hidden");
+      d.append(el("summary", null, `${inline("hidden_n")} (${hidden.length})`));
+      hidden.forEach((a) => d.append(el("div", "ans", a.text)));
+      panel.append(d);
+    }
+    if (!shown.length && !hidden.length) panel.append(el("div", "ans", inline("no_answers_yet")));
+  } catch {
+    panel.append(el("div", "ans", "Couldn't load answers."));
+  }
+}
+
+loop();

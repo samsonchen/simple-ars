@@ -1,0 +1,94 @@
+# simple_ars question file — SAMPLE (not final)
+#
+# Based on the audience questions in "Software's 1811" (NDHU CSIE seminar, 2026-12-04):
+#   - the 4 open-ended questions decided on 2026-12-01 (演講大綱-草稿.md, 互動與投票決定)
+#   - 3 extra multiple-choice polls taken from the ❓ discussion slides (11, 35, 37 in
+#     簡報計畫-Slides-Plan.md), so choice questions can be tested too. Remove any you won't use.
+#
+# Rules (see docs/design-plan.md §5):
+#   - title: required. The run opens on a title page showing title, subtitle, a QR code
+#     to the audience address, and the session code.
+#   - code (top level): optional session code, 4 digits, QUOTED. Typing it on the audience
+#     page joins without a question; phones then jump to each question when voting starts.
+#     It must differ from every question code.
+#   - List order = presentation order.
+#   - id: unique, lowercase letters/digits/hyphens.
+#   - code: optional, exactly 4 digits, QUOTED, unique. No code → nothing shown on screen,
+#     and the QR code is the only way in.
+#   - type: choice (needs 2–8 options) or text (max 140 chars per answer).
+#   - hide_results: true → presenter sees only the response count until Stop.
+#   - cloud_language (text only): en | zh-TW | bilingual — language of the AI labels.
+#   - The file is hot-reloaded on save; you stay on the current question.
+
+title: "Software's 1811"
+subtitle: "NDHU CSIE seminar · 2026-12-04"
+code: "1810"            # session code shown on the title page
+language: en            # fixed UI text on phones and presenter screen: en | zh-TW | bilingual
+
+questions:
+  # Slide 4 — opening
+  - id: opening-most-complex
+    code: "1811"
+    type: text
+    title: "What's the most complex thing you've done with AI?"
+    subtitle: "One sentence."
+    cloud_language: bilingual   # students may answer in Chinese; show labels in both
+
+  # Slide 11 — 1811 section, discussion (extra choice poll; no code on purpose, to test QR-only)
+  - id: trucks-who-pays
+    type: choice
+    title: "When self-driving trucks reach your country, who should pay for the transition?"
+    subtitle: "自駕卡車開到你的國家時，轉型的代價該由誰付？"
+    options:
+      - "The company"
+      - "The government"
+      - "The driver"
+      - "Shared by all three"
+
+  # Slide 14 — 1811 section, the AI dividend (open-ended per 12/01 decision)
+  - id: ai-dividend
+    code: "1812"
+    type: text
+    title: "If AI doubles your productivity, who should get the gain, and why?"
+    subtitle: "One sentence."
+    hide_results: true          # reveal after Stop, then play animation C
+    cloud_language: bilingual
+
+  # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
+  - id: compas-95
+    code: "1813"
+    type: choice
+    title: "If a model is 95% accurate, would you let it decide who gets stopped by police?"
+    subtitle: "如果模型準確率 95%，你願意讓它決定誰被警察盤查嗎？"
+    options:
+      - "Yes"
+      - "No"
+      - "Only with a human check"
+
+  # Slide 37 — invisible costs section, Zitron discussion (extra choice poll)
+  - id: bubble-or-infrastructure
+    code: "1814"
+    type: choice
+    title: "AI spending: bubble, or the price of building infrastructure?"
+    subtitle: "泡沫，還是建設基礎設施的成本？"
+    options:
+      - "Bubble"
+      - "Infrastructure"
+      - "Both"
+      - "Not sure yet"
+
+  # Slide 45 — who writes the new rules
+  - id: who-writes-rules
+    code: "1815"
+    type: text
+    title: "In your country, who should write the rules for AI?"
+    subtitle: "AI 的規則該由誰來寫？"
+    cloud_language: bilingual
+
+  # Slide 47 — closing
+  - id: closing-forward-or-back
+    code: "1816"
+    type: text
+    title: "Will AI push your future forward, or hold it back?"
+    subtitle: "One word, then one sentence why."
+    cloud_language: bilingual
