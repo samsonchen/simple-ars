@@ -13,7 +13,7 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12+ for you)
 - `cloudflared`: `brew install cloudflared` (other platforms: https://developers.cloudflare.com/tunnel/downloads/)
-- [Claude Code](https://claude.com/claude-code), logged in. Used only for grouping text answers; polls work without it.
+- [Claude Code](https://claude.com/claude-code), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
 
 ## Quick start
 

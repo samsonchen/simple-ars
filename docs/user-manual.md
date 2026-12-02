@@ -19,6 +19,23 @@ You need a Mac or Linux laptop with:
 | cloudflared | `brew install cloudflared` ([other platforms](https://developers.cloudflare.com/tunnel/downloads/)) | gives phones a public address to your laptop |
 | [Claude Code](https://claude.com/claude-code) | install, then run `claude` once and log in | groups text answers; polls work without it |
 
+### Claude Code login
+
+Text questions use `claude -p` on the presenter's laptop. It must be logged in:
+
+1. Run `claude` in a terminal. If it asks you to log in, follow the steps (or type `/login`). Then quit with `/exit`.
+2. Check that it answers without the interactive screen:
+
+   ```bash
+   claude -p "Reply with the word OK."
+   ```
+
+   It should print `OK`. If it says "Not logged in", repeat step 1.
+
+You don't need to trust the simple_ars folder in Claude Code. The app runs `claude -p` from a new temporary folder each time, and `-p` mode doesn't ask about folder trust.
+
+When simple_ars starts, it checks this once. The terminal shows `AI grouping ready` when it works, or a warning with Claude's own message when it doesn't. Run the check above before every talk too.
+
 Then get the code:
 
 ```bash
@@ -218,12 +235,13 @@ If Claude is missing, not logged in, or fails 3 times in a row on one round, tha
 
 Allow 10 minutes:
 
-1. Start the app at the venue, on the network you will use.
-2. Wait for "Public URL ready" on the status line.
-3. Turn Wi-Fi off on your own phone and scan the title-page QR code over mobile data.
-4. Go to a question, Start Vote, send a vote from your phone, and check it appears.
-5. Do the same for one text question and check the cloud appears.
-6. Restart the app so the real run starts clean, and open the new Presenter address.
+1. Check that `claude -p "Reply with the word OK."` prints `OK` (see §1).
+2. Start the app at the venue, on the network you will use.
+3. Wait for "Public URL ready" on the status line, and check the terminal shows `AI grouping ready`.
+4. Turn Wi-Fi off on your own phone and scan the title-page QR code over mobile data.
+5. Go to a question, Start Vote, send a vote from your phone, and check it appears.
+6. Do the same for one text question and check the cloud appears.
+7. Restart the app so the real run starts clean, and open the new Presenter address.
 
 More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 
@@ -235,9 +253,10 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 |---|---|
 | "cloudflared not found" | `brew install cloudflared`, or start with `--no-tunnel` for same-Wi-Fi only. |
 | Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
+| "Tunnel attempt 1 failed (… status 429 …); retrying" | Cloudflare limits how many Quick Tunnels one network can create in a short time. The app retries up to 5 times. If it still fails, wait a few minutes before starting again, or connect the laptop to your phone's hotspot. Avoid restarting the app many times in a row before a talk. |
 | Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |
 | Presenter page says the key is missing or out of date | The app was restarted. Open the new Presenter address from the terminal. |
-| "AI grouping unavailable" | Run `claude` once in a terminal and log in, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
+| "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
 | Question file error at start | Read the message; it names the question and line. Check that codes are quoted and unique. |
 | "Address already in use" | Another copy is running, or use `--port 8001`. |

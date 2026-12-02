@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Callable
 
 import httpx
 
+STARTUP_ATTEMPTS = 5  # e.g. Cloudflare answers 429 when too many Quick Tunnels were made recently
 URL_RE = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")  # not api.trycloudflare.com
 CONFIG_FILES = [Path.home() / ".cloudflared" / "config.yaml", Path.home() / ".cloudflared" / "config.yml"]
 INSTALL_HINT = "Install cloudflared: brew install cloudflared — or use --public-url / --no-tunnel"
@@ -69,18 +71,27 @@ class QuickTunnel:
 
     async def run(self) -> None:
         backoff = 2.0
+        attempts = 0
         while not self._stopping:
             started = time.monotonic()
-            await self._run_once()
+            found = await self._run_once()
             if self._stopping or self.fatal:
                 return
+            if not found and not self.first_url.done():
+                attempts += 1
+                said = f" (cloudflared said: {self.last_error})" if self.last_error else ""
+                if attempts >= STARTUP_ATTEMPTS:
+                    self._fail_first(f"cloudflared could not create a tunnel after {attempts} tries.{said}")
+                    return
+                print(f"Tunnel attempt {attempts} failed{said}; retrying in {backoff:.0f}s…", file=sys.stderr, flush=True)
             self.on_status("down", self.url)
             if time.monotonic() - started > 60:
                 backoff = 2.0  # it ran for a while; restart quickly
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 30.0)
 
-    async def _run_once(self) -> None:
+    async def _run_once(self) -> bool:
+        """Run cloudflared until it exits. Returns whether it printed a public URL."""
         self.on_status("starting", self.url)
         self.proc = await asyncio.create_subprocess_exec(
             self.exe, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{self.port}",
@@ -110,9 +121,7 @@ class QuickTunnel:
                         self.first_url.set_result(self.url)
                     asyncio.create_task(self._verify(self.url))
         await self.proc.wait()
-        if not found:
-            detail = f"\n  cloudflared said: {self.last_error}" if self.last_error else ""
-            self._fail_first(f"cloudflared exited before printing a public URL. Check your internet connection.{detail}")
+        return found
 
     def _fail_first(self, msg: str) -> None:
         if not self.first_url.done():

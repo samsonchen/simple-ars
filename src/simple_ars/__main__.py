@@ -130,15 +130,19 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
         engine.ai_available = ok
         engine.sink.event("ai_check", ok=ok, detail=why)
         last = runner.last or {}
-        engine.sink.ai_call({"kind": "startup_check", "ok": ok, "error": why or None, "command": last.get("command"),
+        engine.sink.ai_call({"kind": "startup_check", "ok": ok, "error": why or None,
+                             "isolated": runner.isolated, "command": last.get("command"),
                              "returncode": last.get("returncode"), "claude_output": last.get("stdout"),
                              "stderr": last.get("stderr") or None})
         engine.bump()
         if not ok:
-            print(f"warning: AI grouping unavailable ({why}). Text questions will show raw answers.", file=sys.stderr)
-            print("  Fix: install Claude Code and log in (run `claude` once), then restart.", file=sys.stderr)
+            print(f"warning: AI grouping unavailable. claude said: {why}", file=sys.stderr)
+            print("  Text questions will show raw answers. Polls are not affected.", file=sys.stderr)
+            print('  Fix: run `claude` in a terminal and log in (or check `claude -p "hi"` works), then restart.',
+                  file=sys.stderr)
         else:
-            console("grouping ready (claude -p answered)")
+            mode = "" if runner.isolated else " (using your Claude settings files for login)"
+            console(f"grouping ready (claude -p answered){mode}")
             await grouper.loop()
 
     side_tasks.append(asyncio.create_task(ai_check()))
@@ -148,9 +152,9 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
         tunnel = QuickTunnel(cloudflared, args.port, engine.set_tunnel)
         side_tasks.append(asyncio.create_task(tunnel.run()))
         try:
-            await asyncio.wait_for(asyncio.shield(tunnel.first_url), 45)
+            await asyncio.wait_for(asyncio.shield(tunnel.first_url), 120)  # includes startup retries
         except (TunnelSetupError, asyncio.TimeoutError) as e:
-            msg = str(e) or "cloudflared did not print a public URL within 45s."
+            msg = str(e) or "cloudflared did not print a public URL within 120s."
             print(f"Tunnel failed: {msg}", file=sys.stderr)
             print("Try again, or use --public-url / --no-tunnel.", file=sys.stderr)
             await tunnel.stop()

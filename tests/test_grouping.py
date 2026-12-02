@@ -214,3 +214,32 @@ def test_grouper_skips_when_ai_unavailable(engine):
     answer(engine, "d1", "one")
     run_steps(g)
     assert fake.calls == []
+
+
+class FakeLoginRunner:
+    """Logs in only when user settings are loaded (e.g. an API key kept in ~/.claude/settings.json)."""
+
+    def __init__(self, works_isolated):
+        self.isolated = True
+        self.works_isolated = works_isolated
+        self.modes = []
+
+    async def __call__(self, prompt, schema=None, timeout=30):
+        self.modes.append(self.isolated)
+        if self.isolated and not self.works_isolated:
+            raise GroupingError("claude exited with 1: Not logged in · Please run /login")
+        return json.dumps({"is_error": False, "result": "OK"}).encode()
+
+
+def test_startup_check_falls_back_to_user_settings():
+    r = FakeLoginRunner(works_isolated=False)
+    assert asyncio.run(grouping.check_available(r)) == (True, "")
+    assert r.modes == [True, False] and r.isolated is False
+    r = FakeLoginRunner(works_isolated=True)
+    assert asyncio.run(grouping.check_available(r)) == (True, "") and r.modes == [True]
+
+
+def test_claude_message_uses_result_field():
+    out = json.dumps({"is_error": True, "result": "Not logged in · Please run /login", "uuid": "x"}).encode()
+    assert grouping.claude_message(out, b"") == "Not logged in · Please run /login"
+    assert grouping.claude_message(b"", b"boom\nmore") == "boom"

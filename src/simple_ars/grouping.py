@@ -219,9 +219,13 @@ def parse_output(stdout: bytes) -> Any:
 
 # ---- subprocess ------------------------------------------------------------
 
-def claude_args(exe: str, schema: dict | None) -> list[str]:
-    args = [exe, "-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-            "--no-session-persistence", "--output-format", "json"]
+def claude_args(exe: str, schema: dict | None, isolated: bool = True) -> list[str]:
+    """isolated: skip all settings files. Some setups keep their login in user settings (an API key or
+    apiKeyHelper), so the startup check falls back to isolated=False when the isolated call can't log in."""
+    args = [exe, "-p", "--model", "haiku", "--tools", "", "--strict-mcp-config"]
+    if isolated:
+        args += ["--setting-sources", ""]
+    args += ["--no-session-persistence", "--output-format", "json"]
     if schema is not None:
         args += ["--json-schema", json.dumps(schema)]
     return args
@@ -234,14 +238,15 @@ class ClaudeRunner:
         self.exe = exe or shutil.which("claude")
         self.proc: asyncio.subprocess.Process | None = None
         self.last: dict = {}  # details of the latest call, for ai_calls.jsonl
+        self.isolated = True
 
     async def __call__(self, prompt: str, schema: dict | None = SCHEMA, timeout: float = TIMEOUT) -> bytes:
-        self.last = {"command": claude_args(self.exe or "claude", schema)}
+        self.last = {"command": claude_args(self.exe or "claude", schema, self.isolated)}
         if not self.exe:
             raise GroupingError("claude CLI not found")
         with tempfile.TemporaryDirectory(prefix="simple-ars-claude-") as cwd:
             self.proc = await asyncio.create_subprocess_exec(
-                *claude_args(self.exe, schema),
+                *claude_args(self.exe, schema, self.isolated),
                 cwd=cwd,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
@@ -258,8 +263,7 @@ class ClaudeRunner:
             self.last.update(returncode=proc.returncode, stdout=out.decode(errors="replace"),
                              stderr=err.decode(errors="replace"))
             if proc.returncode != 0:
-                detail = (err or out).decode(errors="replace").strip()[-200:]
-                raise GroupingError(f"claude exited with {proc.returncode}: {detail}")
+                raise GroupingError(f"claude exited with {proc.returncode}: {claude_message(out, err)}")
             return out
 
     def kill(self) -> None:
@@ -271,18 +275,44 @@ class ClaudeRunner:
                 pass
 
 
-async def check_available(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
-    """Startup check: does `claude -p` answer at all?"""
+def claude_message(out: bytes, err: bytes) -> str:
+    """claude -p --output-format json puts its message (e.g. "Not logged in · Please run /login") in `result`."""
+    try:
+        data = json.loads(out.decode(errors="replace"))
+        if isinstance(data, dict) and data.get("result"):
+            return str(data["result"]).strip()
+    except ValueError:
+        pass
+    text = (err or out).decode(errors="replace").strip()
+    return text.splitlines()[0] if text else "no output"
+
+
+async def _check_once(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
     try:
         out = await run("Reply with the word OK.", schema=None)
         data = json.loads(out.decode(errors="replace"))
         if data.get("is_error"):
-            return False, str(data.get("result"))[:200]
+            return False, str(data.get("result"))
         return True, ""
     except asyncio.TimeoutError:
         return False, "claude -p did not answer within 30s"
     except (GroupingError, ValueError, OSError) as e:
         return False, str(e)
+
+
+async def check_available(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
+    """Startup check: does `claude -p` answer at all? Tries an isolated call first (no settings files);
+    if that fails and the runner supports it, tries once more with the user's settings, where some
+    setups keep their login. The runner keeps whichever mode worked."""
+    ok, why = await _check_once(run)
+    if ok or not hasattr(run, "isolated") or "not found" in why:
+        return ok, why
+    run.isolated = False
+    ok2, why2 = await _check_once(run)
+    if ok2:
+        return True, ""
+    run.isolated = True
+    return False, why
 
 
 # ---- scheduler -------------------------------------------------------------
