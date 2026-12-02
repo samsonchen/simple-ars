@@ -17,6 +17,18 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 
 Runs on macOS, Windows 10/11 and Linux. Step-by-step install for each: [docs/user-manual.md §1](docs/user-manual.md#1-install-once).
 
+### Without Claude Code
+
+Claude Code is optional. It runs only on the presenter's laptop; the audience never needs it. Without it, the app starts with a warning and:
+
+- **Multiple-choice polls work exactly the same.**
+- **Text questions still work**, with a plain word cloud. What you don't get:
+  - **Grouping of similar answers.** Only identical answers merge (ignoring case and extra spaces), so "coding", "writing code" and "寫程式" stay three separate words.
+  - **The themes list** beside the cloud.
+  - **Automatic hiding of abusive answers.** Every answer can reach the projector.
+
+Tips: add `hide_results: true` to a text question so only the count shows until Stop, and check the answers under [Show answers] before revealing. Click a word in the cloud to hide it. Short "one word" questions give the best plain cloud.
+
 ## Quick start
 
 ```bash

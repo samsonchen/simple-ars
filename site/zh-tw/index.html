@@ -86,6 +86,15 @@ questions:
 <pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
         <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
     </ol>
+    <div class="callout">
+      <h3>沒有 Claude Code 也能用</h3>
+      <p>Claude Code 是選用的，而且只需要裝在講者的筆電上。沒有它時，<b>選擇題完全一樣</b>，文字題也能用，只是顯示一般的文字雲。少了這些功能：</p>
+      <ul>
+        <li><b>相似回答不會合併。</b>只有完全相同的回答會合併，例如「寫程式」和「coding」會是兩個詞。</li>
+        <li><b>沒有主題列表。</b></li>
+        <li><b>不會自動隱藏不當回答。</b>建議在題目加上 <code>hide_results: true</code>，先看過回答再公開；點一下文字雲裡的詞就能隱藏它。</li>
+      </ul>
+    </div>
   </section>
 
   <section id="presenter">

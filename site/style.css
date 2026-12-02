@@ -64,6 +64,12 @@ pre { background: var(--card); border: 1px solid var(--line); border-radius: 10p
 code { font-family: var(--mono); font-size: .9em; background: var(--code-bg); border-radius: 4px; padding: 1px 5px; }
 pre code { background: none; padding: 0; font-size: inherit; }
 .note { font-size: 15px; color: var(--muted); }
+.callout { margin: 28px 0 0; padding: 18px 22px; background: var(--card); border: 1px solid var(--line);
+  border-left: 4px solid var(--blue); border-radius: 10px; }
+.callout h3 { margin: 0 0 6px; }
+.callout p { margin: 0 0 8px; }
+.callout ul { margin: 0; padding-left: 1.2em; }
+.callout li { margin: 4px 0; }
 .os { margin: 14px 0 0; font-size: 14px; font-weight: 700; color: var(--ink); }
 .os span { font-weight: 400; color: var(--muted); margin-left: 6px; }
 

@@ -86,6 +86,15 @@ questions:
 <pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
         <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
     </ol>
+    <div class="callout">
+      <h3>Without Claude Code</h3>
+      <p>Claude Code is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
+      <ul>
+        <li><b>Grouping of similar answers.</b> Only identical answers merge, so "coding" and "寫程式" stay separate words.</li>
+        <li><b>The themes list</b> beside the cloud.</li>
+        <li><b>Automatic hiding of abusive answers.</b> Tip: add <code>hide_results: true</code> and check the answers before revealing them; click a word to hide it.</li>
+      </ul>
+    </div>
   </section>
 
   <section id="presenter">
