@@ -1,0 +1,178 @@
+"""Take the website screenshots (site/img/<lang>/*.png) from the real app.
+
+Runs the app in-process with a demo question file, a fake public URL, and real `claude -p`
+grouping, then drives one presenter browser and one phone browser with Playwright while
+simulated phones vote over HTTP.
+
+    uv run --with playwright python tools/site/screens.py            # en and zh-TW
+    uv run --with playwright python tools/site/screens.py zh-TW      # one language
+
+Needs network for `claude -p` (run outside the Claude Code sandbox) and a Playwright
+Chromium (`uv run --with playwright playwright install chromium`).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+import sys
+import tempfile
+from pathlib import Path
+
+import httpx
+import uvicorn
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from simple_ars.app import create_app  # noqa: E402
+from simple_ars.grouping import ClaudeRunner, Grouper, check_available  # noqa: E402
+from simple_ars.questions import load_questions  # noqa: E402
+from simple_ars.state import Engine  # noqa: E402
+from simple_ars.storage import RunStorage  # noqa: E402
+
+PORT = 8765
+BASE = f"http://127.0.0.1:{PORT}"
+PUBLIC = "https://demo.trycloudflare.com"
+
+CHOICE_VOTES = [0] * 17 + [1] * 12 + [2] * 6 + [3] * 2
+
+TEXT_ANSWERS = {
+    "en": [
+        "Writing code", "coding", "Debugging", "debugging errors", "寫程式", "Writing emails", "emails",
+        "寫 email", "Translation", "translating documents", "翻譯", "Summaries of long reports",
+        "summarizing meetings", "會議摘要", "Brainstorming", "brainstorming ideas", "Research",
+        "learning new topics", "學新東西", "Making slides", "data analysis", "Excel formulas",
+        "writing tests", "code review",
+    ],
+    "zh-TW": [
+        "寫程式", "寫code", "Coding", "除錯", "debugging", "寫 email", "回信", "emails", "翻譯",
+        "Translation", "翻譯文件", "會議摘要", "整理會議紀錄", "summaries", "腦力激盪", "發想點子",
+        "brainstorming", "查資料", "學新東西", "做簡報", "資料分析", "Excel 公式", "寫測試", "code review",
+    ],
+}
+MY_ANSWER = {"en": "Drafting emails", "zh-TW": "幫我寫 email 草稿"}
+
+
+def device() -> str:
+    return secrets.token_urlsafe(16)
+
+
+async def vote(client: httpx.AsyncClient, token: str, session_id: int, **body) -> None:
+    r = await client.post(f"/api/q/{token}/vote", json={"session_id": session_id, **body},
+                          headers={"X-ARS-Device": device()})
+    client.cookies.clear()  # each simulated phone is a new device; the cookie would win over the header
+    r.raise_for_status()
+    await asyncio.sleep(0.03)  # stay under the per-IP rate limit
+
+
+async def run(lang: str) -> None:
+    out = ROOT / "site" / "img" / lang
+    out.mkdir(parents=True, exist_ok=True)
+    qfile, _ = load_questions(str(Path(__file__).parent / f"demo.{lang}.yaml"))
+    engine = Engine(qfile, run_secret=secrets.token_bytes(32), presenter_key=secrets.token_urlsafe(18),
+                    sink=RunStorage(Path(tempfile.mkdtemp()) / "run"), question_file=str(Path(__file__).parent / f"demo.{lang}.yaml"))
+    engine.public_url = PUBLIC
+    engine.tunnel_status = "ready"
+    engine.start()
+    app = create_app(engine)
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
+    serve = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.05)
+
+    runner = ClaudeRunner()
+    ok, why = await check_available(runner)
+    if not ok:
+        raise SystemExit(f"claude -p is not available: {why}")
+    engine.ai_available = True
+    grouper = Grouper(engine, app.state.lock, runner)
+    group_task = asyncio.create_task(grouper.loop())
+
+    key = engine.presenter_key
+    client = httpx.AsyncClient(base_url=BASE)
+
+    async def act(action: str) -> None:
+        sid = engine.session.id if engine.session else None
+        r = await client.post("/api/presenter/action", json={"action": action, "session_id": sid},
+                              headers={"X-ARS-Key": key})
+        r.raise_for_status()
+        await asyncio.sleep(1.8)  # presenter polls every 1s, phones every 2s
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch()
+        pres = await browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        phone_ctx = await browser.new_context(viewport={"width": 390, "height": 680}, device_scale_factor=2,
+                                              is_mobile=True, has_touch=True)
+        phone = await phone_ctx.new_page()
+
+        async def shot(page, name: str) -> None:
+            await page.wait_for_timeout(600)
+            await page.screenshot(path=str(out / f"{name}.png"))
+            print(f"  {lang}/{name}.png")
+
+        await pres.goto(f"{BASE}/present?key={key}")
+        await pres.wait_for_timeout(1500)
+        await shot(pres, "presenter-title")
+
+        await phone.goto(f"{BASE}/")
+        await phone.wait_for_timeout(800)  # typing 4 digits submits the form, so show it empty
+        await shot(phone, "phone-join")
+
+        # Choice question
+        await act("next")
+        await shot(pres, "presenter-choice-idle")
+        await act("start")
+        choice = engine.current
+        token = engine.token_for(choice.id)
+        await phone.goto(f"{BASE}/q/{token}")
+        await phone.wait_for_timeout(1500)
+        await phone.locator("button.opt").first.click()
+        await shot(phone, "phone-choice")
+        await phone.locator("button.btn").click()
+        await phone.wait_for_timeout(1500)
+        await shot(phone, "phone-voted")
+        for i in CHOICE_VOTES[1:]:
+            await vote(client, token, engine.session.id, option=i)
+        await pres.wait_for_timeout(2000)
+        await shot(pres, "presenter-choice-voting")
+
+        # Text question: the phone follows the presenter by itself
+        await act("stop")
+        await act("next")
+        await act("start")
+        text_q = engine.current
+        token = engine.token_for(text_q.id)
+        await phone.wait_for_timeout(3000)
+        await phone.locator("textarea").fill(MY_ANSWER[lang])
+        await shot(phone, "phone-text")
+        await phone.locator("button.btn").click()
+        for t in TEXT_ANSWERS[lang]:
+            await vote(client, token, engine.session.id, text=t)
+        await act("stop")
+        for _ in range(180):  # final grouping pass after Stop
+            await asyncio.sleep(0.5)
+            if not engine.ai_busy and grouper.wanted() is None:
+                break
+        await pres.wait_for_timeout(2500)
+        await shot(pres, "presenter-text-cloud")
+
+        await browser.close()
+
+    await client.aclose()
+    grouper.stop()
+    group_task.cancel()
+    server.should_exit = True
+    await serve
+    engine.shutdown()
+
+
+async def main() -> None:
+    for lang in sys.argv[1:] or ["en", "zh-TW"]:
+        print(lang)
+        await run(lang)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

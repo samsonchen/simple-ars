@@ -1,0 +1,14 @@
+# 只用來拍網站截圖的示範題目（tools/site/screens.py）。
+title: "工作中的 AI"
+subtitle: "社群聚會 · 現場示範"
+code: "2000"
+language: zh-TW
+questions:
+  - id: how-often
+    type: choice
+    title: "你在工作上多常使用 AI 工具？"
+    options: ["每天", "一週幾次", "很少", "從不"]
+  - id: what-for
+    type: text
+    title: "你最常用 AI 做什麼？"
+    subtitle: "幾個字就好。"

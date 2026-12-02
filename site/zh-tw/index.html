@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>simple_ars — 在你的筆電上執行的即時投票系統</title>
+<meta name="description" content="小型、自己架設的即時回饋系統：選擇題投票與 AI 分組的文字雲，在你的筆電上執行，聽眾用手機參與。">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="alternate" hreflang="zh-Hant-TW" href="./">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">simple_ars</a>
+    <nav>
+      <a class="sec" href="#start">快速開始</a>
+      <a class="sec" href="#presenter">講者畫面</a>
+      <a class="sec" href="#audience">聽眾畫面</a>
+      <a href="https://github.com/samsonchen/simple_ars">GitHub</a>
+    </nav>
+    <a class="lang" href="../" hreflang="en" lang="en">English</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>演講現場的即時投票與文字雲，在你的筆電上就能執行。</h1>
+    <p class="lead">simple_ars 是一個小型的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫。</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">快速開始</a>
+      <a class="btn" href="https://github.com/samsonchen/simple_ars">GitHub 原始碼</a>
+    </div>
+    <img class="shot" src="../img/zh-TW/presenter-text-cloud.png" width="1920" height="1080"
+         alt="講者畫面：25 份中英文回答組成的文字雲，意思相同的詞圈在一起，右側是主題列表與 QR code。">
+  </div>
+
+  <section id="what">
+    <h2>這是做什麼用的</h2>
+    <p class="sub">在現場問大家一個問題，立刻把答案投影出來，而且不用把任何人的資料交給第三方服務。</p>
+    <ul class="points">
+      <li><b>選擇題投票</b>2 到 8 個選項，投影畫面即時顯示長條圖。</li>
+      <li><b>開放式文字雲</b>意思相同的回答，不論中文或英文，都會由 Claude 合併成一個圈起來的詞，旁邊列出較大的主題。</li>
+      <li><b>在你的筆電上執行</b>手機透過免費的 Cloudflare Quick Tunnel 連進來。結果存成 CSV 檔。</li>
+      <li><b>手機跟著你走</b>你切到下一題時，所有手機會自動跟著切換，等你按「開始投票」。</li>
+    </ul>
+  </section>
+
+  <section id="start">
+    <h2>快速開始</h2>
+    <p class="sub">大約五分鐘。以下指令以 macOS 的 Homebrew 為例；Linux 請到官網安裝 uv 與 cloudflared。</p>
+    <ol class="steps">
+      <li><b>安裝工具。</b>
+        <a href="https://docs.astral.sh/uv/">uv</a>（會自動幫你裝 Python）和 <code>cloudflared</code>。
+        如果要用文字題，再安裝 <a href="https://claude.com/claude-code">Claude Code</a> 並登入一次；只用選擇題可以不裝。
+<pre><code>brew install uv cloudflared
+claude    # 登入後離開</code></pre></li>
+      <li><b>下載程式碼。</b>
+<pre><code>git clone https://github.com/samsonchen/simple_ars.git
+cd simple_ars</code></pre></li>
+      <li><b>寫題目檔</b>（YAML），或從 <code>questions/sample.yaml</code> 改起。
+<pre><code>title: "我的演講"
+code: "2000"              # 整場一個代碼，每個畫面都會顯示
+language: zh-TW           # en | zh-TW | bilingual
+questions:
+  - id: how-often
+    type: choice
+    title: "你在工作上多常使用 AI 工具？"
+    options: ["每天", "一週幾次", "很少", "從不"]
+  - id: what-for
+    type: text            # 開放回答，最多 140 字
+    title: "你最常用 AI 做什麼？"</code></pre></li>
+      <li><b>執行。</b>瀏覽器會自動開啟講者頁面，把它投影出來即可。
+<pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
+        <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
+    </ol>
+  </section>
+
+  <section id="presenter">
+    <h2>講者畫面</h2>
+    <p class="sub">投影一個畫面就好。每一題依序是 待命 → 投票中 → 已結束。結果只顯示在投影畫面，不會出現在手機上。</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-title.png" width="1920" height="1080" loading="lazy"
+             alt="標題頁：演講標題、大 QR code、網址與場次代碼 2000。">
+        <figcaption><b>標題頁。</b>掃 QR code 或輸入場次代碼加入。</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-choice-idle.png" width="1920" height="1080" loading="lazy"
+             alt="選擇題開始前：QR code、選項與「開始投票」按鈕。">
+        <figcaption><b>題目，投票前。</b>每個畫面都是同一個 QR code 與場次代碼，晚到的人會直接進到這一題。按「開始投票」。</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-choice-voting.png" width="1920" height="1080" loading="lazy"
+             alt="37 份回應的即時長條圖，含票數與百分比，以及「停止投票」按鈕。">
+        <figcaption><b>即時投票結果。</b>投票進行中，長條圖每秒更新。</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-text-cloud.png" width="1920" height="1080" loading="lazy"
+             alt="開放式回答的文字雲，中英文同義詞圈在一起，右側是主題列表。">
+        <figcaption><b>文字雲。</b>不同語言、意思相同的回答圈在一起；右側列出主題。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="audience">
+    <h2>聽眾手機畫面</h2>
+    <p class="sub">一個很小的網頁，不用 App、不用登入。</p>
+    <div class="phones">
+      <figure>
+        <div class="phone"><img src="../img/zh-TW/phone-join.png" width="780" height="1360" loading="lazy" alt="手機頁面：輸入 4 位數代碼。"></div>
+        <figcaption><b>加入</b><br>開啟網址並輸入 4 位數代碼，或直接掃 QR code。</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="../img/zh-TW/phone-choice.png" width="780" height="1360" loading="lazy" alt="手機顯示四個選項，第一個已選取，下方是「送出投票」按鈕。"></div>
+        <figcaption><b>選擇題</b> <span class="type">choice</span><br>選一個選項後送出。</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="../img/zh-TW/phone-voted.png" width="780" height="1360" loading="lazy" alt="手機顯示：已收到你的投票，謝謝。"></div>
+        <figcaption><b>投票後</b> <span class="type">choice</span><br>每支手機每一輪只能投一次。</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="../img/zh-TW/phone-text.png" width="780" height="1360" loading="lazy" alt="手機的文字輸入框中有一段回答，下方是字數計數與「送出」按鈕。"></div>
+        <figcaption><b>開放式回答</b> <span class="type">text</span><br>簡短回答，最多 140 字，中英文都可以。</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">simple_ars by Samson Chen · MIT License · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Demo questions used only to take the screenshots on the website (tools/site/screens.py).
+title: "AI at Work"
+subtitle: "Community meetup · live demo"
+code: "2000"
+language: en
+questions:
+  - id: how-often
+    type: choice
+    title: "How often do you use AI tools at work?"
+    options: ["Every day", "A few times a week", "Rarely", "Never"]
+  - id: what-for
+    type: text
+    title: "What do you mostly use AI for?"
+    subtitle: "A few words."

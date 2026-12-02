@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>simple_ars — Audience response from your laptop</title>
+<meta name="description" content="A small self-hosted audience response system: live multiple-choice polls and AI-grouped word clouds, run from your laptop and joined by phones.">
+<link rel="alternate" hreflang="zh-Hant-TW" href="zh-tw/">
+<link rel="alternate" hreflang="en" href="./">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">simple_ars</a>
+    <nav>
+      <a class="sec" href="#start">Quick start</a>
+      <a class="sec" href="#presenter">Presenter</a>
+      <a class="sec" href="#audience">Audience</a>
+      <a href="https://github.com/samsonchen/simple_ars">GitHub</a>
+    </nav>
+    <a class="lang" href="zh-tw/" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>Live polls and word clouds for your talk, run from your laptop.</h1>
+    <p class="lead">simple_ars is a small audience response system for talks, classes and meetups of up to about 100 people. Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">Quick start</a>
+      <a class="btn" href="https://github.com/samsonchen/simple_ars">Source on GitHub</a>
+    </div>
+    <img class="shot" src="img/en/presenter-text-cloud.png" width="1920" height="1080"
+         alt="Presenter screen showing a word cloud of 25 answers in English and Chinese, grouped into circled terms, with a themes list and a QR code.">
+  </div>
+
+  <section id="what">
+    <h2>What it's for</h2>
+    <p class="sub">Ask the room a question and show the answers live, without sending anyone's data to a third-party service.</p>
+    <ul class="points">
+      <li><b>Multiple-choice polls</b>2–8 options, live bar chart on the projector.</li>
+      <li><b>Open-text word clouds</b>Answers that mean the same thing, in English or Chinese, are grouped by Claude into one circled term, with broader themes listed beside the cloud.</li>
+      <li><b>Runs on your laptop</b>Phones reach it through a free Cloudflare Quick Tunnel. Results are saved as CSV files.</li>
+      <li><b>Phones follow you</b>When you move to the next question, every phone moves with you and waits for Start Vote.</li>
+    </ul>
+  </section>
+
+  <section id="start">
+    <h2>Quick start</h2>
+    <p class="sub">About five minutes. The commands use Homebrew on macOS; on Linux, install uv and cloudflared from their sites.</p>
+    <ol class="steps">
+      <li><b>Install the tools.</b>
+        <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you) and <code>cloudflared</code>.
+        For text questions, also install <a href="https://claude.com/claude-code">Claude Code</a> and log in once; polls work without it.
+<pre><code>brew install uv cloudflared
+claude    # log in, then quit</code></pre></li>
+      <li><b>Get the code.</b>
+<pre><code>git clone https://github.com/samsonchen/simple_ars.git
+cd simple_ars</code></pre></li>
+      <li><b>Write your questions</b> in a YAML file, or start from <code>questions/sample.yaml</code>.
+<pre><code>title: "My talk"
+code: "2000"              # one code for the whole talk, on every screen
+language: en              # en | zh-TW | bilingual
+questions:
+  - id: how-often
+    type: choice
+    title: "How often do you use AI tools at work?"
+    options: ["Every day", "A few times a week", "Rarely", "Never"]
+  - id: what-for
+    type: text            # open answer, up to 140 characters
+    title: "What do you mostly use AI for?"</code></pre></li>
+      <li><b>Run it.</b> The presenter page opens in your browser; put it on the projector.
+<pre><code>uv run simple-ars questions/my-talk.yaml</code></pre>
+        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
+    </ol>
+  </section>
+
+  <section id="presenter">
+    <h2>Presenter screen</h2>
+    <p class="sub">One screen on the projector. Each question goes Idle → Voting → Stopped. Results show only here, never on phones.</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="img/en/presenter-title.png" width="1920" height="1080" loading="lazy"
+             alt="Title page with the talk title, a large QR code, the address and session code 2000.">
+        <figcaption><b>Title page.</b> Scan the QR code or type the session code to join.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/en/presenter-choice-idle.png" width="1920" height="1080" loading="lazy"
+             alt="A choice question before voting, showing a QR code, the options and a Start Vote button.">
+        <figcaption><b>Question, before voting.</b> The same QR code and session code are on every screen, so latecomers land on this question. Press Start Vote.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/en/presenter-choice-voting.png" width="1920" height="1080" loading="lazy"
+             alt="Live bar chart of 37 responses with counts and percentages, and a Stop Vote button.">
+        <figcaption><b>Poll results, live.</b> Bars update every second while voting is open.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/en/presenter-text-cloud.png" width="1920" height="1080" loading="lazy"
+             alt="Word cloud of open-text answers with circled bilingual terms and a themes list.">
+        <figcaption><b>Word cloud.</b> Same-meaning answers in different languages are circled together; themes on the right.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="audience">
+    <h2>Audience phone</h2>
+    <p class="sub">A tiny web page. No app, no login.</p>
+    <div class="phones">
+      <figure>
+        <div class="phone"><img src="img/en/phone-join.png" width="780" height="1360" loading="lazy" alt="Phone page asking for the 4-digit code."></div>
+        <figcaption><b>Joining</b><br>Open the address and type the 4-digit code, or scan the QR code.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="img/en/phone-choice.png" width="780" height="1360" loading="lazy" alt="Phone showing four options with the first selected and a Send vote button."></div>
+        <figcaption><b>Multiple choice</b> <span class="type">choice</span><br>Pick one option and send.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="img/en/phone-voted.png" width="780" height="1360" loading="lazy" alt="Phone showing: Vote received. Thank you."></div>
+        <figcaption><b>After voting</b> <span class="type">choice</span><br>One vote per phone per round.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><img src="img/en/phone-text.png" width="780" height="1360" loading="lazy" alt="Phone with a text box containing an answer, a 15/140 counter and a Send button."></div>
+        <figcaption><b>Open text</b> <span class="type">text</span><br>A short answer, up to 140 characters, in any language.</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">simple_ars by Samson Chen · MIT License · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
+</footer>
+</body>
+</html>
