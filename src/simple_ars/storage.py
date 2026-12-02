@@ -1,4 +1,4 @@
-"""Per-run persistence: events.jsonl, state.json, sessions.csv, answers.csv (design-plan §9)."""
+"""Per-run persistence: events.jsonl, state.json, sessions.csv, answers.csv, ai_calls.jsonl (design-plan §9)."""
 
 from __future__ import annotations
 
@@ -19,11 +19,17 @@ class RunStorage:
         self.dir = Path(run_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self._events = open(self.dir / "events.jsonl", "a", encoding="utf-8")
+        self._ai = open(self.dir / "ai_calls.jsonl", "a", encoding="utf-8")
 
     def event(self, type_: str, **data: Any) -> None:
         rec = {"at": now_iso(), "type": type_, **data}
         self._events.write(json.dumps(rec, ensure_ascii=False) + "\n")
         self._events.flush()
+
+    def ai_call(self, record: dict) -> None:
+        """Everything about one `claude -p` call: prompt, full output, timing, cost, errors."""
+        self._ai.write(json.dumps({"at": now_iso(), **record}, ensure_ascii=False) + "\n")
+        self._ai.flush()
 
     def save_state(self, snapshot: dict) -> None:
         path = self.dir / "state.json"
@@ -46,6 +52,7 @@ class RunStorage:
 
     def close(self) -> None:
         self._events.close()
+        self._ai.close()
 
 
 class NullStorage:
@@ -55,9 +62,13 @@ class NullStorage:
         self.events: list[dict] = []
         self.snapshot: dict | None = None
         self.csv: dict[str, list[list[Any]]] = {}
+        self.ai_calls: list[dict] = []
 
     def event(self, type_: str, **data: Any) -> None:
         self.events.append({"type": type_, **data})
+
+    def ai_call(self, record: dict) -> None:
+        self.ai_calls.append(record)
 
     def save_state(self, snapshot: dict) -> None:
         self.snapshot = snapshot

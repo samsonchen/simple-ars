@@ -18,7 +18,7 @@ let inFlight = false;
 let clearTimer = null;
 let lastOk = Date.now();
 let seenRestarts = null, rescanUntil = 0;
-const CREDIT = "Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple_ars";
+const CREDIT_URL = "https://github.com/samsonchen/simple_ars";
 
 // ---------- helpers ----------
 
@@ -189,8 +189,7 @@ function buildTitlePage() {
   r.append(b);
   foot.append(l, c, r);
   stage.append(foot);
-  refs.status = el("div", "status");
-  stage.append(refs.status);
+  stage.append(statusRow());
 }
 
 function build() {
@@ -302,8 +301,7 @@ function build() {
   foot.append(l, c, r);
   stage.append(foot);
 
-  refs.status = el("div", "status");
-  stage.append(refs.status);
+  stage.append(statusRow());
 }
 
 function update() {
@@ -347,6 +345,21 @@ function updateBanner() {
   }
 }
 
+// Status line: live items on the left (rebuilt every poll), the credit link on the right (built once,
+// so clicks on it are never lost to a rebuild). The link opens a new tab so this page keeps running.
+function statusRow() {
+  const row = el("div", "status");
+  refs.status = el("span", "status-items");
+  const credit = el("span", "credit", "Simple Audience Response System by Samson Chen, ");
+  const a = el("a", null, CREDIT_URL);
+  a.href = CREDIT_URL;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  credit.append(a);
+  row.append(refs.status, credit);
+  return row;
+}
+
 function updateStatus() {
   updateBanner();
   if (!refs.status || !S) return;
@@ -360,10 +373,9 @@ function updateStatus() {
   else if (ts === "starting") add("Tunnel starting…", "warn");
   else if (ts === "down") add("Tunnel reconnecting…", "warn");
   if (S.question && S.question.type === "text") {
-    if (S.ai_available === false) add("AI grouping unavailable — showing raw answers", "warn");
+    if (S.ai_available === false || (S.session && S.session.ai_failed)) add("AI grouping unavailable — showing raw answers", "warn");
     else if (S.ai_available === null) add("AI: checking…", "ok");
   }
-  add(CREDIT, "credit");
 }
 
 // ---------- text questions: raw cloud, side list, hidden chips, [Show answers] ----------
@@ -435,47 +447,149 @@ function updateText(s) {
   }
 }
 
+// Word cloud, drawn by our own small layout (design-plan §10.2): words are placed on a spiral from the
+// centre, biggest first, without overlapping. A term that merges answers in several languages is drawn
+// as its wordings stacked on separate lines inside an ellipse, e.g. "cooking" over "燒飯".
 function drawCloud(terms) {
   const canvas = refs.cloud, box = refs.cloudBox;
   const w = box.clientWidth, h = box.clientHeight;
   refs.cloudEmpty.hidden = terms.length > 0;
+  refs.cloudHits = [];
   const ratio = (window.devicePixelRatio || 1) * stageScale;
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
-  if (!terms.length || typeof WordCloud === "undefined") {
-    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-    return;
-  }
-  // Colours (design-plan §11.3): largest term blue-400, top ~20% white, middle body grey, rest secondary.
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (!terms.length || w < 10 || h < 10) return;
+
+  // Colours (design-plan §11.3): largest term blue, top ~20% darkest text, middle body, rest secondary.
   const css = getComputedStyle(document.documentElement);
   const v = (name) => css.getPropertyValue(name).trim();
-  const colour = {};
   const n = terms.length;
-  terms.forEach((t, i) => {
-    colour[t.label] = i === 0 ? v("--blue-400")
-      : i < Math.ceil(n * 0.2) ? v("--text-primary")
-      : i < Math.ceil(n * 0.6) ? v("--text-body")
-      : v("--text-secondary");
-  });
+  const colour = (i) => i === 0 ? v("--blue-400")
+    : i < Math.ceil(n * 0.2) ? v("--text-primary")
+    : i < Math.ceil(n * 0.6) ? v("--text-body")
+    : v("--text-secondary");
+  const family = v("--font-sans");
+  const LINE = 1.12; // line height for stacked wordings
+
   const max = terms[0].count;
   const top = n > 40 ? 40 : n > 15 ? 50 : 60;
-  const size = (c) => 16 + (top - 16) * Math.sqrt(c / max);
-  WordCloud(canvas, {
-    list: terms.map((t) => [t.label, t.count]),
-    weightFactor: (c) => size(c) * ratio,
-    gridSize: Math.round(6 * ratio),
-    fontFamily: v("--font-sans"),
-    fontWeight: 700,
-    color: (word) => colour[word] || v("--text-secondary"),
-    backgroundColor: "rgba(0,0,0,0)",
-    rotateRatio: 0,
-    shuffle: false,
-    shrinkToFit: true,
-    drawOutOfBound: false,
-    wait: 0,
-    hover: (item) => { canvas.style.cursor = item ? "pointer" : "default"; },
-    click: (item) => { if (item) act("hide_term", { term: item[0] }); }, // hide a word from the projector
+  const base = (c) => 16 + (top - 16) * Math.sqrt(c / max);
+
+  ctx.font = `700 100px ${family}`;
+  const items = terms.map((t, i) => {
+    const lines = t.lines && t.lines.length ? t.lines : [t.label];
+    return { t, i, lines, w100: Math.max(...lines.map((l) => ctx.measureText(l).width)), ring: lines.length > 1 };
   });
+  // Box size at font size s. A ring's ellipse is a bit larger than its text block so the corners stay inside.
+  const dims = (it, s) => {
+    const tw = (it.w100 * s) / 100, th = it.lines.length * s * LINE;
+    if (!it.ring) return { bw: tw, bh: th };
+    const a = (tw / 2) * 1.2 + 0.45 * s, b = (th / 2) * 1.25 + 0.35 * s;
+    return { bw: 2 * a, bh: 2 * b, a, b };
+  };
+
+  // Scale every size so the widest item fits and all items together use at most ~55% of the area.
+  let k = 1, area = 0;
+  items.forEach((it) => {
+    const d = dims(it, base(it.t.count));
+    k = Math.min(k, (0.95 * w) / d.bw, (0.95 * h) / d.bh);
+    area += (d.bw + 6) * (d.bh + 6);
+  });
+  k = Math.min(k, Math.sqrt((0.55 * w * h) / area));
+
+  // Greedy spiral placement, biggest first. If anything is left without room, try again a bit smaller
+  // (up to 6 times) so every term gets drawn; the last try keeps whatever fits.
+  const GAP = 5, aspect = w / h;
+  const layout = (k) => {
+    const placed = [], out = [];
+    // Collision shapes: words are rectangles, circled terms are ellipses (so words can sit in the empty
+    // corners around a circle). Rect vs ellipse is exact: scale so the ellipse becomes a unit circle and
+    // test the rectangle's nearest point. Two ellipses are compared by their bounding boxes.
+    const rectsApart = (A, B) => A.x + A.w + GAP <= B.x || B.x + B.w + GAP <= A.x || A.y + A.h + GAP <= B.y || B.y + B.h + GAP <= A.y;
+    const rectClearOfEllipse = (R, E) => {
+      const px = Math.max(R.x - GAP, Math.min(E.cx, R.x + R.w + GAP));
+      const py = Math.max(R.y - GAP, Math.min(E.cy, R.y + R.h + GAP));
+      return ((px - E.cx) / E.a) ** 2 + ((py - E.cy) / E.b) ** 2 > 1;
+    };
+    // Two ellipses: apart if no point on either outline (pushed out by GAP) lies inside the other one.
+    // 36 points per outline is plenty at these sizes.
+    const inside = (E, x, y) => ((x - E.cx) / E.a) ** 2 + ((y - E.cy) / E.b) ** 2 <= 1;
+    const outlineInside = (E, F) => {
+      for (let i = 0; i < 36; i++) {
+        const t = (i / 36) * Math.PI * 2;
+        if (inside(F, E.cx + (E.a + GAP) * Math.cos(t), E.cy + (E.b + GAP) * Math.sin(t))) return true;
+      }
+      return inside(F, E.cx, E.cy);
+    };
+    const apart = (A, B) => {
+      if (rectsApart(A, B)) return true;
+      if (A.e && B.e) return !outlineInside(A.e, B.e) && !outlineInside(B.e, A.e);
+      if (A.e) return rectClearOfEllipse(B, A.e);
+      if (B.e) return rectClearOfEllipse(A, B.e);
+      return false;
+    };
+    const shape = (x, y, d) => ({ x, y, w: d.bw, h: d.bh, e: d.a ? { cx: x + d.bw / 2, cy: y + d.bh / 2, a: d.a, b: d.b } : null });
+    const free = (x, y, d) => {
+      if (x < 0 || y < 0 || x + d.bw > w || y + d.bh > h) return false;
+      const c = shape(x, y, d);
+      return placed.every((p) => apart(c, p));
+    };
+    for (const it of items) {
+      const s = Math.max(11, base(it.t.count) * k), d = dims(it, s);
+      let spot = null;
+      const rMax = (h + d.bh + d.bw / aspect) / 2; // past this the spiral is outside the box
+      // Archimedean spiral r = 1.4·θ (rings ~9px apart), stepping about 6px along the curve.
+      for (let ang = 0, r = 0; !spot; ang += Math.min(0.5, 6 / (r * aspect + 1)), r = ang * 1.4) {
+        if (r > rMax) break;
+        const x = w / 2 + r * Math.cos(ang) * aspect - d.bw / 2;
+        const y = h / 2 + r * Math.sin(ang) - d.bh / 2;
+        if (free(x, y, d)) spot = { x, y };
+      }
+      if (!spot) continue;
+      placed.push(shape(spot.x, spot.y, d));
+      out.push({ it, s, d, x: spot.x, y: spot.y });
+    }
+    return out;
+  };
+  let boxes = layout(k);
+  for (let tries = 0; tries < 6 && boxes.length < items.length; tries++) {
+    k *= 0.88;
+    boxes = layout(k);
+  }
+
+  for (const { it, s, d, x, y } of boxes) {
+    const cx = x + d.bw / 2, cy = y + d.bh / 2, c = colour(it.i);
+    ctx.fillStyle = c;
+    ctx.font = `700 ${s}px ${family}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const y0 = cy - ((it.lines.length - 1) * s * LINE) / 2;
+    it.lines.forEach((line, j) => ctx.fillText(line, cx, y0 + j * s * LINE));
+    if (it.ring) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = Math.max(1.5, s * 0.06);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, d.a, d.b, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    refs.cloudHits.push({ x, y, w: d.bw, h: d.bh, label: it.t.label });
+  }
+
+  // Click a word (or a circle) to hide it from the projector. The stage is CSS-scaled, so map the pointer
+  // from screen pixels back to canvas pixels.
+  const hitAt = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * w) / r.width, y = ((e.clientY - r.top) * h) / r.height;
+    return (refs.cloudHits || []).find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  };
+  canvas.onmousemove = (e) => { canvas.style.cursor = hitAt(e) ? "pointer" : "default"; };
+  canvas.onclick = (e) => { const b = hitAt(e); if (b) act("hide_term", { term: b.label }); };
 }
 
 async function toggleAnswers(btn) {

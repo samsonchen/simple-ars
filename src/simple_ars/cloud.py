@@ -20,9 +20,9 @@ def raw_term(text: str) -> str:
 
 
 def raw_terms(answers: list[str], hidden: set[str]) -> list[dict]:
-    """[{label, count, hidden}] sorted by count desc, then label. Identical normalized answers merge."""
+    """[{label, lines, count, hidden}] sorted by count desc, then label. Identical normalized answers merge."""
     counts = Counter(raw_term(a) for a in answers if a)
     return [
-        {"label": label, "count": n, "hidden": label in hidden}
+        {"label": label, "lines": [label], "count": n, "hidden": label in hidden}
         for label, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     ]

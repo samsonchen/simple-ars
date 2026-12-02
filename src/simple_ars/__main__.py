@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import os
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from pathlib import Path
 import uvicorn
 
 from .app import create_app
+from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .state import Engine
 from .storage import RunStorage
@@ -86,10 +88,13 @@ def main(argv: list[str] | None = None) -> None:
         engine.tunnel_status = "starting"
         host = "127.0.0.1"
 
-    engine.ai_available = False  # AI grouping arrives in M4; until then text questions show the raw cloud
     engine.start()
     app = create_app(engine)
 
+    def on_term(signum, frame):  # `kill` / logout: shut down like Ctrl-C so the CSVs get written
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, on_term)  # uvicorn restores and re-raises this after its own shutdown
     code = 0
     try:
         code = asyncio.run(serve(app, engine, host, args, run_dir, cloudflared))
@@ -115,6 +120,28 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     presenter = f"http://localhost:{args.port}/present?key={engine.presenter_key}"
     tunnel: QuickTunnel | None = None
     side_tasks: list[asyncio.Task] = []
+
+    # AI grouping: check `claude -p` in the background, then run the grouping loop (design-plan §8).
+    runner = ClaudeRunner()
+    grouper = Grouper(engine, app.state.lock, runner)
+
+    async def ai_check() -> None:
+        ok, why = await check_available(runner)
+        engine.ai_available = ok
+        engine.sink.event("ai_check", ok=ok, detail=why)
+        last = runner.last or {}
+        engine.sink.ai_call({"kind": "startup_check", "ok": ok, "error": why or None, "command": last.get("command"),
+                             "returncode": last.get("returncode"), "claude_output": last.get("stdout"),
+                             "stderr": last.get("stderr") or None})
+        engine.bump()
+        if not ok:
+            print(f"warning: AI grouping unavailable ({why}). Text questions will show raw answers.", file=sys.stderr)
+            print("  Fix: install Claude Code and log in (run `claude` once), then restart.", file=sys.stderr)
+        else:
+            console("grouping ready (claude -p answered)")
+            await grouper.loop()
+
+    side_tasks.append(asyncio.create_task(ai_check()))
 
     if cloudflared:
         print("Starting Cloudflare Quick Tunnel…", flush=True)
@@ -151,6 +178,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     try:
         await task
     finally:
+        grouper.stop()  # kills a running `claude -p`
         if tunnel:
             await tunnel.stop()
         for t in side_tasks:

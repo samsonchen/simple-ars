@@ -101,9 +101,12 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .status { margin-top: 10px; font-size: 13px; color: var(--text-muted); display: flex; gap: 18px; }
+.status-items { display: flex; gap: 18px; }
 .status .warn { color: var(--amber-text); }
 .status .ok { color: var(--text-muted); }
 .status .credit { margin-left: auto; color: var(--text-faint); white-space: nowrap; }
+.status .credit a { color: inherit; }
+.status .credit a:hover { color: var(--blue-400); }
 
 .sub-line { display: block; }
 

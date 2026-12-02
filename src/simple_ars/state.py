@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from .cloud import raw_term, raw_terms
+from .grouping import term_lines
 from .questions import Question, QuestionFile
 from .storage import now_iso
 
@@ -25,6 +26,7 @@ class Sink(Protocol):
     def event(self, type_: str, **data: Any) -> None: ...
     def save_state(self, snapshot: dict) -> None: ...
     def append_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None: ...
+    def ai_call(self, record: dict) -> None: ...
 
 
 ACTIONS = ("start", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
@@ -64,6 +66,8 @@ class Session:
     stopped_at: str | None = None
     votes: dict[str, Vote] = field(default_factory=dict)
     hidden_terms: set[str] = field(default_factory=set)
+    grouping: dict | None = None  # last good AI grouping (grouping.sanitize output), text questions only
+    ai_failures: int = 0          # consecutive failed grouping calls; MAX_FAILURES → raw cloud for this session
 
     def to_dict(self) -> dict:
         return {
@@ -74,6 +78,8 @@ class Session:
             "stopped_at": self.stopped_at,
             "votes": [vars(v) for v in self.votes.values()],
             "hidden_terms": sorted(self.hidden_terms),
+            "grouping": self.grouping,
+            "ai_failures": self.ai_failures,
         }
 
     @classmethod
@@ -85,6 +91,8 @@ class Session:
             started_at=d.get("started_at"),
             stopped_at=d.get("stopped_at"),
             hidden_terms=set(d.get("hidden_terms", [])),
+            grouping=d.get("grouping"),
+            ai_failures=d.get("ai_failures", 0),
         )
         for v in d.get("votes", []):
             s.votes[v["device_id"]] = Vote(**v)
@@ -226,9 +234,9 @@ class Engine:
             self.sink.append_csv(
                 "answers.csv",
                 ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden"],
-                [[s.id, s.question_id, v.at, v.device_id, v.text, raw_term(v.text), "",
-                  "yes" if raw_term(v.text) in s.hidden_terms else ""]
-                 for v in sorted(s.votes.values(), key=lambda v: v.at) if v.text],
+                [[s.id, s.question_id, v.at, v.device_id, v.text, a["term"], a["theme"],
+                  "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else ""]
+                 for v, a in zip(self._text_votes(s), self.answers(s))],
             )
 
     def _changed(self) -> None:
@@ -377,18 +385,74 @@ class Engine:
                 if v.option is not None and 0 <= v.option < len(counts):
                     counts[v.option] += 1
             return {"counts": counts}
-        texts = [v.text for v in s.votes.values() if v.text]
-        return {"terms": raw_terms(texts, s.hidden_terms), "themes": [], "source": "raw"}
+        texts = self.text_answers(s)
+        if s.grouping is None:
+            return {"terms": raw_terms(texts, s.hidden_terms), "themes": [], "source": "raw", "moderated": 0}
+        # AI terms for the answers the last grouping covered; answers that came in since then show raw
+        # until the next call. Counts always come from the server, never from the model.
+        counts: dict[str, int] = {}
+        theme_of: dict[str, str | None] = {}
+        lines_of = {t["label"]: term_lines(t) for t in s.grouping["terms"]}
+        moderated = 0
+        for a in self.answers(s):
+            if a["moderated"]:
+                moderated += 1
+                continue
+            counts[a["term"]] = counts.get(a["term"], 0) + 1
+            theme_of.setdefault(a["term"], a["theme"] or None)
+        terms = [{"label": t, "lines": lines_of.get(t, [t]), "count": n, "hidden": t in s.hidden_terms}
+                 for t, n in counts.items()]
+        terms.sort(key=lambda t: (-t["count"], t["label"]))
+        theme_counts: dict[str, int] = {}
+        for t in terms:
+            th = theme_of[t["label"]]
+            if th and not t["hidden"]:
+                theme_counts[th] = theme_counts.get(th, 0) + t["count"]
+        themes = [{"label": th, "count": n} for th, n in theme_counts.items() if n > 0]
+        themes.sort(key=lambda t: (-t["count"], t["label"]))
+        return {"terms": terms, "themes": themes, "source": "ai", "moderated": moderated}
+
+    @staticmethod
+    def _text_votes(s: Session) -> list[Vote]:
+        # Insertion order: answer i is "a{i+1}" in grouping calls, so this order must never change.
+        return [v for v in s.votes.values() if v.text]
+
+    def text_answers(self, s: Session) -> list[str]:
+        return [v.text for v in self._text_votes(s) if v.text]
 
     def answers(self, s: Session) -> list[dict]:
-        """Raw text answers for [Show answers], oldest first, flagged when their term is hidden."""
+        """Text answers, oldest first, with their term/theme and whether they are hidden.
+
+        moderated: hidden by the AI moderation pass; hidden: moderated, or its term was hidden by the presenter.
+        """
+        g = s.grouping
+        term_of: dict[str, tuple[str, str]] = {}
+        if g:
+            for t in g["terms"]:
+                for aid in t["ids"]:
+                    term_of[aid] = (t["label"], t["theme"])
         out = []
-        for v in sorted(s.votes.values(), key=lambda v: v.at):
-            if v.text is None:
-                continue
-            term = raw_term(v.text)
-            out.append({"text": v.text, "at": v.at, "term": term, "hidden": term in s.hidden_terms})
+        for i, v in enumerate(self._text_votes(s)):
+            aid = f"a{i + 1}"
+            reason = g["hidden"].get(aid) if g else None
+            term, theme = term_of.get(aid, (raw_term(v.text or ""), ""))
+            moderated = reason is not None
+            out.append({"text": v.text, "at": v.at, "term": "" if moderated else term, "theme": "" if moderated else theme,
+                        "moderated": moderated, "reason": reason or "",
+                        "hidden": moderated or term in s.hidden_terms})
         return out
+
+    def set_grouping(self, s: Session, result: dict, seconds: float) -> None:
+        s.grouping = result
+        s.ai_failures = 0
+        self.sink.event("grouping_done", session_id=s.id, covered=result["covered"], terms=len(result["terms"]),
+                        themes=len(result["themes"]), hidden=len(result["hidden"]), seconds=seconds)
+        self._changed()
+
+    def grouping_failed(self, s: Session, reason: str) -> None:
+        s.ai_failures += 1
+        self.sink.event("grouping_failed", session_id=s.id, reason=reason, failures=s.ai_failures)
+        self._changed()
 
     # ---- persistence -----------------------------------------------------
 

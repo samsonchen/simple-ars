@@ -17,7 +17,8 @@
 #     and the QR code is the only way in.
 #   - type: choice (needs 2–8 options) or text (max 140 chars per answer).
 #   - hide_results: true → presenter sees only the response count until Stop.
-#   - cloud_language (text only): en | zh-TW | bilingual — language of the AI labels.
+#   - AI grouping keeps each answer's own language in the word cloud (never translated);
+#     AI theme labels follow `language` below (bilingual = "English / 中文").
 #   - The file is hot-reloaded on save; you stay on the current question.
 
 title: "Software's 1811"
@@ -32,7 +33,6 @@ questions:
     type: text
     title: "What's the most complex thing you've done with AI?"
     subtitle: "One sentence."
-    cloud_language: bilingual   # students may answer in Chinese; show labels in both
 
   # Slide 11 — 1811 section, discussion (extra choice poll; no code on purpose, to test QR-only)
   - id: trucks-who-pays
@@ -52,7 +52,6 @@ questions:
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
     hide_results: true          # reveal after Stop, then play animation C
-    cloud_language: bilingual
 
   # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
   - id: compas-95
@@ -83,7 +82,6 @@ questions:
     type: text
     title: "In your country, who should write the rules for AI?"
     subtitle: "AI 的規則該由誰來寫？"
-    cloud_language: bilingual
 
   # Slide 47 — closing
   - id: closing-forward-or-back
@@ -91,4 +89,3 @@ questions:
     type: text
     title: "Will AI push your future forward, or hold it back?"
     subtitle: "One word, then one sentence why."
-    cloud_language: bilingual

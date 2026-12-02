@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from .grouping import MAX_FAILURES
 from .i18n import ui_strings
 from .identity import client_ip, is_https, new_device_id, read_device, set_device_cookie
 from .qr import qr_svg
@@ -285,7 +286,8 @@ def presenter_payload(engine: Engine) -> dict:
     token = engine.token_for(q.id)
     session: dict | None = None
     if s is not None:
-        session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms)}
+        session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms),
+                   "ai_failed": s.ai_failures >= MAX_FAILURES}
         if not (q.hide_results and s.state == "voting"):
             session["results"] = engine.results(s, q)
     return {

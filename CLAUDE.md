@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-simple_ars is a small self-hosted audience response system (multiple-choice polls + AI-grouped word clouds) that runs on the presenter's laptop and is exposed to ~100 phones through a Cloudflare Quick Tunnel. Progress: **M1–M3 done** (choice polls, Quick Tunnel / `--public-url` / `--no-tunnel`, text questions with raw cloud). M4 (AI grouping) and M5 not started; until M4, `ai_available` is forced to `False` in `__main__.py`. First real use: NDHU talk on 2026-12-04.
+simple_ars is a small self-hosted audience response system (multiple-choice polls + AI-grouped word clouds) that runs on the presenter's laptop and is exposed to ~100 phones through a Cloudflare Quick Tunnel. Progress: **M1–M4 done** (choice polls, Quick Tunnel / `--public-url` / `--no-tunnel`, text questions, AI grouping in `grouping.py`), plus the 2026-12-02 changes (title page, phones follow the presenter, light theme). M5 (hot reload, `--resume`, load test, fonts) not started. First real use: NDHU talk on 2026-12-04.
 
-Testing note: Claude Code's Bash sandbox blocks cloudflared's connection to `api.trycloudflare.com` (curl works, cloudflared times out). Run tunnel tests with the sandbox disabled. On macOS, a brand-new trycloudflare hostname can take a minute to resolve on the laptop itself; phones are not affected.
+Testing note: Claude Code's Bash sandbox blocks cloudflared's connection to `api.trycloudflare.com` (curl works, cloudflared times out), and real `claude -p` calls also need network. Run tunnel and live-AI tests with the sandbox disabled; unit tests use a fake runner. With Claude Code 2.1.334 a grouping call of 10–20 answers takes about 8–10s; the parsed result is in the JSON output's `structured_output` field. Every AI call is written in full (prompt, model output, kept result, cost, stderr) to `runs/<ts>/ai_calls.jsonl`; the terminal line is only a summary. On macOS, a brand-new trycloudflare hostname can take a minute to resolve on the laptop itself; phones are not affected.
 
 Read before building, in this order: `docs/product-plan.md` (what, milestones, acceptance tests) → `docs/design-plan.md` (how: state machine, API, AI pipeline, screens, styling) → `docs/decisions.md` (why) → `docs/tunnel-setup.md`. `docs/questions.sample.yaml` is the sample question file.
 
@@ -18,7 +18,7 @@ Read before building, in this order: `docs/product-plan.md` (what, milestones, a
 
 ## Planned stack and commands
 
-Python 3.12+ via `uv`, FastAPI + uvicorn (single worker), `pyyaml`, `segno` (QR SVG); dev: `pytest`, `httpx`. Front end is plain HTML/CSS/ES modules in `src/simple_ars/static/` with **no build step and no CDNs** (vendor `wordcloud2.js` and woff2 fonts). External binaries: `cloudflared`, `claude` CLI.
+Python 3.12+ via `uv`, FastAPI + uvicorn (single worker), `pyyaml`, `segno` (QR SVG); dev: `pytest`, `httpx`. Front end is plain HTML/CSS/ES modules in `src/simple_ars/static/` with **no build step and no CDNs** (vendor any woff2 fonts). The word cloud is our own layout in `present.js` (`drawCloud`); wordcloud2.js was removed on 2026-12-02 because it can't draw circled multi-language terms. External binaries: `cloudflared`, `claude` CLI.
 
 ```bash
 uv run simple-ars questions/<talk>.yaml [--port 8000] [--public-url URL] [--no-tunnel] [--resume <run-dir>]

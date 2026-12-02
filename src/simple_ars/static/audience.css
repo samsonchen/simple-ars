@@ -6,7 +6,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--body);
   font: 17px/1.45 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; }
-main { max-width: 520px; margin: 0 auto; padding: 24px 16px 32px; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }  /* credit line sits at the bottom */
 h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
 .subtitle { margin-top: 6px; color: var(--sec); font-size: 17px; }
 .opts { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
@@ -35,4 +36,5 @@ textarea:focus, .opt:focus-visible, .btn:focus-visible, input:focus { outline: 1
   letter-spacing: 0.3em; text-align: center; color: var(--text); background: var(--card); border: 1px solid var(--strong); border-radius: 10px; }
 label.lbl { display: block; margin-top: 28px; color: var(--sec); }
 [hidden] { display: none !important; }
-.credit { margin-top: 48px; font-size: 12px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.credit { margin-top: auto; padding-top: 48px; font-size: 12px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.credit a { color: inherit; }

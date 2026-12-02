@@ -14,7 +14,8 @@ ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
 TOP_KEYS = {"title", "subtitle", "code", "language", "questions"}
-QUESTION_KEYS = {"id", "code", "type", "title", "subtitle", "options", "hide_results", "cloud_language"}
+QUESTION_KEYS = {"id", "code", "type", "title", "subtitle", "options", "hide_results"}
+RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 
 
 class _Loader(yaml.SafeLoader):
@@ -40,7 +41,6 @@ class Question:
     options: tuple[str, ...] = ()
     code: str | None = None
     hide_results: bool = False
-    cloud_language: str = "bilingual"
 
 
 @dataclass(frozen=True)
@@ -144,7 +144,9 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             errors.append(f"{label}: id must match [a-z0-9-]{{1,40}} (got {qid!r})")
 
         for key in raw:
-            if key not in QUESTION_KEYS:
+            if key in RETIRED_KEYS:
+                warnings.append(f"{label}: {RETIRED_KEYS[key]} (ignored)")
+            elif key not in QUESTION_KEYS:
                 warnings.append(f"{label}: unknown key '{key}' ignored")
 
         qtype = raw.get("type")
@@ -196,12 +198,6 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             errors.append(f"{label}: hide_results must be true or false")
             hide = False
 
-        cloud_language = raw.get("cloud_language", language)
-        if cloud_language not in LANGUAGES:
-            errors.append(f"{label}: cloud_language must be one of {', '.join(LANGUAGES)}")
-            cloud_language = language
-        if qtype == "choice" and "cloud_language" in raw:
-            warnings.append(f"{label}: cloud_language only applies to text questions")
 
         questions.append(
             Question(
@@ -212,7 +208,6 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
                 options=opts,
                 code=code,
                 hide_results=hide,
-                cloud_language=cloud_language,
             )
         )
 

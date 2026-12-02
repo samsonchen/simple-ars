@@ -3,7 +3,7 @@
 A small self-hosted audience response system for talks and meetups of up to about 100 people:
 
 - **Multiple-choice polls** with live bar charts.
-- **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p`. (AI grouping is not built yet; until then the cloud merges identical answers only.)
+- **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
 
 It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database.
 
@@ -62,7 +62,7 @@ If the Quick Tunnel restarts, its URL changes. The presenter screen and QR codes
 title: "My talk"        # required; shown on the title page
 subtitle: "Somewhere · 2026-12-04"
 code: "1810"            # optional session code on the title page, 4 digits, QUOTED
-language: en            # en | zh-TW | bilingual (default) — fixed UI text
+language: en            # en | zh-TW | bilingual (default) — fixed UI text and AI theme labels
 questions:
   - id: bubble          # unique, lowercase letters, digits, hyphens
     code: "1814"        # optional, 4 digits, QUOTED
@@ -74,7 +74,6 @@ questions:
     type: text
     title: "Who should get the AI dividend, and why?"
     hide_results: true  # only the response count shows until Stop
-    cloud_language: bilingual
 ```
 
 List order is presentation order. A question without `code` shows no code on screen; the QR code is the only way in. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
@@ -85,12 +84,13 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 
 - `events.jsonl`: every session, vote and action
 - `sessions.csv`: one row per finished round (opens in Excel, Chinese included)
-- `answers.csv`: every text answer
+- `answers.csv`: every text answer, with its AI term and theme
+- `ai_calls.jsonl`: every `claude -p` call in full: prompt, model output, what the server kept, time, cost, errors
 - `state.json`: current position, for crash recovery
 
 ## AI grouping cost
 
-Text questions call `claude -p` with Haiku on your own Claude login, at most once every 5 seconds while answers arrive, plus once on Stop. A busy question uses a few dozen calls.
+Text questions call `claude -p` with Haiku on your own Claude login, at most once every 5 seconds while answers arrive, plus once on Stop if new answers came in since the last call. A busy question uses a few dozen calls; each takes about 5–10 seconds, so the cloud first shows raw answers and then switches to the grouped version. If `claude` is missing or not logged in, the server prints a warning at startup and text questions show raw answers. After 3 failed calls in a row, that round stays on raw answers.
 
 ## Development
 

@@ -200,8 +200,8 @@ def test_raw_cloud_merges_identical_answers(engine):
     for i, t in enumerate(["Cheap", "cheap ", "ＣＨＥＡＰ", "便宜", "a very long answer that goes past twenty chars"]):
         vote(engine, f"d{i}", text=t)
     terms = engine.results(engine.session, engine.current)["terms"]
-    assert terms[0] == {"label": "cheap", "count": 3, "hidden": False}
-    assert {"label": "便宜", "count": 1, "hidden": False} in terms
+    assert terms[0] == {"label": "cheap", "lines": ["cheap"], "count": 3, "hidden": False}
+    assert {"label": "便宜", "lines": ["便宜"], "count": 1, "hidden": False} in terms
     assert any(t["label"] == "a very long answer t…" for t in terms)
     act(engine, "hide_term", term="cheap")
     terms = engine.results(engine.session, engine.current)["terms"]

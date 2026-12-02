@@ -23,12 +23,12 @@ def test_defaults():
     qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: T}\n")
     q = qf.questions[0]
     assert qf.language == "bilingual"
-    assert q.cloud_language == "bilingual" and q.hide_results is False and q.code is None
+    assert q.hide_results is False and q.code is None
 
 
-def test_cloud_language_defaults_to_file_language():
-    qf, _ = parse_questions("title: X\nlanguage: zh-TW\nquestions:\n  - {id: a, type: text, title: T}\n")
-    assert qf.questions[0].cloud_language == "zh-TW"
+def test_cloud_language_is_retired_with_a_warning():
+    qf, w = parse_questions("title: X\nlanguage: zh-TW\nquestions:\n  - {id: a, type: text, title: T, cloud_language: bilingual}\n")
+    assert len(qf.questions) == 1 and any("cloud_language is no longer used" in x for x in w)
 
 
 @pytest.mark.parametrize(
