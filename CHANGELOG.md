@@ -6,6 +6,14 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-03
+
+### Commits
+
+- Startup says how to stop (Ctrl-C); after a resume it says whether the audience must rescan the QR code (d8d3aa7)
+- README: when to resume and when to start a new session (09cd23d)
+- Resume question has a [q]uit choice; the Audience address in the terminal includes the session code, like the QR code (b208e10)
+
 ## 0.2.2 — 2026-12-03
 
 ### Commits
