@@ -7,18 +7,19 @@ Nothing here is checked by simple_ars. The app only needs a working `--public-ur
 ## 1. How it works
 
 - One person or team owns the domain and the Cloudflare account. Below, "the owner": for a school, usually IT.
-- Each presenter gets their own address on the domain, such as `chen.example.site`, and their own **tunnel**.
-- The owner sets each tunnel's route in the Cloudflare dashboard: `chen.example.site → http://127.0.0.1:8000`. The presenter can't change it.
-- The owner sends each presenter a **token** for their tunnel. With it, `cloudflared` on the presenter's laptop connects to Cloudflare, and phones that open `https://chen.example.site` reach simple_ars on that laptop.
+- Each presenter gets their own address on the domain, such as `p1.example.site`, and their own **tunnel**.
+- The owner sets each tunnel's route in the Cloudflare dashboard: `p1.example.site → http://127.0.0.1:8000`. The presenter can't change it.
+- The owner sends each presenter a **token** for their tunnel. With it, `cloudflared` on the presenter's laptop connects to Cloudflare, and phones that open `https://p1.example.site` reach simple_ars on that laptop.
 - Presenters need no Cloudflare account and never log in to Cloudflare.
 
 ```
-phones ──HTTPS──> chen.example.site (Cloudflare) ──tunnel──> cloudflared on Chen's laptop ──> 127.0.0.1:8000 (simple_ars)
+phones ──HTTPS──> p1.example.site (Cloudflare) ──tunnel──> cloudflared on the presenter's laptop ──> 127.0.0.1:8000 (simple_ars)
 ```
 
 ## 2. Choosing the domain
 
 - **Use a separate domain only for this, not the organization's main domain** (the one with the login portal and email). See risk 1 in §5.
+- **Pick a name that says nothing about your organization.** No school or company name, initials or brand: `quickpoll-room.site`, not `ndhu-vote.site`. The domain is only for ARS, so the name doesn't need to mean anything. If a token leaks and someone puts a bad page on it, the page doesn't carry your organization's name, and people are less likely to trust it because of the name. The same goes for each presenter's address: `room7.example.site` or `p1.example.site` is safer than a person's name.
 - On Cloudflare's free plan the whole domain must use Cloudflare's nameservers. A separate cheap domain makes that easy.
 - Tips on price, TLD and renewal are in [tunnel-setup.md, Option A](tunnel-setup.md#option-a-cloudflare-named-tunnel-free-needs-a-domain-on-cloudflare-dns).
 
@@ -30,8 +31,8 @@ Once:
 
 For each presenter, in the Cloudflare dashboard (Zero Trust → Networks → Tunnels):
 
-1. Create a tunnel. Name it after the presenter, for example `simple-ars-chen`, so the list stays readable.
-2. Add a public hostname: `chen.example.site`, service `http://127.0.0.1:8000`.
+1. Create a tunnel. Name it after the presenter, for example `simple-ars-chen`, so the list stays readable. Tunnel names are seen only in the dashboard; the public address is what needs a neutral name.
+2. Add a public hostname: `p1.example.site`, service `http://127.0.0.1:8000`.
 3. Copy the tunnel's token and send it to the presenter privately (not in a group chat, not in a repository).
 
 To remove access (someone leaves, or a token leaked): delete that presenter's tunnel, or make a new token for it. Nobody else is affected.
@@ -45,10 +46,10 @@ One-time install: `cloudflared` (see [tunnel-setup.md §1](tunnel-setup.md#one-t
 ```bash
 cloudflared tunnel run --token <your token>
 # in another terminal:
-uv run simple-ars questions/<talk>.yaml --public-url https://chen.example.site
+uv run simple-ars questions/<talk>.yaml --public-url https://p1.example.site
 ```
 
-simple_ars checks `https://chen.example.site/healthz` at startup and puts that address in the QR code. Stop `cloudflared` with Ctrl-C after the talk.
+simple_ars checks `https://p1.example.site/healthz` at startup and puts that address in the QR code. Stop `cloudflared` with Ctrl-C after the talk.
 
 Keep the token like a password: in a password manager, not in the question file, not in a repository, not on a slide.
 
@@ -60,7 +61,7 @@ Keep the token like a password: in a password manager, not in the question file,
 
 Use a separate domain. Most organizations' main DNS isn't on Cloudflare anyway, and moving it just for this is not worth it.
 
-**2. A leaked token.** Whoever has it can put their own laptop behind that presenter's address and serve any content there. One token per presenter limits the damage to one address. The owner ends it by deleting the tunnel.
+**2. A leaked token.** Whoever has it can put their own laptop behind that presenter's address and serve any content there. One token per presenter limits the damage to one address. A domain name that doesn't point to your organization (§2) keeps the harm away from its name. The owner ends it by deleting the tunnel.
 
 **3. The owner controls what address goes where, not what content is served.** Whatever runs on port 8000 of the presenter's laptop is what phones see. Usually that is simple_ars, but nothing enforces it.
 
@@ -83,6 +84,7 @@ Don't hand out tunnels to people you don't know. You can't control what they ser
 ## 7. Checklist for the owner
 
 - [ ] A separate domain, not the main one, on Cloudflare
+- [ ] Its name doesn't point to the organization
 - [ ] One tunnel and one token per presenter, named after them
 - [ ] Each route points to `http://127.0.0.1:8000`
 - [ ] Tokens sent privately
