@@ -11,5 +11,6 @@ Building simple_ars — read in this order:
 3. [decisions.md](decisions.md) — every design decision from the 2026-12-02 interview and why
 4. [tunnel-setup.md](tunnel-setup.md) — how phones reach the laptop; pre-talk checklist
 5. [questions.sample.yaml](questions.sample.yaml) — sample question file from the "Software's 1811" talk (not final)
+6. [testing-and-releasing.md](testing-and-releasing.md) — tests, the changelog, and the release script
 
 For Claude Code: implement milestones M1 → M5 in order (product-plan §7). Each milestone must work on its own. Don't reopen anything settled in decisions.md without asking Samson.

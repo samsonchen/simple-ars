@@ -7,7 +7,7 @@ A small self-hosted audience response system for talks and meetups of up to abou
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
 
-**How to use it: [docs/user-manual.md](docs/user-manual.md).**
+**How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple_ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
 
@@ -155,9 +155,4 @@ Nobody has measured the real ceiling yet; the 100-phone load test is still on th
 
 ## Development
 
-```bash
-uv run pytest                                   # all tests
-uv run pytest tests/test_state.py::test_name    # one test
-```
-
-Plans and decisions: [docs/](docs/README.md).
+Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-and-releasing.md). Plans and decisions: [docs/](docs/README.md).

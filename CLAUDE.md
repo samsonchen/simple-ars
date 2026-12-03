@@ -30,6 +30,8 @@ uv run --with playwright python tools/phone_recovery_check.py   # phone page ret
 
 `--no-tunnel` (same-Wi-Fi, binds 0.0.0.0) is the easiest mode for local testing. Package layout is in design-plan §2.
 
+Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv run python tools/release.py [patch|minor|major]`; it writes each version's `CHANGELOG.md` section from the commit subjects since the last `Release X.Y.Z` commit, so write commit subjects in plain words that make sense to people running simple_ars. Bigger changes may also get a hand-written line under `## Unreleased`.
+
 ## Architecture (big picture)
 
 - **One process, all state in memory** behind one `asyncio.Lock`. It supervises two kinds of child processes: `cloudflared` (restarted with back-off; URL changes on restart → QR cache cleared, `v` bumped) and short-lived `claude -p` calls. Both must be killed on Ctrl-C.
@@ -54,5 +56,7 @@ uv run --with playwright python tools/phone_recovery_check.py   # phone page ret
 `site/` is the GitHub Pages site (English `index.html`, Traditional Chinese `zh-tw/index.html`, shared `style.css`), deployed by `.github/workflows/pages.yml` on push to `main`. Screenshots in `site/img/<en|zh-TW>/` come from the real app: `uv run --with playwright python tools/site/screens.py` (demo questions in `tools/site/demo.*.yaml`; needs network for `claude -p`, so run outside the sandbox). Re-run it after UI changes.
 
 ## Repo hygiene
+
+**Always commit changes when they are done, unless told not to** (Samson, 2026-12-03). One commit per finished change, with a plain-words subject (it becomes a changelog line). Pushing still needs to be asked for.
 
 The current `.gitignore` is a Node template. When adding code, also ignore Python artifacts, `runs/`, and `questions/*.yaml` except `questions/sample.yaml` (design-plan §13).
