@@ -6,6 +6,14 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-04
+
+### Commits
+
+- The repo is now samsonchen/simple-ars (website: samsonchen.github.io/simple-ars); old links redirect (61c377d)
+- README, website and user docs call it simple-ars, the repo's new name (bb37203)
+- New option --new-session: always start a new session without asking about an earlier run (for scripts) (189f3b6)
+
 ## 0.6.0 — 2026-12-03
 
 ### Commits
