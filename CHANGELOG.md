@@ -6,6 +6,16 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.2.1 — 2026-12-03
+
+### Commits
+
+- Show the version and release date at startup, and add --version (55a28ad)
+- Print a Remote link to open the presenter page from another device (3042cf6)
+- Tunnel guide: explain in plain steps what moving a domain to Cloudflare involves (da5adde)
+- Tunnel guide: drop the paragraph about moving a domain's DNS (7be61a1)
+- Tunnel guide: any domain works for a named tunnel; tips for choosing one (fefa160)
+
 ## 0.2.0 — 2026-12-03
 
 ### Added
