@@ -221,10 +221,11 @@ def parse_output(stdout: bytes) -> Any:
 
 # ---- subprocess ------------------------------------------------------------
 
-def claude_args(exe: str, schema: dict | None, isolated: bool = True) -> list[str]:
+def claude_args(exe: str, schema: dict | None, isolated: bool = True, model: str = "haiku") -> list[str]:
     """isolated: skip all settings files. Some setups keep their login in user settings (an API key or
-    apiKeyHelper), so the startup check falls back to isolated=False when the isolated call can't log in."""
-    args = [exe, "-p", "--model", "haiku", "--tools", "", "--strict-mcp-config"]
+    apiKeyHelper), so the startup check falls back to isolated=False when the isolated call can't log in.
+    model: haiku for grouping (many quick calls); the sort call asks for sonnet (one call that needs judgment)."""
+    args = [exe, "-p", "--model", model, "--tools", "", "--strict-mcp-config"]
     if isolated:
         args += ["--setting-sources", ""]
     args += ["--no-session-persistence", "--output-format", "json"]
@@ -239,6 +240,7 @@ class ClaudeRunner:
     name = "claude"
     label = "claude -p"
     login_hint = "run `claude` in a terminal and log in (or check `claude -p \"hi\"` works), then restart."
+    sort_model = "sonnet"
 
     def __init__(self, exe: str | None = None):
         self.exe = exe or shutil.which("claude")
@@ -246,14 +248,15 @@ class ClaudeRunner:
         self.last: dict = {}  # details of the latest call, for ai_calls.jsonl
         self.isolated = True
 
-    async def __call__(self, prompt: str, schema: dict | None = SCHEMA, timeout: float = TIMEOUT) -> bytes:
-        self.last = {"command": claude_args(self.exe or "claude", schema, self.isolated)}
+    async def __call__(self, prompt: str, schema: dict | None = SCHEMA, timeout: float = TIMEOUT,
+                       model: str = "haiku") -> bytes:
+        self.last = {"command": claude_args(self.exe or "claude", schema, self.isolated, model)}
         if not self.exe:
             raise GroupingError("claude CLI not found")
         with tempfile.TemporaryDirectory(prefix="simple-ars-claude-", ignore_cleanup_errors=True) as cwd:
             # ignore_cleanup_errors: on Windows a just-killed `claude` can still hold the folder.
             self.proc = await asyncio.create_subprocess_exec(
-                *claude_args(self.exe, schema, self.isolated),
+                *claude_args(self.exe, schema, self.isolated, model),
                 cwd=cwd,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
@@ -382,6 +385,19 @@ class Grouper:
             return None
         return s, q, texts
 
+    def wanted_sort(self) -> tuple[Any, Question, list[tuple[str, str]]] | None:
+        """The sort call for a stopped round with sort_answers: after the final grouping pass, once."""
+        e = self.engine
+        s, q = e.session, e.current
+        if not e.ai_available or s is None or q is None or q.type != "text" or not q.sort_answers:
+            return None
+        if e.sort_status(s, q) != "pending":
+            return None
+        covered = s.grouping["covered"] if s.grouping else 0
+        if len(e.text_answers(s)) > covered and s.ai_failures < MAX_FAILURES:
+            return None  # grouping still wants its final pass (moderation decides what is sent)
+        return s, q, [(a["id"], a["text"]) for a in e.answers(s) if not a["moderated"]]
+
     async def step(self) -> None:
         e = self.engine
         if self.task is not None:
@@ -395,6 +411,19 @@ class Grouper:
                 return
         w = self.wanted()
         if w is None:
+            ws = self.wanted_sort()
+            if ws is not None:
+                s, q, items = ws
+                if not items:  # every answer was moderated: nothing to sort, don't leave "Sorting…" up
+                    e.set_sorting(s, {"order": [], "picked": 0, "brief": ""}, seconds=0)
+                    return
+                self.log(f"round {s.id} [{q.id}]: sorting {len(items)} answer{'s' if len(items) != 1 else ''} "
+                         f"with {getattr(self.run, 'label', 'claude -p')}…")
+                self.task_session = s.id
+                e.ai_busy = True
+                e.bump()
+                self.task = asyncio.create_task(self.sort_once(s.id, q, items))
+                return
             if e.ai_busy:
                 e.ai_busy = False
                 e.bump()
@@ -450,6 +479,49 @@ class Grouper:
                          f"(full details in ai_calls.jsonl)")
                 if s.ai_failures >= MAX_FAILURES:
                     self.log(f"round {session_id}: giving up for this round; the cloud shows raw answers")
+
+    async def sort_once(self, session_id: int, q: Question, items: list[tuple[str, str]]) -> None:
+        from .sorting import SORT_SCHEMA, SORT_TIMEOUT, build_sort_prompt, sanitize_sort
+
+        e = self.engine
+        started = time.monotonic()
+        self.calls += 1
+        language = e.qfile.language
+        prompt = build_sort_prompt(q, items, language)
+        model = getattr(self.run, "sort_model", None)
+        record: dict = {"call": self.calls, "kind": "sort", "session_id": session_id, "question_id": q.id,
+                        "answers": len(items), "instruction": q.sort_answers, "model": model, "prompt": prompt}
+        model_output = None
+        try:
+            kw = {"model": model} if model else {}
+            out = await self.run(prompt, schema=SORT_SCHEMA, timeout=SORT_TIMEOUT, **kw)
+            model_output = getattr(self.run, "parse", parse_output)(out)
+            result = sanitize_sort(model_output, [i for i, _ in items], q.sort_answers)
+            error = None
+        except asyncio.CancelledError:
+            self._record(record, started, None, None, "cancelled (presenter moved on)")
+            raise
+        except asyncio.TimeoutError:
+            result, error = None, f"timeout after {SORT_TIMEOUT:.0f}s"
+        except Exception as ex:
+            result, error = None, str(ex)
+        self._record(record, started, model_output, result, error)
+        error = error[:300] if error else None
+        async with self.lock:
+            s = e.session
+            e.ai_busy = False
+            seconds = round(time.monotonic() - started, 1)
+            if s is None or s.id != session_id:
+                e.bump()
+                self.log(f"round {session_id}: sort dropped after {seconds}s (presenter moved on)")
+                return
+            if result is not None:
+                e.set_sorting(s, result, seconds=seconds)
+                self.log(f"round {session_id}: sorted in {seconds}s ({result['picked']} picked): {result['brief']}")
+            else:
+                e.sorting_failed(s, error or "unknown error")
+                self.log(f"round {session_id}: sort FAILED after {seconds}s ({s.sort_failures}/2): {error} "
+                         f"(full details in ai_calls.jsonl)")
 
     def _record(self, record: dict, started: float, model_output: Any, result: dict | None, error: str | None) -> None:
         """Write the complete call to ai_calls.jsonl in the run folder (the terminal line is a summary)."""

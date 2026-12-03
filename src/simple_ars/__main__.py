@@ -19,7 +19,7 @@ from pathlib import Path
 import uvicorn
 
 from .app import create_app, title_join_url
-from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL
+from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL, SORT_MODEL as AGY_SORT_MODEL
 from .antigravity import AgyRunner, tools_locked
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
@@ -74,10 +74,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "presenter link and code). Without it, the last run of the same file is offered.")
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
                    help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
-    p.add_argument("--ai-model", help=f"model for --ai antigravity (default {AGY_DEFAULT_MODEL}; list: agy models)")
+    p.add_argument("--ai-model", help=f"model for --ai antigravity, for grouping and sorting (default {AGY_DEFAULT_MODEL}, and {AGY_SORT_MODEL} to sort answers; list: agy models)")
     a = p.parse_args(argv)
     if a.ai_model and a.ai != "antigravity":
-        p.error("--ai-model only applies to --ai antigravity (Claude always uses Haiku)")
+        p.error("--ai-model only applies to --ai antigravity (Claude uses Haiku, and Sonnet to sort answers)")
     return a
 
 

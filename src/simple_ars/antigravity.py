@@ -27,6 +27,7 @@ from typing import Any
 from .grouping import SCHEMA, TIMEOUT, GroupingError
 
 DEFAULT_MODEL = "gemini-4-hydrogen-low"
+SORT_MODEL = "gemini-4-hydrogen-medium"  # the sort call needs more judgment than grouping
 DENY_ALL = {"permissions": {"deny": [
     "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)", "command(*)", "mcp(*)",
 ]}}
@@ -100,11 +101,12 @@ class AgyRunner:
     def __init__(self, exe: str | None = None, model: str | None = None):
         self.exe = exe or shutil.which("agy")
         self.model = model or DEFAULT_MODEL
+        self.sort_model = model or SORT_MODEL  # --ai-model: the presenter's choice, for both kinds of call
         self.proc: asyncio.subprocess.Process | None = None
         self.last: dict = {}
 
     async def __call__(self, prompt: str, schema: dict | None = SCHEMA, timeout: float = TIMEOUT,
-                       cwd: str | None = None) -> bytes:
+                       cwd: str | None = None, model: str | None = None) -> bytes:
         if not self.exe:
             self.last = {"command": ["agy", "-p", "…"]}
             raise GroupingError("agy CLI not found — install it: " + install_hint())
@@ -113,7 +115,7 @@ class AgyRunner:
             if schema is not None:
                 schema_path = str(Path(tmp) / "schema.json")
                 Path(schema_path).write_text(json.dumps(schema), encoding="utf-8")
-            args = agy_args(self.exe, prompt, schema_path, self.model)
+            args = agy_args(self.exe, prompt, schema_path, model or self.model)
             self.last = {"command": args[:-1] + ["<prompt>"]}
             if sys.platform == "win32" and sum(len(a) + 3 for a in args) > WINDOWS_CMDLINE_MAX:
                 raise GroupingError("too many answers for one agy call on Windows (command line too long)")

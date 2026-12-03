@@ -243,3 +243,144 @@ def test_claude_message_uses_result_field():
     out = json.dumps({"is_error": True, "result": "Not logged in · Please run /login", "uuid": "x"}).encode()
     assert grouping.claude_message(out, b"") == "Not logged in · Please run /login"
     assert grouping.claude_message(b"", b"boom\nmore") == "boom"
+
+
+# ---- sort call after Stop ----------------------------------------------------
+
+from simple_ars import sorting  # noqa: E402
+
+
+class FakeSorter(FakeClaude):
+    """Groups like FakeClaude; sort calls return the prompt's ids reversed. Records the kind of each call."""
+
+    def __init__(self, fail_group=False, fail_sort=False, hide=()):
+        super().__init__()
+        self.kinds, self.models = [], []
+        self.fail_group, self.fail_sort, self.hide = fail_group, fail_sort, set(hide)
+
+    async def __call__(self, prompt, schema=grouping.SCHEMA, timeout=30, model=None):
+        if schema is sorting.SORT_SCHEMA:
+            self.kinds.append("sort")
+            self.models.append(model)
+            self.calls.append(prompt)
+            if self.fail_sort:
+                raise GroupingError("sort boom")
+            ids = [f"a{i}" for i in range(1, 50) if f'"id": "a{i}"' in prompt]
+            return claude_json({"order": ids[::-1], "picked": 1, "brief": "Best first"})
+        self.kinds.append("group")
+        if self.fail_group:
+            self.calls.append(prompt)
+            raise GroupingError("boom")
+        n = prompt.count('"id": "a')
+        self.calls.append(prompt)
+        ids = [f"a{i + 1}" for i in range(n)]
+        return claude_json({"themes": ["All"], "terms": [
+            {"labels": ["Everything"], "theme": "All", "answer_ids": [i for i in ids if i not in self.hide]}],
+            "hidden": [{"answer_id": i, "reason": "rude"} for i in ids if i in self.hide]})
+
+
+def stopped_with(e, texts):
+    on_text_question(e)
+    for i, t in enumerate(texts):
+        answer(e, f"d{i}", t)
+    act(e, "stop")
+
+
+def test_sort_runs_once_after_final_grouping_pass(engine_sorting, sink):
+    fake = FakeSorter()
+    g = make(engine_sorting, fake)
+    stopped_with(engine_sorting, ["x", "y", "z"])
+    run_steps(g, 4)
+    assert fake.kinds == ["group", "sort"]
+    s = engine_sorting.session
+    assert s.sorting["order"] == ["a3", "a2", "a1"] and s.sorting["picked"] == 1
+    assert engine_sorting.sort_status(s, engine_sorting.current) == "done"
+    rec = [r for r in sink.ai_calls if r["kind"] == "sort"]
+    assert len(rec) == 1 and rec[0]["ok"] and rec[0]["result"]["order"] == ["a3", "a2", "a1"]
+    assert engine_sorting.ai_busy is False
+
+
+def test_no_sort_while_voting_or_without_sort_answers(engine, engine_sorting):
+    fake = FakeSorter()
+    g = make(engine_sorting, fake)
+    on_text_question(engine_sorting)
+    answer(engine_sorting, "d1", "x")
+    run_steps(g, 3)
+    assert "sort" not in fake.kinds  # still voting
+    fake2 = FakeSorter()
+    g2 = make(engine, fake2)
+    stopped_with(engine, ["x", "y"])
+    run_steps(g2, 3)
+    assert fake2.kinds == ["group"]
+
+
+def test_sort_retries_once_then_fails(engine_sorting):
+    fake = FakeSorter(fail_sort=True)
+    g = make(engine_sorting, fake)
+    stopped_with(engine_sorting, ["x", "y"])
+    run_steps(g, 5)
+    assert fake.kinds.count("sort") == 2
+    assert engine_sorting.sort_status(engine_sorting.session, engine_sorting.current) == "failed"
+
+
+def test_sort_runs_after_grouping_gave_up(engine_sorting):
+    fake = FakeSorter(fail_group=True)
+    g = make(engine_sorting, fake)
+    on_text_question(engine_sorting)
+    for i in range(3):
+        answer(engine_sorting, f"d{i}", f"t{i}")
+        g.last_start = -1e9
+        run_steps(g, 1)
+    assert engine_sorting.session.ai_failures == 3
+    act(engine_sorting, "stop")
+    run_steps(g, 3)
+    assert fake.kinds == ["group"] * 3 + ["sort"]
+    assert all(f'"id": "a{i}"' in fake.calls[-1] for i in (1, 2, 3))
+
+
+def test_sort_skips_moderated_answers(engine_sorting):
+    fake = FakeSorter(hide={"a2"})
+    g = make(engine_sorting, fake)
+    stopped_with(engine_sorting, ["x", "rude", "z"])
+    run_steps(g, 4)
+    assert '"a2"' not in fake.calls[-1]
+    assert engine_sorting.session.sorting["order"] == ["a3", "a1"]
+
+
+def test_no_sort_call_without_visible_answers(engine_sorting):
+    fake = FakeSorter()
+    g = make(engine_sorting, fake)
+    stopped_with(engine_sorting, [])
+    run_steps(g, 3)
+    assert fake.kinds == []
+    assert engine_sorting.sort_status(engine_sorting.session, engine_sorting.current) is None
+    act(engine_sorting, "clear")
+    fake.hide = {"a1", "a2"}
+    act(engine_sorting, "start")
+    answer(engine_sorting, "d1", "rude")
+    answer(engine_sorting, "d2", "ruder")
+    act(engine_sorting, "stop")
+    run_steps(g, 3)
+    assert "sort" not in fake.kinds
+    assert engine_sorting.sort_status(engine_sorting.session, engine_sorting.current) == "done"
+
+
+def test_sort_uses_the_runners_sort_model(engine_sorting):
+    fake = FakeSorter()
+    fake.sort_model = "sonnet"
+    g = make(engine_sorting, fake)
+    stopped_with(engine_sorting, ["x"])
+    run_steps(g, 3)
+    assert fake.models == ["sonnet"]
+
+
+def test_runner_models():
+    from simple_ars.antigravity import AgyRunner
+
+    assert grouping.ClaudeRunner(exe="claude").sort_model == "sonnet"
+    args = grouping.claude_args("claude", None)
+    assert args[args.index("--model") + 1] == "haiku"
+    args = grouping.claude_args("claude", None, model="sonnet")
+    assert args[args.index("--model") + 1] == "sonnet"
+    assert AgyRunner(exe="agy").sort_model == "gemini-4-hydrogen-medium"
+    assert AgyRunner(exe="agy", model="gemini-x").sort_model == "gemini-x"  # --ai-model: used for both
