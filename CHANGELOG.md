@@ -6,6 +6,12 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-03
+
+### Commits
+
+- Restart with the Quick Tunnel always starts a new session (it prints the --resume flag for the earlier run); the resume question is asked only with a fixed address (57e906b)
+
 ## 0.4.0 — 2026-12-03
 
 ### Commits
