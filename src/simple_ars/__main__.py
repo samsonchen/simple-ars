@@ -73,6 +73,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     r.add_argument("--resume", metavar="RUN_DIR",
                    help="continue an earlier run, e.g. runs/20261204-140512 (same question, round, votes, "
                         "presenter link and code). Without it, the last run of the same file is offered.")
+    r.add_argument("--resume-last", action="store_true",
+                   help="continue the last run of this question file without asking (for scripts); "
+                        "a new session if there is none")
     r.add_argument("--new-session", action="store_true",
                    help="always start a new session; never offer to resume an earlier run (for scripts)")
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
@@ -196,12 +199,18 @@ def ago(seconds: float) -> str:
 
 
 def choose_resume_dir(args: argparse.Namespace, question_file: str) -> Path | None:
-    """The earlier run to continue, or None for a new session. --new-session never resumes and never
-    asks, so a script can start simple-ars unattended (Samson, 2026-12-04)."""
+    """The earlier run to continue, or None for a new session. --new-session and --resume-last never
+    ask, so a script can start simple-ars unattended (Samson, 2026-12-04). --resume-last is what
+    answering [r] would do, in any tunnel mode."""
     if args.resume:
         return Path(args.resume)
     if args.new_session:
         return None
+    if args.resume_last:
+        found = latest_run(args.runs_dir, question_file)
+        if found is None:
+            print("--resume-last: no earlier run of this question file; starting a new session.", flush=True)
+        return found
     if fixed_address(args):
         return offer_resume(args.runs_dir, question_file)
     quick_tunnel_new_run_note(args.runs_dir, question_file)

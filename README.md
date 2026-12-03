@@ -75,6 +75,7 @@ Options:
 | `--no-browser` | don't open the presenter page |
 | `--runs-dir DIR` | where results go (default `runs/`, inside the folder you run the command from) |
 | `--resume RUN_DIR` | continue an earlier run, e.g. `--resume runs/20261204-140512` (see [If it stops by accident](#if-it-stops-by-accident)) |
+| `--resume-last` | continue the last run of the same question file without asking, as if you pressed Enter (for scripts; a new session if there is none) |
 | `--new-session` | always start a new session and never ask about an earlier run (for scripts) |
 | `--ai claude\|antigravity` | which AI CLI groups text answers (default `claude`) |
 | `--ai-model NAME` | model for `--ai antigravity`, used for grouping and `sort_answers` (defaults `gemini-4-hydrogen-low` for grouping, `gemini-4-hydrogen-medium` for sorting; list with `agy models`) |
@@ -142,7 +143,7 @@ Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? 
 
 Press Enter and everything carries on as if it never stopped. The audience doesn't notice: open phone pages reconnect by themselves, votes already in are kept, and nobody can vote twice. You keep the same question, round, presenter link, session code and results folder. Press `n` for a fresh start (for a different talk, or after testing), or `q` to quit without starting anything.
 
-There is no time limit, so you can test days before the talk and still resume right before it. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`. To always start fresh without being asked (in a script, say), add `--new-session`.
+There is no time limit, so you can test days before the talk and still resume right before it. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`. To skip the question in a script, add `--resume-last` (always resume the last run) or `--new-session` (always start fresh).
 
 **With the Quick Tunnel (no tunnel option):** every start is a new session, and nothing is asked. A Quick Tunnel gets a new address on every start, so the audience has to scan the new QR code either way. If you really want to continue the earlier run (its votes and position), start with `--resume runs/<folder>`; the terminal prints the folder. Phones that rescan count as new phones, so in the resumed round someone could answer twice.
 

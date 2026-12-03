@@ -234,3 +234,27 @@ def test_new_session_flag_never_resumes(monkeypatch):
     for extra in (["--no-tunnel"], ["--public-url", "https://vote.example.site"], []):
         args = parse_args(["q.yaml", "--new-session", *extra])
         assert m.choose_resume_dir(args, "/abs/q.yaml") is None
+
+
+def test_resume_last_flag_picks_last_run_without_asking(tmp_path, monkeypatch, capsys):
+    import simple_ars.__main__ as m
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--resume-last", "--new-session"])
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--resume-last", "--resume", os.path.join("runs", "x")])
+
+    def boom(*a, **k):
+        raise AssertionError("--resume-last must not ask")
+    monkeypatch.setattr(m, "offer_resume", boom)
+    monkeypatch.setattr(m, "quick_tunnel_new_run_note", boom)
+    qf = "/abs/q.yaml"
+    for extra in (["--no-tunnel"], []):
+        args = parse_args(["q.yaml", "--runs-dir", str(tmp_path), "--resume-last", *extra])
+        assert m.choose_resume_dir(args, qf) is None  # no runs yet: new session
+        assert "starting a new session" in capsys.readouterr().out
+    make_run(tmp_path, "20261203-100000", qf, 3600)
+    newest = make_run(tmp_path, "20261204-100000", qf, 60)
+    make_run(tmp_path, "20261204-110000", "/abs/other.yaml", 10)
+    for extra in (["--no-tunnel"], []):
+        args = parse_args(["q.yaml", "--runs-dir", str(tmp_path), "--resume-last", *extra])
+        assert m.choose_resume_dir(args, qf) == newest

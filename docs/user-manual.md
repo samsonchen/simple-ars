@@ -193,6 +193,7 @@ Options:
 | `--no-browser` | Don't open the presenter page. |
 | `--runs-dir DIR` | Where results go (default `runs/`, inside the folder you run the command from). |
 | `--resume RUN_DIR` | Continue an earlier run, e.g. `--resume runs/20261204-140512`. |
+| `--resume-last` | Continue the last run of the same question file without asking, as if you pressed Enter. If there is none, start a new session. For scripts; works with the Quick Tunnel too. |
 | `--new-session` | Always start a new session; never ask about an earlier run. For scripts. Can't be used with `--resume`. |
 
 To stop: press Ctrl-C in the terminal. Results are saved when it stops.
@@ -209,7 +210,7 @@ To stop: press Ctrl-C in the terminal. Results are saved when it stops.
   Enter resumes: it carries on as if it never stopped, and the audience doesn't notice (phones reconnect by themselves, votes are kept, nobody can vote twice). `n` starts a new session, for a different talk or a clean start after testing. `q` quits without starting anything. There is no time limit. For a different talk, press `n`: resuming would put both talks' results in one folder.
 - **Quick Tunnel (default):** every start is a new session, without asking. The address is new each time, so the audience must scan the new QR code anyway. To continue the earlier run's votes and position, start with `--resume runs/<folder>` (the terminal prints it). A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
 
-To continue a run other than the last one, use `--resume runs/<folder>` in either mode. To always start a new session without being asked, for example from a script, add `--new-session`.
+To continue a run other than the last one, use `--resume runs/<folder>` in either mode. To skip the question, for example from a script, add `--resume-last` (always resume the last run) or `--new-session` (always start a new session).
 
 The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 
