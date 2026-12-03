@@ -174,11 +174,21 @@ Options:
 | `--no-tunnel` | Same Wi-Fi only (`http://<laptop IP>:8000`). For testing at home. |
 | `--public-url URL` | You run your own tunnel to `http://127.0.0.1:<port>`; see [tunnel-setup.md](tunnel-setup.md). |
 | `--no-browser` | Don't open the presenter page. |
-| `--runs-dir DIR` | Where results go (default `runs/`). |
+| `--runs-dir DIR` | Where results go (default `runs/`, inside the folder you run the command from). |
+| `--resume RUN_DIR` | Continue an earlier run, e.g. `--resume runs/20261204-140512`. |
 
 To stop: press Ctrl-C in the terminal. Results are saved when it stops.
 
-The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each start makes a new key; after a restart, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
+**If it stopped by accident**, run the same command again. If a run of the same question file was active in the last hour, it asks:
+
+```
+A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
+Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]
+```
+
+Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. For a run older than an hour, use `--resume runs/<folder>`. With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+
+The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 
 ---
 
@@ -299,7 +309,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
 | "Tunnel attempt 1 failed (… status 429 …); retrying" | Cloudflare limits how many Quick Tunnels one network can create in a short time. The app retries up to 5 times. If it still fails, wait a few minutes before starting again, or connect the laptop to your phone's hotspot. Avoid restarting the app many times in a row before a talk. |
 | Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |
-| Presenter page says the key is missing or out of date | The app was restarted. Open the new Presenter address from the terminal. |
+| Presenter page says the key is missing or out of date | The app was restarted as a new run. Open the new Presenter address from the terminal, or restart again and resume (Enter at the question, or `--resume runs/<folder>`). |
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | "AI grouping unavailable. agy -p said: … authentication required" | Run `agy` in a terminal, log in with Google, check `agy -p "hi"` answers, then restart. |
 | "… invalid model selection … run `agy models`" | Your account doesn't have the default model. Run `agy models` and start with `--ai-model <name>`. |
@@ -313,7 +323,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 ## 10. Current limits
 
 - Editing the question file while the app runs has no effect yet; restart the app to load changes.
-- A restart starts a new run with a new presenter key, new question links, and a new tunnel address. Rounds from the earlier run stay in its own folder. Resuming an interrupted run is not built yet.
+- A restart gets a new Quick Tunnel address even when it resumes, so the audience has to rescan.
 - The Quick Tunnel has no uptime guarantee from Cloudflare. If you need a fixed address, see [tunnel-setup.md](tunnel-setup.md).
 - Designed for about 100 people at a time.
 

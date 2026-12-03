@@ -10,6 +10,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 import webbrowser
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +23,7 @@ from .antigravity import AgyRunner, tools_locked
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .state import Engine
-from .storage import RunStorage
+from .storage import RunStorage, latest_run, read_state
 from .tunnel import QuickTunnel, TunnelSetupError, preflight, wait_healthy
 
 
@@ -47,6 +48,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     g.add_argument("--no-tunnel", action="store_true", help="same Wi-Fi only: http://<LAN IP>:<port>")
     p.add_argument("--runs-dir", default="runs", help="where per-run results go (default: runs/)")
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
+    p.add_argument("--resume", metavar="RUN_DIR",
+                   help="continue an earlier run, e.g. runs/20261204-140512 (same question, round, votes, "
+                        "presenter link and code). Without it, a run of the same file from the last hour is offered.")
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
                    help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
     p.add_argument("--ai-model", help=f"model for --ai antigravity (default {AGY_DEFAULT_MODEL}; list: agy models)")
@@ -69,14 +73,29 @@ def main(argv: list[str] | None = None) -> None:
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
 
-    run_dir = Path(args.runs_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
+    question_file = str(Path(args.questions).resolve())
+    snap = None
+    resume_dir = Path(args.resume) if args.resume else offer_resume(args.runs_dir, question_file)
+    if resume_dir:
+        run_dir = resume_dir
+        try:
+            snap = read_state(run_dir)
+        except (OSError, ValueError) as e:
+            print(f"--resume: can't read {run_dir}/state.json: {e}", file=sys.stderr)
+            sys.exit(2)
+        if snap.get("question_file") != question_file:
+            print(f"warning: {run_dir} was run with {snap.get('question_file')}; continuing with {question_file}",
+                  file=sys.stderr)
+    else:
+        run_dir = Path(args.runs_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
     storage = RunStorage(run_dir)
     engine = Engine(
         qfile,
-        run_secret=secrets.token_bytes(32),
-        presenter_key=secrets.token_urlsafe(18),  # 24 chars
+        run_secret=bytes.fromhex(snap["run_secret"]) if snap else secrets.token_bytes(32),
+        presenter_key=snap["presenter_key"] if snap else secrets.token_urlsafe(18),  # 24 chars
         sink=storage,
-        question_file=str(Path(args.questions).resolve()),
+        question_file=question_file,
+        generated_code=snap.get("generated_code") if snap else None,
     )
 
     cloudflared = None
@@ -97,8 +116,17 @@ def main(argv: list[str] | None = None) -> None:
         engine.tunnel_status = "starting"
         host = "127.0.0.1"
 
-    engine.start()
+    resumed = None
+    if snap:
+        resumed = engine.resume(snap)
+        if engine.session is not None and engine.session.id == (snap.get("session") or {}).get("id"):
+            storage.forget_session_rows(engine.session.id)  # Ctrl-C wrote it as "shutdown"; it's open again
+        if engine.resumed_url and engine.public_url and engine.public_url != engine.resumed_url:
+            engine.tunnel_restarts += 1  # --no-tunnel / --public-url with a different address than before
+    else:
+        engine.start()
     app = create_app(engine)
+    app.state.resumed = resumed
 
     def on_term(signum, frame):  # `kill` / logout: shut down like Ctrl-C so the CSVs get written
         raise KeyboardInterrupt
@@ -114,6 +142,47 @@ def main(argv: list[str] | None = None) -> None:
         storage.close()
         print("\nsimple-ars stopped. Results:", run_dir)
     sys.exit(code)
+
+
+RESUME_WINDOW = 3600  # seconds: a run of the same file active this recently is offered for resuming
+
+
+def describe(snap: dict) -> str:
+    s = snap.get("session") or {}
+    if not snap.get("current_question_id"):
+        return "title page"
+    n = len(s.get("votes", []))
+    return f"question {int(snap.get('current_index', 0)) + 1}, {s.get('state', 'idle')}, {n} vote{'s' if n != 1 else ''}"
+
+
+def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None = None) -> Path | None:
+    """Without --resume: if the newest run of this question file was active in the last hour, ask the
+    presenter in the terminal whether to continue it. Enter means resume (same file, so no harm)."""
+    found = latest_run(runs_dir, question_file)
+    if found is None:
+        return None
+    try:
+        age = (now if now is not None else time.time()) - (found / "state.json").stat().st_mtime
+        snap = read_state(found)
+    except (OSError, ValueError):
+        return None
+    if age > RESUME_WINDOW:
+        return None
+    if not sys.stdin.isatty() and ask is input:
+        print(f"note: not resuming {found} (no terminal to ask); use --resume {found} to continue it.", file=sys.stderr)
+        return None
+    print(f"A run of this question file was active {int(age // 60)} min ago: {found} ({describe(snap)}).")
+    while True:
+        try:
+            a = ask("Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume] ")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            sys.exit(130)
+        a = a.strip().lower()
+        if a in ("", "r", "resume"):
+            return found
+        if a in ("n", "new"):
+            return None
 
 
 def keep_awake() -> None:
@@ -214,6 +283,10 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
     print(f"Code:       {engine.join_code}{made_up}")
     print(f"Results:    {run_dir}/", flush=True)
+    if getattr(app.state, "resumed", None):
+        print(f"Resumed:    {app.state.resumed}", flush=True)
+        if cloudflared:
+            print("            The Quick Tunnel address is new: ask the audience to scan the QR code again.", flush=True)
     keep_awake()
     if not args.no_browser:
         if sys.platform == "darwin":

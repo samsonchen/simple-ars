@@ -1,0 +1,172 @@
+"""Crash recovery: `--resume [RUN_DIR]` continues a run from its state.json (product-plan P11)."""
+
+import csv
+import json
+import os
+
+from simple_ars.__main__ import offer_resume, parse_args
+from simple_ars.questions import parse_questions
+from simple_ars.state import Engine, make_token
+from simple_ars.storage import NullStorage, RunStorage, latest_run
+
+from conftest import SAMPLE
+
+
+def act(e, action):
+    e.action(action, e.session.id)
+
+
+def vote(e, device, **kw):
+    e.vote(e.current, device_id=device, session_id=e.session.id, **kw)
+
+
+def restart(old, text=SAMPLE):
+    """What main() does on --resume: a new Engine built from the old run's state.json."""
+    snap = json.loads(json.dumps(old.sink.snapshot))  # the last state.json written, through JSON like the file
+    qfile = parse_questions(text)[0]
+    e = Engine(qfile, run_secret=bytes.fromhex(snap["run_secret"]), presenter_key=snap["presenter_key"],
+               sink=NullStorage(), question_file=snap["question_file"], generated_code=snap["generated_code"])
+    return e, e.resume(snap)
+
+
+def test_resume_keeps_question_round_votes_key_tokens_and_code(engine):
+    act(engine, "next")  # q2, round 2
+    act(engine, "start")
+    vote(engine, "d1", text="coding")
+    vote(engine, "d2", text="寫程式")
+    engine.set_tunnel("ready", "https://old.trycloudflare.com")
+    engine.shutdown()  # Ctrl-C: ends the round in the log/CSV, leaves state.json as it was
+
+    e, where = restart(engine)
+    assert e.current.id == "q2"
+    assert e.session.id == 2 and e.session.state == "voting"
+    assert {v.text for v in e.session.votes.values()} == {"coding", "寫程式"}
+    assert e.presenter_key == engine.presenter_key
+    assert e.join_code == engine.join_code
+    assert e.token_for("q2") == make_token(engine.run_secret, "q2")
+    assert where == "question 2 of 3, voting, 2 votes"
+    assert e.sink.events[-1]["type"] == "run_resumed"
+
+    vote(e, "d3", text="debugging")  # voting goes on
+    act(e, "stop"); act(e, "next")
+    assert e.session.id == 3  # numbering continues
+
+
+def test_resume_on_title_page(qfile):
+    e0 = Engine(qfile, run_secret=b"s" * 32, presenter_key="k" * 24, sink=NullStorage())
+    e0.start()
+    e, where = restart(e0)
+    assert e.on_title and e.session is None and where == "title page"
+
+
+def test_resume_when_question_was_removed_goes_to_title_page(engine):
+    act(engine, "next")  # q2
+    e, where = restart(engine, SAMPLE.replace("  - id: q2\n    type: text\n    title: Second?\n", ""))
+    assert e.on_title and e.session is None
+    assert "no longer in the file" in where
+
+
+def test_resume_when_options_changed_drops_votes(engine):
+    act(engine, "start")
+    vote(engine, "d1", option=2)  # option C
+    e, where = restart(engine, SAMPLE.replace("options: [A, B, C]", "options: [A, B]"))
+    assert e.current.id == "q1" and e.session.state == "idle" and not e.session.votes
+    assert e.session.id == engine.session.id + 1
+    assert "votes were not kept" in where
+
+
+def test_new_tunnel_address_after_resume_warns_rescan(engine):
+    engine.set_tunnel("ready", "https://new-but-old.trycloudflare.com")
+    e, _ = restart(engine)
+    assert e.public_url is None and e.tunnel_restarts == 0
+    e.set_tunnel("ready", "https://new.trycloudflare.com")
+    assert e.tunnel_restarts == 1
+
+
+def test_latest_run_picks_newest_run_of_this_file(tmp_path):
+    for name, qf in [("20261204-090000", "/a.yaml"), ("20261204-100000", "/a.yaml"), ("20261204-110000", "/b.yaml")]:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "state.json").write_text(json.dumps({"question_file": qf}))
+    (tmp_path / "20261204-120000").mkdir()  # no state.json: skipped
+    assert latest_run(tmp_path, "/a.yaml").name == "20261204-100000"
+    assert latest_run(tmp_path, "/b.yaml").name == "20261204-110000"
+    assert latest_run(tmp_path, "/c.yaml") is None
+    assert latest_run(tmp_path / "missing", "/a.yaml") is None
+
+
+def test_shutdown_rows_of_the_resumed_round_are_removed(tmp_path, qfile):
+    st = RunStorage(tmp_path)
+    e = Engine(qfile, run_secret=b"s" * 32, presenter_key="k" * 24, sink=st)
+    e.start(); e.action("next", None)
+    act(e, "start"); vote(e, "d1", option=0); act(e, "stop"); act(e, "next")  # round 1 ends normally
+    act(e, "start"); vote(e, "d1", text="coding")
+    e.shutdown()  # round 2 written as "shutdown"
+    st.close()
+    st = RunStorage(tmp_path)
+    st.forget_session_rows(2)
+    with open(tmp_path / "sessions.csv", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    assert [r[0] for r in rows] == ["session_id", "1"]
+    with open(tmp_path / "answers.csv", encoding="utf-8-sig", newline="") as f:
+        assert [r[0] for r in csv.reader(f)] == ["session_id"]
+    assert open(tmp_path / "sessions.csv", "rb").read(3) == b"\xef\xbb\xbf"  # still opens in Excel
+    st.close()
+
+
+def test_resume_flag_needs_a_folder():
+    import pytest
+    assert parse_args(["talk.yaml"]).resume is None
+    assert parse_args(["talk.yaml", "--resume", os.path.join("runs", "20261204-140512")]).resume == os.path.join("runs", "20261204-140512")
+    with pytest.raises(SystemExit):
+        parse_args(["talk.yaml", "--resume"])
+
+
+def make_run(root, name, question_file, age):
+    d = root / name
+    d.mkdir()
+    snap = {"question_file": question_file, "current_index": 1, "current_question_id": "q2",
+            "session": {"state": "voting", "votes": [{}, {}]}}
+    (d / "state.json").write_text(json.dumps(snap))
+    t = 1_000_000.0 - age
+    os.utime(d / "state.json", (t, t))
+    return d
+
+
+def answers(*replies):
+    it = iter(replies)
+    asked = []
+
+    def ask(prompt):
+        asked.append(prompt)
+        return next(it)
+    return ask, asked
+
+
+def test_offer_resume_enter_resumes_recent_run_of_same_file(tmp_path, capsys):
+    d = make_run(tmp_path, "20261204-140512", "/talk.yaml", age=10 * 60)
+    ask, asked = answers("")
+    assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) == d
+    assert "[r/n, Enter to resume]" in asked[0]
+    out = capsys.readouterr().out
+    assert "10 min ago" in out and "question 2, voting, 2 votes" in out and "20261204-140512" in out
+
+
+def test_offer_resume_n_starts_new(tmp_path):
+    make_run(tmp_path, "20261204-140512", "/talk.yaml", age=60)
+    ask, _ = answers("x", "N")  # unknown answer: asked again
+    assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) is None
+
+
+def test_offer_resume_r_resumes(tmp_path):
+    d = make_run(tmp_path, "20261204-140512", "/talk.yaml", age=60)
+    ask, _ = answers("r")
+    assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) == d
+
+
+def test_no_question_when_run_is_old_or_another_file(tmp_path):
+    make_run(tmp_path, "20261204-090000", "/talk.yaml", age=61 * 60)
+    make_run(tmp_path, "20261204-100000", "/other.yaml", age=60)
+    ask, asked = answers()
+    assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) is None
+    assert offer_resume(str(tmp_path), "/new.yaml", ask=ask, now=1_000_000.0) is None
+    assert asked == []

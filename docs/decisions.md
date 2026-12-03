@@ -41,7 +41,7 @@ Record of the design interview on 2026-12-02 (Samson ↔ Claude). Each line stat
 | Q9 | Results are live by default; `hide_results: true` on a question shows only the response count until Stop. | Some polls should not bias later voters. |
 | Q7 | Results appear on the presenter screen only, never on phones. | Samson's spec. |
 | Q8 | Every session is logged (JSONL + CSV); the screen always starts empty. | Opening vs. closing comparisons and later analysis need old data. |
-| Q27 | Crash recovery: resume the same question, session and votes from `state.json`. | A laptop restart mid-talk should cost seconds, not the poll. |
+| Q27 | Crash recovery: resume the same question, session and votes from `state.json`. **How (Samson, 2026-12-03):** `--resume RUN_DIR` (folder required). Without it, if the newest run of the same question file was active in the last hour, the terminal asks "[r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]". Enter resumes, since the file is the same. Older runs are never offered; use `--resume`. | A laptop restart mid-talk should cost seconds, not the poll. Almost every resume happens minutes after the accident, during the same talk. |
 | Q28 | Text results: cloud left, AI themes with counts right; raw answers hidden behind [Show answers]. | Keep unfiltered text off the projector. |
 
 ## Audience

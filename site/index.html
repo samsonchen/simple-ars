@@ -167,6 +167,16 @@ questions:
     </div>
   </section>
 
+  <section id="restart">
+    <h2>If it stops by accident</h2>
+    <p class="sub">Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again.</p>
+    <p>If a run of the same question file was active in the last hour, it asks first:</p>
+<pre><code>A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
+Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]</code></pre>
+    <p>Press Enter and you are back where you were: same question, same round with its votes, same presenter link and session code. Press <code>n</code> to start a new run. Runs older than an hour are not offered; to continue one anyway, use <code>--resume runs/&lt;folder&gt;</code>.</p>
+    <p class="note">With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.</p>
+  </section>
+
   <section id="bigger">
     <h2>More than 100 people?</h2>
     <p class="sub">Go ahead. "About 100" is the size simple_ars was designed for, not a limit in the code. Nothing counts heads, and person 101 does not get a polite error page.</p>

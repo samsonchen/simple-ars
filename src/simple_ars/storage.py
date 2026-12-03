@@ -50,9 +50,45 @@ class RunStorage:
                 w.writerow(header)
             w.writerows(rows)
 
+    def forget_session_rows(self, session_id: int) -> None:
+        """Drop one round's rows from sessions.csv and answers.csv. Used when a resumed run reopens a round
+        that Ctrl-C had closed with reason "shutdown": it gets its real row when it ends again."""
+        for name in ("sessions.csv", "answers.csv"):
+            path = self.dir / name
+            if not path.exists():
+                continue
+            with open(path, encoding="utf-8-sig", newline="") as f:
+                rows = list(csv.reader(f))
+            kept = rows[:1] + [r for r in rows[1:] if not r or r[0] != str(session_id)]
+            if len(kept) == len(rows):
+                continue
+            tmp = path.with_suffix(".csv.tmp")
+            with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
+                csv.writer(f).writerows(kept)
+            os.replace(tmp, path)
+
     def close(self) -> None:
         self._events.close()
         self._ai.close()
+
+
+def latest_run(runs_dir: str | Path, question_file: str) -> Path | None:
+    """The newest run folder under runs_dir whose state.json was made from question_file (an absolute path)."""
+    root = Path(runs_dir)
+    if not root.is_dir():
+        return None
+    for d in sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name, reverse=True):
+        try:
+            snap = json.loads((d / "state.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if snap.get("question_file") == question_file:
+            return d
+    return None
+
+
+def read_state(run_dir: str | Path) -> dict:
+    return json.loads((Path(run_dir) / "state.json").read_text(encoding="utf-8"))
 
 
 class NullStorage:

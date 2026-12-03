@@ -66,7 +66,8 @@ Options:
 | `--no-tunnel` | same Wi-Fi only (`http://<LAN IP>:8000`), for testing at home |
 | `--public-url URL` | you run your own tunnel to `http://127.0.0.1:<port>` |
 | `--no-browser` | don't open the presenter page |
-| `--runs-dir DIR` | where results go (default `runs/`) |
+| `--runs-dir DIR` | where results go (default `runs/`, inside the folder you run the command from) |
+| `--resume RUN_DIR` | continue an earlier run, e.g. `--resume runs/20261204-140512` (see [If it stops by accident](#if-it-stops-by-accident)) |
 | `--ai claude\|antigravity` | which AI CLI groups text answers (default `claude`) |
 | `--ai-model NAME` | model for `--ai antigravity` (default `gemini-4-hydrogen-low`; list with `agy models`) |
 
@@ -116,6 +117,24 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 - `answers.csv`: every text answer, with its AI term and theme
 - `ai_calls.jsonl`: every `claude -p` call in full: prompt, model output, what the server kept, time, cost, errors
 - `state.json`: current position, for crash recovery
+
+## If it stops by accident
+
+Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again. If a run of the same question file was active in the last hour, it asks first:
+
+```
+A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
+Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]
+```
+
+Press Enter and you are back where you were: same question, same round with its votes, same presenter link, same session code, same results folder. Press `n` to start a new run.
+
+Runs older than an hour are not offered. To continue one anyway, name its folder: `--resume runs/20261204-140512`.
+
+After a resume:
+
+- With the Quick Tunnel, the audience address is new. Ask people to scan the QR code again. With `--no-tunnel` or `--public-url` the address stays the same.
+- A phone that rescans to a new address counts as a new phone, so in the resumed round someone could answer twice. Votes already in are kept as they are.
 
 ## AI grouping cost
 
