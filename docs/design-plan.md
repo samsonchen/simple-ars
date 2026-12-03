@@ -78,8 +78,10 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
    Presenter Remote: https://lamp-ocean-river-mint.trycloudflare.com/present?key=Xa9…   (presenter page from another device)
    Audience:         https://lamp-ocean-river-mint.trycloudflare.com
    Code:             1810 (session code; made up at start if the file has none)
-   AI:         checking… (shown on presenter screen)
+   AI:               checking… (shown on presenter screen)
    Results:          runs/20261204-140512/
+
+   Press Ctrl-C to stop. Results are saved when it stops.
    ```
    On macOS, also open the presenter URL in the default browser.
 

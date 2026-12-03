@@ -209,6 +209,14 @@ def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None
             return None
 
 
+def resume_address_note(old_url: str | None, new_url: str | None) -> str:
+    """After a resume: do phones need to rescan? Only if the audience address changed (a Quick Tunnel
+    started by the app always gets a new one); with the same fixed address they reconnect by themselves."""
+    if old_url and new_url and old_url.rstrip("/") == new_url.rstrip("/"):
+        return "                  Same audience address as before: phones reconnect by themselves."
+    return "                  The audience address is new: ask the audience to scan the QR code again."
+
+
 def remote_presenter(engine: Engine) -> str:
     """The presenter page through the public address, for driving the screen from another device."""
     return f"{engine.public_url}/present?key={engine.presenter_key}"
@@ -323,8 +331,8 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     print(f"Results:          {run_dir}/", flush=True)
     if getattr(app.state, "resumed", None):
         print(f"Resumed:          {app.state.resumed}", flush=True)
-        if cloudflared:
-            print("            The Quick Tunnel address is new: ask the audience to scan the QR code again.", flush=True)
+        print(resume_address_note(engine.resumed_url, engine.public_url), flush=True)
+    print("\nPress Ctrl-C to stop. Results are saved when it stops.", flush=True)
     keep_awake()
     if not args.no_browser:
         if sys.platform == "darwin":

@@ -182,3 +182,12 @@ def test_ago():
     from simple_ars.__main__ import ago
     assert [ago(s) for s in (5, 60, 3 * 60 + 59, 3600, 5 * 3600, 86400, 2 * 86400)] == [
         "just now", "1 min ago", "3 min ago", "1 hour ago", "5 hours ago", "1 day ago", "2 days ago"]
+
+
+def test_resume_address_note():
+    from simple_ars.__main__ import resume_address_note
+    rescan = "scan the QR code again"
+    assert rescan in resume_address_note("https://a.trycloudflare.com", "https://b.trycloudflare.com")
+    assert rescan in resume_address_note(None, "https://b.trycloudflare.com")
+    assert rescan not in resume_address_note("https://vote.example.com", "https://vote.example.com/")
+    assert "reconnect by themselves" in resume_address_note("https://vote.example.com", "https://vote.example.com")

@@ -163,6 +163,8 @@ Presenter Remote: https://some-random-words.trycloudflare.com/present?key=Xa9…
 Audience:         https://some-random-words.trycloudflare.com
 Code:             1810
 Results:          runs/20261204-140512/
+
+Press Ctrl-C to stop. Results are saved when it stops.
 ```
 
 and opens the presenter page in your browser. Put that page on the projector, full screen. On macOS and Windows the laptop is kept awake while the app runs.
@@ -194,7 +196,7 @@ A run of this question file was active 3 min ago: runs/20261204-140512 (question
 Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]
 ```
 
-Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. After a resume the terminal says whether the audience must rescan. With the Quick Tunnel the audience address is new after every restart, so it says "ask the audience to scan the QR code again". With the same fixed address as before (`--public-url`), it says phones reconnect by themselves. For a different talk, press `n`: resuming would put both talks' results in one folder. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
 
 The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 
