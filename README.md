@@ -76,7 +76,7 @@ Options:
 | `--runs-dir DIR` | where results go (default `runs/`, inside the folder you run the command from) |
 | `--resume RUN_DIR` | continue an earlier run, e.g. `--resume runs/20261204-140512` (see [If it stops by accident](#if-it-stops-by-accident)) |
 | `--ai claude\|antigravity` | which AI CLI groups text answers (default `claude`) |
-| `--ai-model NAME` | model for `--ai antigravity` (default `gemini-4-hydrogen-low`; list with `agy models`) |
+| `--ai-model NAME` | model for `--ai antigravity`, used for grouping and `sort_answers` (defaults `gemini-4-hydrogen-low` for grouping, `gemini-4-hydrogen-medium` for sorting; list with `agy models`) |
 
 Tunnel modes and a pre-talk checklist: [docs/tunnel-setup.md](docs/tunnel-setup.md).
 
@@ -159,6 +159,8 @@ Editing the question file between runs is fine: the prompt goes by the file's pa
 ## AI grouping cost
 
 Text questions call `claude -p` with Haiku on your own Claude login, at most once every 5 seconds while answers arrive, plus once on Stop if new answers came in since the last call. A busy question uses a few dozen calls; each takes about 5–10 seconds, so the cloud first shows raw answers and then switches to the grouped version. If `claude` is missing or not logged in, the server prints a warning at startup and text questions show raw answers. After 3 failed calls in a row, that round stays on raw answers.
+
+A question with `sort_answers` makes one more call after Stop, with Sonnet instead of Haiku, because picking the best answers needs more judgment than grouping. It takes about 5–20 seconds and costs about US$0.01–0.05.
 
 ## More than 100 people?
 

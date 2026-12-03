@@ -17,6 +17,15 @@
 #   - id: unique, lowercase letters/digits/hyphens.
 #   - type: choice (needs 2–8 options) or text (max 140 chars per answer).
 #   - hide_results: true → presenter sees only the response count until Stop.
+#   - sort_answers: "<instruction>" (text questions only, up to 200 characters) → on Stop, the AI
+#     orders the answers by the instruction, and [Show answers] lists them numbered, with a short
+#     line on top saying what the order means. Two kinds of instruction:
+#       a pick:    "pick the 3 most innovative answers"  → the 3 picks first, highlighted, then
+#                  "Other answers". Answers with the same idea count as one idea.
+#       a ranking: "most practical first"                → all answers numbered, none highlighted.
+#     The AI only orders the answers; it never adds, drops or rewords one. It uses Sonnet
+#     (Antigravity: gemini-4-hydrogen-medium), one call per question, usually 5–20 seconds.
+#     Leave it out and answers stay in the order they came in.
 #   - AI grouping keeps each answer's own language in the word cloud (never translated);
 #     AI theme labels follow `language` below (bilingual = "English / 中文").
 #   - The file is hot-reloaded on save; you stay on the current question.
@@ -32,6 +41,7 @@ questions:
     type: text
     title: "What's the most complex thing you've done with AI?"
     subtitle: "One sentence."
+    sort_answers: "most surprising first"               # a ranking
 
   # Slide 11 — 1811 section, discussion (extra choice poll)
   - id: trucks-who-pays
@@ -50,6 +60,7 @@ questions:
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
     hide_results: true          # reveal after Stop, then play animation C
+    sort_answers: "pick the 3 most convincing answers"  # a pick
 
   # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
   - id: compas-95
@@ -77,6 +88,7 @@ questions:
     type: text
     title: "In your country, who should write the rules for AI?"
     subtitle: "AI 的規則該由誰來寫？"
+    sort_answers: "pick the 3 answers with the clearest reasons"   # a pick
 
   # Slide 47 — closing
   - id: closing-forward-or-back

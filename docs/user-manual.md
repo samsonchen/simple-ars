@@ -74,7 +74,7 @@ If you have a Google account (for example a Google AI plan) and no Claude, text 
    uv run simple-ars questions/sample.yaml --ai antigravity
    ```
 
-The default model is `gemini-4-hydrogen-low` (fast). `agy models` lists the models your account has; pick another with `--ai-model <name>`.
+The default model is `gemini-4-hydrogen-low` (fast) for grouping, and `gemini-4-hydrogen-medium` for `sort_answers`. `agy models` lists the models your account has; pick another with `--ai-model <name>`, which is then used for both.
 
 Safety: unlike `claude -p`, `agy` can't switch its tools off, and by default it reads files and runs commands without asking. simple_ars always runs it locked (deny rules for files, shell, web and MCP, plus `--sandbox`) and, at startup, tests that the lock works by asking `agy` to read a planted file. If the test fails, Antigravity isn't used and text questions show plain word clouds. The terminal says `tools locked` when all is well. Each call's `agy` conversation is deleted right after it, so audience answers don't pile up in your `agy` history.
 
@@ -304,6 +304,8 @@ Each run has its own folder, `runs/<date-time>/`:
 ## 7. AI grouping and cost
 
 Text questions call `claude -p` with the Haiku model, using your own Claude login (or `agy -p` with `--ai antigravity`, see §1). While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; in testing each call cost about US$0.001–0.002.
+
+A question with `sort_answers` makes one more call after Stop Vote, with Sonnet instead of Haiku (Antigravity: `gemini-4-hydrogen-medium`), because picking the best answers needs more judgment. It takes about 5–20 seconds and costs about US$0.01–0.05.
 
 The terminal prints one line per call, for example:
 
