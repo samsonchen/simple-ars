@@ -227,3 +227,22 @@ def test_title_qr_joins_with_session_code(engine):
     c = phone(create_app(engine))
     r = c.get("/join?code=1000", follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == "/?joined=1"
+
+
+def test_presenter_answers_sorted_with_brief(engine_sorting):
+    e = engine_sorting
+    e.action("next", e.session.id)
+    e.action("start", e.session.id)
+    for i, t in enumerate(["x", "y", "z"]):
+        e.vote(e.current, device_id=f"d{i}", session_id=e.session.id, text=t)
+    e.action("stop", e.session.id)
+    p = presenter(create_app(e))
+    r = p.get(f"/api/presenter/answers?session_id={e.session.id}").json()
+    assert [a["text"] for a in r["answers"]] == ["x", "y", "z"]
+    assert r["sort"] == {"status": "pending", "brief": "", "picked": 0}
+    assert p.get("/api/presenter/state").json()["session"]["sort"] == "pending"
+    e.set_sorting(e.session, {"order": ["a3", "a1", "a2"], "picked": 1, "brief": "Best first"}, seconds=1.0)
+    r = p.get(f"/api/presenter/answers?session_id={e.session.id}").json()
+    assert [a["text"] for a in r["answers"]] == ["z", "x", "y"]
+    assert r["sort"] == {"status": "done", "brief": "Best first", "picked": 1}
+    assert p.get("/api/presenter/state").json()["session"]["sort"] == "done"

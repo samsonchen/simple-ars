@@ -208,7 +208,13 @@ def create_app(engine: Engine) -> FastAPI:
         s = engine.session
         if s is None or s.id != session_id:
             return _json({"error": "stale"}, 409)
-        return _json({"session_id": s.id, "answers": engine.answers(s)})
+        q = engine.current
+        status = engine.sort_status(s, q) if q is not None else None
+        done = status == "done" and s.sorting is not None
+        answers = sorted(engine.answers(s), key=lambda a: (a["rank"] is None, a["rank"] or 0))  # stable
+        return _json({"session_id": s.id, "answers": answers,
+                      "sort": {"status": status, "brief": s.sorting["brief"] if done else "",
+                               "picked": s.sorting["picked"] if done else 0}})
 
     return app
 
@@ -278,7 +284,7 @@ def presenter_payload(engine: Engine) -> dict:
     session: dict | None = None
     if s is not None:
         session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms),
-                   "ai_failed": s.ai_failures >= MAX_FAILURES}
+                   "ai_failed": s.ai_failures >= MAX_FAILURES, "sort": engine.sort_status(s, q)}
         if not (q.hide_results and s.state == "voting"):
             session["results"] = engine.results(s, q)
     return {

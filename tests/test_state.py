@@ -260,3 +260,84 @@ def test_title_page(qfile, sink):
     with pytest.raises(ActionError) as ei:
         e.action("prev", 1)
     assert ei.value.code == "stale"
+
+
+# ---- sort_answers ------------------------------------------------------------
+
+def stop_with_answers(e, texts):
+    act(e, "next")  # q2, the text question
+    act(e, "start")
+    for i, t in enumerate(texts):
+        vote(e, f"d{i}", text=t)
+    act(e, "stop")
+
+
+SORTED = {"order": ["a3", "a1", "a2"], "picked": 1, "brief": "Best first"}
+
+
+def test_answers_carry_rank_and_picked(engine_sorting):
+    e = engine_sorting
+    stop_with_answers(e, ["x", "y", "z"])
+    e.set_sorting(e.session, SORTED, seconds=1.0)
+    a = e.answers(e.session)
+    assert [(x["id"], x["rank"], x["picked"]) for x in a] == [("a1", 2, False), ("a2", 3, False), ("a3", 1, True)]
+
+
+def test_answers_unranked_without_sort(engine_sorting):
+    e = engine_sorting
+    stop_with_answers(e, ["x"])
+    assert [(x["id"], x["rank"], x["picked"]) for x in e.answers(e.session)] == [("a1", None, False)]
+
+
+def test_sort_status(engine_sorting, engine):
+    e = engine_sorting
+    act(e, "next")
+    act(e, "start")
+    vote(e, "d1", text="x")
+    assert e.sort_status(e.session, e.current) is None  # voting
+    act(e, "stop")
+    assert e.sort_status(e.session, e.current) == "pending"
+    e.ai_available = False
+    assert e.sort_status(e.session, e.current) is None
+    e.ai_available = True
+    e.sorting_failed(e.session, "boom")
+    assert e.sort_status(e.session, e.current) == "pending"
+    e.sorting_failed(e.session, "boom")
+    assert e.sort_status(e.session, e.current) == "failed"
+    e.set_sorting(e.session, {"order": ["a1"], "picked": 0, "brief": "b"}, seconds=1.0)
+    assert e.sort_status(e.session, e.current) == "done"
+    act(e, "clear")
+    act(e, "start")
+    act(e, "stop")
+    assert e.sort_status(e.session, e.current) is None  # no answers
+    stop_with_answers(engine, ["x"])
+    assert engine.sort_status(engine.session, engine.current) is None  # no sort_answers
+
+
+def test_sorting_survives_snapshot_round_trip(engine_sorting):
+    from simple_ars.state import Session
+
+    e = engine_sorting
+    stop_with_answers(e, ["x", "y", "z"])
+    e.sorting_failed(e.session, "boom")
+    e.set_sorting(e.session, SORTED, seconds=1.0)
+    back = Session.from_dict(e.session.to_dict())
+    assert back.sorting == SORTED and back.sort_failures == 1
+    assert Session.from_dict({**e.session.to_dict(), "sorting": None}).sorting is None
+    old = e.session.to_dict()
+    del old["sorting"], old["sort_failures"]
+    assert Session.from_dict(old).sort_failures == 0
+
+
+def test_answers_csv_has_rank(engine_sorting, sink):
+    e = engine_sorting
+    stop_with_answers(e, ["x", "y", "z"])
+    e.set_sorting(e.session, SORTED, seconds=1.0)
+    act(e, "clear")
+    assert [r[8] for r in sink.csv["answers.csv"]] == [2, 3, 1]
+
+
+def test_answers_csv_rank_blank_without_sort(engine, sink):
+    stop_with_answers(engine, ["x"])
+    act(engine, "clear")
+    assert sink.csv["answers.csv"][0][8] == ""

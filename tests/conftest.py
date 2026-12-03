@@ -40,3 +40,17 @@ def engine(qfile, sink):
     e.start()
     e.action("next", None)  # leave the title page; most tests start on q1
     return e
+
+
+@pytest.fixture
+def engine_sorting(qfile, sink):
+    """Like `engine`, but the text question q2 has sort_answers."""
+    from dataclasses import replace
+
+    qs = list(qfile.questions)
+    qs[1] = replace(qs[1], sort_answers="pick the 2 best answers")
+    e = Engine(replace(qfile, questions=tuple(qs)), run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    return e

@@ -20,6 +20,7 @@ from .questions import Question, QuestionFile
 from .storage import now_iso
 
 TEXT_MAX = 140
+MAX_SORT_TRIES = 2  # a sort call and one retry, then "Couldn't sort"
 TITLE = -1  # current_index of the title page (no question, no session)
 
 
@@ -69,6 +70,8 @@ class Session:
     hidden_terms: set[str] = field(default_factory=set)
     grouping: dict | None = None  # last good AI grouping (grouping.sanitize output), text questions only
     ai_failures: int = 0          # consecutive failed grouping calls; MAX_FAILURES → raw cloud for this session
+    sorting: dict | None = None   # AI order of the answers after Stop (sorting.sanitize_sort output), sort_answers only
+    sort_failures: int = 0        # failed sort calls; MAX_SORT_TRIES → "Couldn't sort"
 
     def to_dict(self) -> dict:
         return {
@@ -81,6 +84,8 @@ class Session:
             "hidden_terms": sorted(self.hidden_terms),
             "grouping": self.grouping,
             "ai_failures": self.ai_failures,
+            "sorting": self.sorting,
+            "sort_failures": self.sort_failures,
         }
 
     @classmethod
@@ -94,6 +99,8 @@ class Session:
             hidden_terms=set(d.get("hidden_terms", [])),
             grouping=d.get("grouping"),
             ai_failures=d.get("ai_failures", 0),
+            sorting=d.get("sorting"),
+            sort_failures=d.get("sort_failures", 0),
         )
         for v in d.get("votes", []):
             s.votes[v["device_id"]] = Vote(**v)
@@ -281,9 +288,10 @@ class Engine:
         if q is not None and q.type == "text":
             self.sink.append_csv(
                 "answers.csv",
-                ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden"],
+                ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden", "rank"],
                 [[s.id, s.question_id, v.at, v.device_id, v.text, a["term"], a["theme"],
-                  "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else ""]
+                  "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else "",
+                  "" if a["rank"] is None else a["rank"]]
                  for v, a in zip(self._text_votes(s), self.answers(s))],
             )
 
@@ -475,6 +483,8 @@ class Engine:
         moderated: hidden by the AI moderation pass; hidden: moderated, or its term was hidden by the presenter.
         """
         g = s.grouping
+        rank_of = {aid: n + 1 for n, aid in enumerate(s.sorting["order"])} if s.sorting else {}
+        picked = s.sorting["picked"] if s.sorting else 0
         term_of: dict[str, tuple[str, str]] = {}
         if g:
             for t in g["terms"]:
@@ -486,7 +496,9 @@ class Engine:
             reason = g["hidden"].get(aid) if g else None
             term, theme = term_of.get(aid, (raw_term(v.text or ""), ""))
             moderated = reason is not None
-            out.append({"text": v.text, "at": v.at, "term": "" if moderated else term, "theme": "" if moderated else theme,
+            rank = rank_of.get(aid)
+            out.append({"id": aid, "rank": rank, "picked": rank is not None and rank <= picked,
+                        "text": v.text, "at": v.at, "term": "" if moderated else term, "theme": "" if moderated else theme,
                         "moderated": moderated, "reason": reason or "",
                         "hidden": moderated or term in s.hidden_terms})
         return out
@@ -502,6 +514,26 @@ class Engine:
         s.ai_failures += 1
         self.sink.event("grouping_failed", session_id=s.id, reason=reason, failures=s.ai_failures)
         self._changed()
+
+    def set_sorting(self, s: Session, result: dict, seconds: float) -> None:
+        s.sorting = result
+        self.sink.event("sorting_done", session_id=s.id, answers=len(result["order"]), picked=result["picked"],
+                        brief=result["brief"], seconds=seconds)
+        self._changed()
+
+    def sorting_failed(self, s: Session, reason: str) -> None:
+        s.sort_failures += 1
+        self.sink.event("sorting_failed", session_id=s.id, reason=reason, failures=s.sort_failures)
+        self._changed()
+
+    def sort_status(self, s: Session, q: Question) -> str | None:
+        """None: no sort for this round (no sort_answers, not stopped, no answers, or no AI);
+        otherwise "pending", "done" or "failed"."""
+        if not q.sort_answers or s.state != "stopped" or self.ai_available is False or not self._text_votes(s):
+            return None
+        if s.sorting is not None:
+            return "done"
+        return "failed" if s.sort_failures >= MAX_SORT_TRIES else "pending"
 
     # ---- persistence -----------------------------------------------------
 
