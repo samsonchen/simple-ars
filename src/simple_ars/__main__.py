@@ -291,7 +291,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
             engine.set_tunnel(status, url)
             if old and url and url != old:  # restart: the remote presenter link changed too
                 print(f"Tunnel address changed. Audience: {url}", flush=True)
-                print(f"Remote:     {remote_presenter(engine)}", flush=True)
+                print(f"Presenter Remote: {remote_presenter(engine)}", flush=True)
 
         tunnel = QuickTunnel(cloudflared, args.port, on_tunnel)
         side_tasks.append(asyncio.create_task(tunnel.run()))
@@ -314,15 +314,15 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
         side_tasks.append(asyncio.create_task(check_public()))
 
     print(f"simple-ars {version_label()} ready", flush=True)
-    print(f"Presenter:  {presenter}")
+    print(f"Presenter:        {presenter}")
     if engine.public_url:
-        print(f"Remote:     {remote_presenter(engine)}")
-    print(f"Audience:   {engine.public_url}")
+        print(f"Presenter Remote: {remote_presenter(engine)}")
+    print(f"Audience:         {engine.public_url}")
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
-    print(f"Code:       {engine.join_code}{made_up}")
-    print(f"Results:    {run_dir}/", flush=True)
+    print(f"Code:             {engine.join_code}{made_up}")
+    print(f"Results:          {run_dir}/", flush=True)
     if getattr(app.state, "resumed", None):
-        print(f"Resumed:    {app.state.resumed}", flush=True)
+        print(f"Resumed:          {app.state.resumed}", flush=True)
         if cloudflared:
             print("            The Quick Tunnel address is new: ask the audience to scan the QR code again.", flush=True)
     keep_awake()
