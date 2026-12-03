@@ -114,7 +114,7 @@ questions:
     sort_answers: "pick the 3 most convincing answers"  # optional: on Stop, the AI orders the answers
 ```
 
-`sort_answers` (text questions only) is an instruction for the AI: a pick ("pick the 3 most innovative answers") or a ranking ("most practical first"). After Stop, [Show answers] lists the answers numbered in that order, picks highlighted, with a short line saying what the order means. The AI only orders them; it never adds, drops or rewrites an answer. It uses Sonnet with Claude (`gemini-4-hydrogen-medium` with Antigravity), one call per question.
+`sort_answers` (text questions only) is an instruction for the AI: a pick ("pick the 3 most innovative answers") or a ranking ("most practical first"). After Stop, [Show answers] lists the answers numbered in that order, picks highlighted, with a short line saying what the order means. The AI only orders them; it never adds, drops or rewrites an answer. It uses Sonnet with Claude (`gemini-4-hydrogen-medium` with Antigravity), one call per round ([AI sorting cost](#ai-sorting-cost)).
 
 List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 
@@ -160,7 +160,16 @@ Editing the question file between runs is fine: the prompt goes by the file's pa
 
 Text questions call `claude -p` with Haiku on your own Claude login, at most once every 5 seconds while answers arrive, plus once on Stop if new answers came in since the last call. A busy question uses a few dozen calls; each takes about 5–10 seconds, so the cloud first shows raw answers and then switches to the grouped version. If `claude` is missing or not logged in, the server prints a warning at startup and text questions show raw answers. After 3 failed calls in a row, that round stays on raw answers.
 
-A question with `sort_answers` makes one more call after Stop, with Sonnet instead of Haiku, because picking the best answers needs more judgment than grouping. It takes about 5–20 seconds and costs about US$0.01–0.05.
+With `--ai antigravity`, grouping calls `agy -p` with `gemini-4-hydrogen-low` on your Google login instead. Calls take about 5–10 seconds, and `ai_calls.jsonl` records token usage instead of a cost; usage counts against your Google plan's limits.
+
+## AI sorting cost
+
+A text question with `sort_answers` makes one more AI call per round, after Stop and after the last grouping call. It uses a stronger model than grouping, because picking the best answers needs more judgment:
+
+- **Claude:** `claude -p` with Sonnet instead of Haiku. In testing it took 3–10 seconds and cost about US$0.01–0.05 per sort.
+- **Antigravity:** `agy -p` with `gemini-4-hydrogen-medium` instead of `-low`. In testing it took about 17 seconds; usage counts against your Google plan's limits. If you start with `--ai-model`, that model is used for both grouping and sorting.
+
+If the call fails, it is tried once more; after that the list keeps the original order and says "Couldn't sort". Questions without `sort_answers` make no sorting calls.
 
 ## More than 100 people?
 
