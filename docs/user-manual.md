@@ -159,12 +159,20 @@ After 5–15 seconds it prints:
 ```
 simple-ars 0.2.0 (2026-12-03) ready
 Presenter:  http://localhost:8000/present?key=Xa9…
+Remote:     https://some-random-words.trycloudflare.com/present?key=Xa9…
 Audience:   https://some-random-words.trycloudflare.com
 Code:       1810
 Results:    runs/20261204-140512/
 ```
 
 and opens the presenter page in your browser. Put that page on the projector, full screen. On macOS and Windows the laptop is kept awake while the app runs.
+
+**Running it on another computer.** If the venue's network is poor, you can run simple_ars on a computer with a better connection (start it with `--no-browser`) and open the `Remote` link on the laptop at the venue. The phones then talk to the other computer, and the venue laptop only carries the presenter page. Keep in mind:
+
+- Anyone with the `Remote` link controls the screen. Send it privately.
+- If the Quick Tunnel restarts, the address changes and your presenter page loses contact. The other computer's terminal prints the new `Remote` link. A stable address (`--public-url` with your own tunnel) avoids this.
+- If the app stops there, someone has to restart it there (and press Enter to resume), in person or over remote access.
+- Claude Code must be logged in on that computer, and the results are saved there.
 
 Options:
 

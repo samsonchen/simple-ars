@@ -203,6 +203,11 @@ def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None
             return None
 
 
+def remote_presenter(engine: Engine) -> str:
+    """The presenter page through the public address, for driving the screen from another device."""
+    return f"{engine.public_url}/present?key={engine.presenter_key}"
+
+
 def keep_awake() -> None:
     """Keep the laptop (and its display) awake while the server runs."""
     if sys.platform == "darwin":
@@ -275,7 +280,14 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
 
     if cloudflared:
         print("Starting Cloudflare Quick Tunnel…", flush=True)
-        tunnel = QuickTunnel(cloudflared, args.port, engine.set_tunnel)
+        def on_tunnel(status: str, url: str | None) -> None:
+            old = engine.public_url
+            engine.set_tunnel(status, url)
+            if old and url and url != old:  # restart: the remote presenter link changed too
+                print(f"Tunnel address changed. Audience: {url}", flush=True)
+                print(f"Remote:     {remote_presenter(engine)}", flush=True)
+
+        tunnel = QuickTunnel(cloudflared, args.port, on_tunnel)
         side_tasks.append(asyncio.create_task(tunnel.run()))
         try:
             await asyncio.wait_for(asyncio.shield(tunnel.first_url), 120)  # includes startup retries
@@ -297,6 +309,8 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
 
     print(f"simple-ars {version_label()} ready", flush=True)
     print(f"Presenter:  {presenter}")
+    if engine.public_url:
+        print(f"Remote:     {remote_presenter(engine)}")
     print(f"Audience:   {engine.public_url}")
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
     print(f"Code:       {engine.join_code}{made_up}")
