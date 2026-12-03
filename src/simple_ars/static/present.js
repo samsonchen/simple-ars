@@ -415,7 +415,7 @@ function updateText(s) {
     cloudSig = sig;
     drawCloud(visible);
   }
-  refs.grouping.textContent = S.ai_busy ? inline("grouping") : "";
+  refs.grouping.textContent = S.ai_busy ? inline(s.sort === "pending" ? "sorting" : "grouping") : "";
   // The sort lands after Stop: re-sort an open [Show answers] list in place.
   if (refs.answers && !refs.answers.hidden && s.sort !== refs.sortSeen) loadAnswers();
 
@@ -605,9 +605,11 @@ async function toggleAnswers(btn) {
 async function loadAnswers() {
   const panel = refs.answers;
   refs.sortSeen = S.session ? S.session.sort : null;
+  const seq = refs.ansSeq = (refs.ansSeq || 0) + 1; // only the latest request may fill the list
   try {
     const r = await fetch(`/api/presenter/answers?session_id=${S.session.id}`, { headers: { "X-ARS-Key": key }, cache: "no-store" });
     const data = await r.json();
+    if (seq !== refs.ansSeq || panel !== refs.answers) return;
     const sort = data.sort || { status: null, brief: "", picked: 0 };
     const shown = (data.answers || []).filter((a) => !a.hidden);
     const hidden = (data.answers || []).filter((a) => a.hidden);
@@ -632,6 +634,8 @@ async function loadAnswers() {
     }
     if (!shown.length && !hidden.length) panel.append(el("div", "ans", inline("no_answers_yet")));
   } catch {
+    if (seq !== refs.ansSeq || panel !== refs.answers) return;
+    refs.sortSeen = undefined; // try again at the next poll
     panel.textContent = "";
     panel.append(el("div", "ans", "Couldn't load answers."));
   }
