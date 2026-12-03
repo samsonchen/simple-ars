@@ -1,13 +1,15 @@
 # simple_ars
 
+**Website, with screenshots and a quick start: https://samsonchen.github.io/simple_ars/** ([中文](https://samsonchen.github.io/simple_ars/zh-tw/))
+
 A small self-hosted audience response system for talks and meetups of up to about 100 people ([more is fine](#more-than-100-people)):
 
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
 
-**How to use it: [docs/user-manual.md](docs/user-manual.md).** Website with screenshots: https://samsonchen.github.io/simple_ars/ ([中文](https://samsonchen.github.io/simple_ars/zh-tw/)).
+**How to use it: [docs/user-manual.md](docs/user-manual.md).**
 
-It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database.
+It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple_ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
 
 ## Requirements
 
@@ -127,7 +129,7 @@ What actually decides how many people it can handle:
 
 - **The presenter's laptop.** One Python process answers every phone. Each open phone page asks "anything new?" every 2 seconds, so 100 phones make about 50 requests a second and 500 phones about 250. Most replies are "nothing changed", which is cheap. Keep the laptop on power, keep the lid open, and close the video editor.
 - **The laptop's internet connection.** Every phone's traffic goes through it. Use a cable if the venue has one. The phones use their own connection (often mobile data).
-- **The Quick Tunnel.** It's free, and Cloudflare promises nothing about it. Cloudflare allows at most 200 requests in flight per Quick Tunnel; if phones start getting errors (HTTP 429), you are past it. For a big room, set up your own Cloudflare named tunnel and start with `--public-url` ([docs/tunnel-setup.md](docs/tunnel-setup.md)).
+- **The Quick Tunnel.** It's free, and Cloudflare promises nothing about it. A Quick Tunnel allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused (HTTP 429), not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel and start with `--public-url` ([docs/tunnel-setup.md](docs/tunnel-setup.md)).
 - **The word cloud.** Each AI call reads all the answers so far, so with hundreds of answers each call takes longer and the cloud updates less often. The screen also has room for only so many words; when they don't all fit, the smallest ones are left out. Polls don't have this problem: a bar chart of 800 votes looks the same as one of 80.
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.

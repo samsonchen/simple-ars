@@ -175,7 +175,7 @@ questions:
       <ul>
         <li><b>講者的筆電。</b>所有手機都由同一個程式回應。每支開著頁面的手機每 2 秒問一次「有沒有新狀態？」，100 支手機大約每秒 50 個 request，500 支大約每秒 250 個。大部分回覆是「沒有變」，負擔很小。筆電記得插電、不要闔上螢幕，剪片軟體先關掉。</li>
         <li><b>筆電的網路。</b>所有手機的流量都經過它。會場有網路線就用網路線。</li>
-        <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時處理中的 request 最多 200 個，手機開始出現錯誤就是超過了。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
+        <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時最多只能有 200 個還沒收到回應的 HTTP request，超過的會直接被拒絕，不會排隊，手機就會看到錯誤。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
         <li><b>文字雲。</b>每次 AI 呼叫都會讀目前所有的回答，回答上百筆時文字雲更新會變慢；字放不下時，最小的字會被省略。選擇題沒有這個問題：800 票的長條圖跟 80 票的看起來一樣。</li>
       </ul>
       <p>真正的上限還沒有人量過。如果你在 300 人的場合用了，請<a href="https://github.com/samsonchen/simple_ars/issues">開一個 issue</a> 告訴我們結果。如果當掉了也請告訴我們，那份回報更有用。</p>

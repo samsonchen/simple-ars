@@ -16,7 +16,7 @@ Record of the design interview on 2026-12-02 (Samson ↔ Claude). Each line stat
 | # | Decision | Why |
 |---|---|---|
 | Q2, Q21, Q32 | Run on the presenter's laptop. Default exposure: Cloudflare **Quick Tunnel** started by the app (no account, no domain, free). Escape hatch: `--public-url` for any other tunnel. | Free, one command, works for any user who clones the repo. ngrok free was rejected: browser interstitial page and a 20,000 requests/month cap that 100 polling phones would use up in minutes. |
-| Q2 | Not using gigahertz.us or AWS. | gigahertz.us DNS is on Route 53; a Cloudflare named tunnel on the free plan would need the whole domain moved to Cloudflare. AWS has no free one-command tunnel. A custom domain is optional later ([tunnel-setup.md](tunnel-setup.md)). |
+| Q2 | Not using a custom domain or AWS by default. | The author's domain has its DNS on Route 53; a Cloudflare named tunnel on the free plan would need the whole domain moved to Cloudflare. AWS has no free one-command tunnel. A custom domain is optional later ([tunnel-setup.md](tunnel-setup.md)). |
 | Q22 | No Supabase. | A second moving part with no benefit at this scale. |
 | Q3 | Short polling only (phones 2s, presenter 1s). No SSE or WebSockets. | Quick Tunnels don't support SSE; polling is simplest and adequate for 100 users. |
 | Q18 | Python + `uv`, FastAPI, in-memory state + JSONL log, server-made QR SVGs, plain HTML/JS with no build step. | One process, easy to read, `claude -p` is a subprocess call. |

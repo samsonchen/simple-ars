@@ -1,6 +1,6 @@
 # simple_ars — Tunnel Setup
 
-How phones reach the server on your laptop. Pick **one** mode.
+How phones reach the server on your laptop. simple_ars has no server or domain of its own: phones use either a temporary Cloudflare address or an address on your own domain. Pick **one** mode.
 
 | Mode | Command | Account / domain | URL | Use when |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ No Cloudflare account and no login are needed.
 ### Known limits (from Cloudflare's docs)
 
 - Meant for testing and demos, with no uptime guarantee.
-- At most 200 requests in flight per tunnel. Plenty for 100 phones polling every 2s.
+- At most 200 HTTP requests waiting for a response at the same moment, per tunnel. Requests beyond that are refused (HTTP 429), not queued. Plenty for 100 phones polling every 2s.
 - No Server-Sent Events. simple_ars uses polling, so this does not matter.
 - Will not start if `~/.cloudflared/config.yaml` exists. Rename that file while presenting, or use mode 2.
 
@@ -50,7 +50,7 @@ The app starts no tunnel of its own and checks `<public-url>/healthz` at startup
 
 A named tunnel needs the hostname to be in a Cloudflare DNS zone. On the free plan, that means the **whole domain** uses Cloudflare nameservers. Subdomain-only delegation is Enterprise only, and CNAME (partial) setup needs a paid plan.
 
-For `gigahertz.us`, whose DNS is on AWS Route 53 today, that would mean copying every Route 53 record (including MX) into Cloudflare and switching the nameservers at the registrar. It isn't needed for simple_ars. Do it only if you want `vote.gigahertz.us` and are comfortable moving the domain's DNS.
+If your domain's DNS is somewhere else today (for example AWS Route 53), that means copying every record (including MX) into Cloudflare and switching the nameservers at the registrar. simple_ars doesn't need it. Do it only if you want a fixed address such as `vote.example.com` and are comfortable moving the domain's DNS.
 
 Steps, once the domain is on Cloudflare:
 
@@ -97,5 +97,5 @@ The server listens on all interfaces, and the QR codes point to `http://<LAN IP>
 | `cloudflared: command not found` | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. |
 | Quick Tunnel error mentioning `config.yaml` | Rename `~/.cloudflared/config.yaml` while presenting |
 | Phones get 502/530 | The tunnel is reconnecting. Wait 10s, and watch the presenter status line. If the URL changed, people must rescan. |
-| Phones get 429 | More than 200 requests in flight. Not expected under 100 phones; use a named tunnel for bigger rooms. |
+| Phones get 429 | More than 200 HTTP requests were waiting for a response at once. Not expected under 100 phones; use a named tunnel for bigger rooms. |
 | QR scans open a LINE/Instagram in-app browser and votes fail | Make sure the localStorage fallback build is in (design-plan §7). Otherwise ask people to open in Safari or Chrome. |
