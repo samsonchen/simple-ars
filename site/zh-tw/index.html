@@ -27,7 +27,7 @@
   <div class="hero">
     <p class="badge"><b>免費</b> · <b>開源</b> · MIT 授權</p>
     <h1>演講現場的即時投票與文字雲，在你的筆電上就能執行。</h1>
-    <p class="lead">simple_ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
+    <p class="lead">simple_ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會（<a href="#bigger">人更多也可以</a>）。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
     <div class="cta">
       <a class="btn primary" href="#start">快速開始</a>
       <a class="btn" href="https://github.com/samsonchen/simple_ars">GitHub 原始碼</a>
@@ -164,6 +164,21 @@ questions:
         <div class="phone"><img src="../img/zh-TW/phone-text.png" width="780" height="1360" loading="lazy" alt="手機的文字輸入框中有一段回答，下方是字數計數與「送出」按鈕。"></div>
         <figcaption><b>開放式回答</b> <span class="type">text</span><br>簡短回答，最多 140 字，中英文都可以。</figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section id="bigger">
+    <h2>超過 100 人可以用嗎？</h2>
+    <p class="sub">可以。「100 人左右」是設計時設定的規模，不是程式裡的限制。程式不會數人頭，第 101 個人也不會看到「人數已滿」。</p>
+    <div class="callout">
+      <p>真正決定能撐多少人的是這幾件事：</p>
+      <ul>
+        <li><b>講者的筆電。</b>所有手機都由同一個程式回應。每支開著頁面的手機每 2 秒問一次「有沒有新狀態？」，100 支手機大約每秒 50 個 request，500 支大約每秒 250 個。大部分回覆是「沒有變」，負擔很小。筆電記得插電、不要闔上螢幕，剪片軟體先關掉。</li>
+        <li><b>筆電的網路。</b>所有手機的流量都經過它。會場有網路線就用網路線。</li>
+        <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時處理中的 request 最多 200 個，手機開始出現錯誤就是超過了。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
+        <li><b>文字雲。</b>每次 AI 呼叫都會讀目前所有的回答，回答上百筆時文字雲更新會變慢；字放不下時，最小的字會被省略。選擇題沒有這個問題：800 票的長條圖跟 80 票的看起來一樣。</li>
+      </ul>
+      <p>真正的上限還沒有人量過。如果你在 300 人的場合用了，請<a href="https://github.com/samsonchen/simple_ars/issues">開一個 issue</a> 告訴我們結果。如果當掉了也請告訴我們，那份回報更有用。</p>
     </div>
   </section>
 </main>

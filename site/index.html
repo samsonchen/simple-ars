@@ -27,7 +27,7 @@
   <div class="hero">
     <p class="badge"><b>Free</b> · <b>Open source</b> · MIT License</p>
     <h1>Live polls and word clouds for your talk, run from your laptop.</h1>
-    <p class="lead">simple_ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people. Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
+    <p class="lead">simple_ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>). Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Quick start</a>
       <a class="btn" href="https://github.com/samsonchen/simple_ars">Source on GitHub</a>
@@ -164,6 +164,21 @@ questions:
         <div class="phone"><img src="img/en/phone-text.png" width="780" height="1360" loading="lazy" alt="Phone with a text box containing an answer, a 15/140 counter and a Send button."></div>
         <figcaption><b>Open text</b> <span class="type">text</span><br>A short answer, up to 140 characters, in any language.</figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section id="bigger">
+    <h2>More than 100 people?</h2>
+    <p class="sub">Go ahead. "About 100" is the size simple_ars was designed for, not a limit in the code. Nothing counts heads, and person 101 does not get a polite error page.</p>
+    <div class="callout">
+      <p>What actually decides how many people it can handle:</p>
+      <ul>
+        <li><b>The presenter's laptop.</b> One program answers every phone. Each open phone page asks "anything new?" every 2 seconds, so 100 phones make about 50 requests a second and 500 phones about 250. Most replies are "nothing changed", which is cheap. Keep the laptop on power, keep the lid open, and close the video editor.</li>
+        <li><b>The laptop's internet connection.</b> Every phone's traffic goes through it. Use a cable if the venue has one.</li>
+        <li><b>The Quick Tunnel.</b> It's free, and Cloudflare promises nothing about it. It allows at most 200 requests in flight; if phones start getting errors, you are past it. For a big room, set up your own Cloudflare named tunnel (<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel guide</a>).</li>
+        <li><b>The word cloud.</b> Each AI call reads all the answers so far, so with hundreds of answers the cloud updates less often, and when the words don't all fit, the smallest ones are left out. Polls don't have this problem: a bar chart of 800 votes looks the same as one of 80.</li>
+      </ul>
+      <p>Nobody has measured the real ceiling yet. If you run it with 300 people, please <a href="https://github.com/samsonchen/simple_ars/issues">open an issue</a> and tell us how it went. If it fell over, tell us too; that one is more useful.</p>
     </div>
   </section>
 </main>
