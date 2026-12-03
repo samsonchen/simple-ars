@@ -254,7 +254,7 @@ Each question has three states. Only the buttons allowed in that state are shown
 - A short line on top says what the order means (e.g. "Top 3 most innovative"), in the file's `language`.
 - The sort runs right after the last grouping pass and usually takes 5–20 seconds. If you open Show answers before it's done, the list shows "Sorting…" and re-sorts by itself when the sort arrives. If it fails twice, the list says "Couldn't sort" and keeps the original order.
 - The AI only orders the answers: it can't add, remove or reword one, and automatically hidden answers are not sent to it.
-- It uses a stronger model than grouping: Sonnet with Claude, `gemini-4-hydrogen-medium` with Antigravity (or your `--ai-model`). One sort costs about US$0.01–0.05 with Claude.
+- It uses a stronger model than grouping: Sonnet with Claude, `gemini-4-hydrogen-medium` with Antigravity (or your `--ai-model`).
 - Without an AI CLI, the answers stay in the order they came in.
 - `answers.csv` gets the order in its `rank` column.
 
@@ -303,9 +303,9 @@ Each run has its own folder, `runs/<date-time>/`:
 
 ## 7. AI grouping and cost
 
-Text questions call `claude -p` with the Haiku model, using your own Claude login (or `agy -p` with `--ai antigravity`, see §1). While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; in testing each call cost about US$0.001–0.002.
+Text questions call `claude -p` with the Haiku model, using your own Claude login (or `agy -p` with `--ai antigravity`, see §1). While answers arrive, it is called at most once every 5 seconds, plus once after Stop Vote if new answers came in. A busy question uses a few dozen calls; each counts against your Claude plan's usage.
 
-A question with `sort_answers` makes one more call after Stop Vote, with Sonnet instead of Haiku (Antigravity: `gemini-4-hydrogen-medium`), because picking the best answers needs more judgment. It takes about 5–20 seconds and costs about US$0.01–0.05.
+A question with `sort_answers` makes one more call after Stop Vote, with Sonnet instead of Haiku (Antigravity: `gemini-4-hydrogen-medium`), because picking the best answers needs more judgment. It takes about 5–20 seconds.
 
 The terminal prints one line per call, for example:
 

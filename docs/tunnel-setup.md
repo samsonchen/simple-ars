@@ -57,7 +57,7 @@ Any domain works, bought anywhere and with any TLD, once its DNS is on Cloudflar
 
 Choosing a domain:
 
-- **A domain can be very cheap.** Some TLDs cost about USD 1 for the first year (for example `.site` at Namecheap, at the time of writing). The renewal price is usually much higher. Nothing in simple_ars is tied to the domain, so you can buy another cheap one next year instead of renewing: add it to Cloudflare, route the tunnel to it, and pass the new `--public-url`. Only addresses you printed or put on slides need changing.
+- **A domain can be very cheap.** Some TLDs are very cheap for the first year (for example `.site` at Namecheap, at the time of writing); renewal is usually much more expensive. Nothing in simple_ars is tied to the domain, so you can buy another cheap one next year instead of renewing: add it to Cloudflare, route the tunnel to it, and pass the new `--public-url`. Only addresses you printed or put on slides need changing.
 - **Prefer a mainstream TLD** (`.com`, `.net`, `.org`, or a country one such as `.tw`). School, company and public Wi-Fi filters sometimes block the cheapest TLDs as a group, and then phones on the venue's Wi-Fi can't join. If you pick an unusual one, test it from a phone on the venue's network.
 - **Add it to Cloudflare first**, before building anything on it. Cloudflare accepts almost any domain, but some TLDs may be restricted on the free plan.
 - **Keep it renewed, or move before it lapses.** When the domain expires, the address stops working.

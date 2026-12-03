@@ -166,7 +166,7 @@ With `--ai antigravity`, grouping calls `agy -p` with `gemini-4-hydrogen-low` on
 
 A text question with `sort_answers` makes one more AI call per round, after Stop and after the last grouping call. It uses a stronger model than grouping, because picking the best answers needs more judgment:
 
-- **Claude:** `claude -p` with Sonnet instead of Haiku. In testing it took 3–10 seconds and cost about US$0.01–0.05 per sort.
+- **Claude:** `claude -p` with Sonnet instead of Haiku. In testing it took 3–10 seconds; it counts against your Claude plan's usage like any other call.
 - **Antigravity:** `agy -p` with `gemini-4-hydrogen-medium` instead of `-low`. In testing it took about 17 seconds; usage counts against your Google plan's limits. If you start with `--ai-model`, that model is used for both grouping and sorting.
 
 If the call fails, it is tried once more; after that the list keeps the original order and says "Couldn't sort". Questions without `sort_answers` make no sorting calls.
