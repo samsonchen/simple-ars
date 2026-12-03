@@ -17,7 +17,9 @@ It then:
 1. sets the new version in pyproject.toml (and uv.lock, via `uv lock`),
 2. renames "## Unreleased" to "## <version> — <today>", adds the commit list, and puts an empty
    "## Unreleased" above it,
-3. commits "Release <version>" and pushes.
+3. commits "Release <version>",
+4. pushes main as its last step: the release commit and every earlier commit not yet on GitHub,
+   then checks that nothing is left unpushed.
 """
 
 from __future__ import annotations
@@ -74,6 +76,14 @@ def commits_since(start: str) -> list[str]:
         if not RELEASE_SUBJECT.match(subject):
             lines.append(f"- {subject} ({sha})")
     return lines
+
+
+def unpushed() -> list[str]:
+    """Commits on main that the remote doesn't have yet (all of them if main has no upstream)."""
+    try:
+        return git("log", "--format=%h %s", "@{u}..HEAD").splitlines()
+    except subprocess.CalledProcessError:
+        return git("log", "--format=%h %s").splitlines()
 
 
 def split_unreleased(text: str) -> tuple[str, str, str]:
@@ -136,6 +146,10 @@ def main() -> None:
         parts.append("### Commits\n\n" + "\n".join(commits))
     section = "\n\n".join(parts)
     print(f"Release {old} -> {new}\n\n{section}\n")
+    waiting = unpushed()
+    if waiting:
+        print(f"Also pushed with it ({len(waiting)} commit{'s' if len(waiting) != 1 else ''} not on GitHub yet):")
+        print("  " + "\n  ".join(waiting) + "\n")
     if args.dry_run:
         print("(dry run: nothing changed)")
         return
@@ -158,8 +172,16 @@ def main() -> None:
     git("add", *files)
     git("commit", "-m", f"Release {new}")
     print(git("log", "--oneline", "-1"))
-    subprocess.run(["git", "push"], cwd=ROOT, check=True)
-    print(f"Released {new}.")
+    # Last step: push main, which sends every commit the remote doesn't have yet, not only the release.
+    has_upstream = subprocess.run(["git", "rev-parse", "--abbrev-ref", "@{u}"], cwd=ROOT,
+                                  capture_output=True).returncode == 0
+    push = ["git", "push"] if has_upstream else ["git", "push", "-u", "origin", "main"]
+    if subprocess.run(push, cwd=ROOT).returncode != 0:
+        fail(f"{new} is committed here but the push failed. Fix the problem (e.g. `git pull --rebase`), then `git push`.")
+    left = unpushed()
+    if left:
+        fail(f"pushed, but {len(left)} commit(s) are still not on the remote: `git status` to check.")
+    print(f"Released {new}. Everything on main is pushed.")
 
 
 if __name__ == "__main__":

@@ -86,6 +86,7 @@ Then it:
 
 1. sets the new version in `pyproject.toml` and `uv.lock` (via `uv lock`),
 2. renames `## Unreleased` to `## <version> — <today>`, adds the `### Commits` list, and puts an empty `## Unreleased` above it,
-3. commits `Release <version>` and pushes.
+3. commits `Release <version>`,
+4. pushes `main` as its last step: the release commit and every earlier commit not yet on GitHub. Before asking, it lists those commits; after pushing, it checks none is left behind.
 
 It does not make git tags.
