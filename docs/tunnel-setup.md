@@ -50,16 +50,6 @@ The app starts no tunnel of its own and checks `<public-url>/healthz` at startup
 
 A named tunnel needs the hostname to be in a Cloudflare DNS zone. On the free plan, that means the **whole domain** uses Cloudflare nameservers. Subdomain-only delegation is Enterprise only, and CNAME (partial) setup needs a paid plan.
 
-Your domain's DNS (the records that say where your website, email and other services are) is probably managed somewhere else today: by the company you bought the domain from, or a service such as AWS Route 53. Moving it to Cloudflare means:
-
-1. Add the domain to a free Cloudflare account.
-2. Re-create every DNS record of the domain there, including the ones for your website and your email (MX records). Cloudflare imports most of them; check each one.
-3. At the company you bought the domain from, change its nameservers to the two that Cloudflare gives you.
-
-If a record is missed, whatever it pointed to (your website, your email) stops working until it is fixed.
-
-simple_ars doesn't need any of this: the Quick Tunnel works with no domain at all. Do it only if you want a fixed address such as `vote.example.com` and are comfortable managing the domain's DNS. A cheap second domain used only for this, moved to Cloudflare, leaves your main domain untouched.
-
 Steps, once the domain is on Cloudflare:
 
 ```bash
