@@ -54,10 +54,10 @@ Any domain works, bought anywhere and with any TLD, once its DNS is on Cloudflar
 
 Choosing a domain:
 
-- **Look at the renewal price.** Many very cheap TLDs are cheap only for the first year.
+- **A domain can be very cheap.** Some TLDs cost about USD 1 for the first year (for example `.site` at Namecheap, at the time of writing). The renewal price is usually much higher. Nothing in simple_ars is tied to the domain, so you can buy another cheap one next year instead of renewing: add it to Cloudflare, route the tunnel to it, and pass the new `--public-url`. Only addresses you printed or put on slides need changing.
 - **Prefer a mainstream TLD** (`.com`, `.net`, `.org`, or a country one such as `.tw`). School, company and public Wi-Fi filters sometimes block the cheapest TLDs as a group, and then phones on the venue's Wi-Fi can't join. If you pick an unusual one, test it from a phone on the venue's network.
 - **Add it to Cloudflare first**, before building anything on it. Cloudflare accepts almost any domain, but some TLDs may be restricted on the free plan.
-- **Keep it renewed.** If the domain lapses, the address stops working.
+- **Keep it renewed, or move before it lapses.** When the domain expires, the address stops working.
 
 For a one-off talk, the Quick Tunnel is simpler. A domain makes sense if you present often or want a short address people can type.
 
@@ -81,6 +81,30 @@ uv run simple-ars q.yaml --public-url https://vote.example.com
 ```
 
 Name the config `simple-ars.yml`, not `config.yaml`, so Quick Tunnel mode still works on the same machine.
+
+#### Sharing one domain with a group
+
+One domain can serve a whole group. Each person gets their own hostname, such as `alice.example.site` and `bob.example.site`, and their own tunnel. One person (the domain owner) sets it up in the Cloudflare dashboard (Zero Trust → Networks → Tunnels):
+
+1. Create a tunnel for each person.
+2. Give it a public hostname, for example `alice.example.site`, pointing to `http://127.0.0.1:8000`.
+3. Send that person the tunnel's token.
+
+Each person installs `cloudflared` and runs, with no Cloudflare account of their own:
+
+```bash
+cloudflared tunnel run --token <their token>
+# in another terminal:
+uv run simple-ars q.yaml --public-url https://alice.example.site
+```
+
+Things to know:
+
+- **One tunnel per person.** If two laptops run the same tunnel at the same time, Cloudflare splits the phones' requests between them, and the votes end up split across two laptops.
+- **The token is a password.** Anyone who has it can put their own laptop behind that hostname. Send it privately, never commit it to a repository. To take it back, the owner deletes that tunnel in the dashboard.
+- **Everyone depends on the owner.** If the domain lapses or its DNS changes, every address stops working.
+
+The Quick Tunnel needs none of this: any number of people can use it at the same time, each with their own random address.
 
 ### Option B: other tunnels
 
