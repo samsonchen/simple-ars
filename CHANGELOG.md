@@ -6,6 +6,8 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-03
+
 ### Added
 
 - **Resume an interrupted run.** Run the same command again after Ctrl-C or a crash. If the same question file ran in the last hour, the terminal asks `[r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]`. Resuming keeps the question, the round and its votes, the presenter link, the session code and the results folder. `--resume RUN_DIR` continues any earlier run.
@@ -23,6 +25,15 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 - The README starts with the website link.
 - simple_ars has no server or domain of its own; use your own domain with `--public-url` if you want a fixed address.
 - The Quick Tunnel limit is described as "200 HTTP requests waiting for a response at the same moment; more are refused, not queued".
+
+### Commits
+
+- Explain that rooms bigger than 100 people are fine (5377e0e)
+- Docs: website link first, no personal domain, plainer tunnel limit (2b54365)
+- Phone page recovers by itself from temporary failures (f3cff9b)
+- Resume an interrupted run (crash recovery) (9f959ff)
+- Add a changelog, a release script, and a testing and releasing guide (db6a2cd)
+- Release script pushes every unpushed commit and checks nothing is left (a1d7fb2)
 
 ## 0.1.0 — 2026-12-02
 
