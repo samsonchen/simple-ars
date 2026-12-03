@@ -4,6 +4,8 @@ import csv
 import json
 import os
 
+import pytest
+
 from simple_ars.__main__ import offer_resume, parse_args
 from simple_ars.questions import parse_questions
 from simple_ars.state import Engine, make_token
@@ -146,7 +148,7 @@ def test_offer_resume_enter_resumes_recent_run_of_same_file(tmp_path, capsys):
     d = make_run(tmp_path, "20261204-140512", "/talk.yaml", age=10 * 60)
     ask, asked = answers("")
     assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) == d
-    assert "[r/n, Enter to resume]" in asked[0]
+    assert "[r/n/q, Enter to resume]" in asked[0]
     out = capsys.readouterr().out
     assert "10 min ago" in out and "question 2, voting, 2 votes" in out and "20261204-140512" in out
 
@@ -191,3 +193,11 @@ def test_resume_address_note():
     assert rescan in resume_address_note(None, "https://b.trycloudflare.com")
     assert rescan not in resume_address_note("https://vote.example.com", "https://vote.example.com/")
     assert "reconnect by themselves" in resume_address_note("https://vote.example.com", "https://vote.example.com")
+
+
+def test_offer_resume_q_quits(tmp_path):
+    make_run(tmp_path, "20261204-140512", "/talk.yaml", age=60)
+    ask, _ = answers("q")
+    with pytest.raises(SystemExit) as e:
+        offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0)
+    assert e.value.code == 0

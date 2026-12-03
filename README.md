@@ -52,14 +52,14 @@ It prints a presenter URL and opens it in your browser:
 simple-ars 0.2.0 (2026-12-03) ready
 Presenter:        http://localhost:8000/present?key=Xa9…
 Presenter Remote: https://lamp-ocean-river-mint.trycloudflare.com/present?key=Xa9…
-Audience:         https://lamp-ocean-river-mint.trycloudflare.com
+Audience:         https://lamp-ocean-river-mint.trycloudflare.com/join?code=1810
 Code:             1810
 Results:          runs/20261204-140512/
 
 Press Ctrl-C to stop. Results are saved when it stops.
 ```
 
-Put the presenter page on the projector. It opens on a title page with a QR code and the session code. The same QR code and code stay on every screen, so latecomers can join any time. Scanning the QR code is the same as opening the audience URL and typing the code. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
+Put the presenter page on the projector. It opens on a title page with a QR code and the session code. The same QR code and code stay on every screen, so latecomers can join any time. The `Audience` address in the terminal is the QR code's address, with the session code in it, so you can also paste it into a chat. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
 
 `Presenter Remote` is the same presenter page through the public address. Open it on another device to run the screen from there, for example when simple_ars runs on a computer with a better connection than the venue's. Anyone with this link controls the screen, so send it privately. If the Quick Tunnel restarts, the address changes and the terminal prints the new `Presenter Remote` link; a stable address (`--public-url`) avoids that.
 
@@ -129,10 +129,10 @@ Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same comma
 
 ```
 A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
-Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]
+Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]
 ```
 
-Press Enter and you are back where you were: same question, same round with its votes, same presenter link, same session code, same results folder. Press `n` to start a new run.
+Press Enter and you are back where you were: same question, same round with its votes, same presenter link, same session code, same results folder. Press `n` to start a new run, or `q` to quit without starting anything.
 
 There is no time limit, so you can test days before the talk and still resume right before it. If you tested with the same file and want a clean start, press `n`. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`.
 

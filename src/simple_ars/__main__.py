@@ -18,7 +18,7 @@ from pathlib import Path
 
 import uvicorn
 
-from .app import create_app
+from .app import create_app, title_join_url
 from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL
 from .antigravity import AgyRunner, tools_locked
 from .grouping import ClaudeRunner, Grouper, check_available, console
@@ -198,7 +198,7 @@ def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None
     print(f"A run of this question file was active {ago(age)}: {found} ({describe(snap)}).")
     while True:
         try:
-            a = ask("Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume] ")
+            a = ask("Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume] ")
         except (EOFError, KeyboardInterrupt):
             print()
             sys.exit(130)
@@ -207,6 +207,9 @@ def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None
             return found
         if a in ("n", "new"):
             return None
+        if a in ("q", "quit"):
+            print("Quit; nothing started.")
+            sys.exit(0)
 
 
 def resume_address_note(old_url: str | None, new_url: str | None) -> str:
@@ -298,7 +301,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
             old = engine.public_url
             engine.set_tunnel(status, url)
             if old and url and url != old:  # restart: the remote presenter link changed too
-                print(f"Tunnel address changed. Audience: {url}", flush=True)
+                print(f"Tunnel address changed. Audience: {title_join_url(engine)}", flush=True)
                 print(f"Presenter Remote: {remote_presenter(engine)}", flush=True)
 
         tunnel = QuickTunnel(cloudflared, args.port, on_tunnel)
@@ -325,7 +328,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     print(f"Presenter:        {presenter}")
     if engine.public_url:
         print(f"Presenter Remote: {remote_presenter(engine)}")
-    print(f"Audience:         {engine.public_url}")
+    print(f"Audience:         {title_join_url(engine) if engine.public_url else None}")
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"
     print(f"Code:             {engine.join_code}{made_up}")
     print(f"Results:          {run_dir}/", flush=True)
