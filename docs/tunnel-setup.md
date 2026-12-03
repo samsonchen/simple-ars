@@ -50,6 +50,17 @@ The app starts no tunnel of its own and checks `<public-url>/healthz` at startup
 
 A named tunnel needs the hostname to be in a Cloudflare DNS zone. On the free plan, that means the **whole domain** uses Cloudflare nameservers. Subdomain-only delegation is Enterprise only, and CNAME (partial) setup needs a paid plan.
 
+Any domain works, bought anywhere and with any TLD, once its DNS is on Cloudflare: add it to a free Cloudflare account and switch its nameservers to Cloudflare's. Cloudflare provides the HTTPS certificate. A cheap second domain used only for this leaves your main domain untouched.
+
+Choosing a domain:
+
+- **Look at the renewal price.** Many very cheap TLDs are cheap only for the first year.
+- **Prefer a mainstream TLD** (`.com`, `.net`, `.org`, or a country one such as `.tw`). School, company and public Wi-Fi filters sometimes block the cheapest TLDs as a group, and then phones on the venue's Wi-Fi can't join. If you pick an unusual one, test it from a phone on the venue's network.
+- **Add it to Cloudflare first**, before building anything on it. Cloudflare accepts almost any domain, but some TLDs may be restricted on the free plan.
+- **Keep it renewed.** If the domain lapses, the address stops working.
+
+For a one-off talk, the Quick Tunnel is simpler. A domain makes sense if you present often or want a short address people can type.
+
 Steps, once the domain is on Cloudflare:
 
 ```bash
