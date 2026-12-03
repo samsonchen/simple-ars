@@ -1,4 +1,4 @@
-# simple_ars
+# simple-ars
 
 **Website, with screenshots and a quick start: https://samsonchen.github.io/simple-ars/** ([中文](https://samsonchen.github.io/simple-ars/zh-tw/))
 
@@ -9,7 +9,7 @@ A small self-hosted audience response system for talks and meetups of up to abou
 
 **How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
-It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple_ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
+It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
 
 ## Requirements
 
@@ -17,9 +17,9 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 - `cloudflared`: macOS `brew install cloudflared`; Windows `winget install --id Cloudflare.cloudflared -e` (other platforms: https://developers.cloudflare.com/tunnel/downloads/)
 - An AI CLI for grouping text answers (optional; polls work without it). Either:
   - [Claude Code](https://claude.com/claude-code) (default), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
-  - or Google's [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`), logged in with Google; start with `--ai antigravity`. simple_ars locks its tools (it can't switch them off itself) and tests the lock at startup. Setup: [user manual §1](docs/user-manual.md#or-google-antigravity-cli-instead-of-claude).
+  - or Google's [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`), logged in with Google; start with `--ai antigravity`. simple-ars locks its tools (it can't switch them off itself) and tests the lock at startup. Setup: [user manual §1](docs/user-manual.md#or-google-antigravity-cli-instead-of-claude).
 
-simple_ars never asks for an AI API key; it only uses the login the CLI already has.
+simple-ars never asks for an AI API key; it only uses the login the CLI already has.
 
 Runs on macOS, Windows 10/11 and Linux. Step-by-step install for each: [docs/user-manual.md §1](docs/user-manual.md#1-install-once).
 
@@ -62,7 +62,7 @@ Press Ctrl-C to stop. Results are saved when it stops.
 
 Put the presenter page on the projector. It opens on a title page with a QR code and the session code. The same QR code and code stay on every screen, so latecomers can join any time. The `Audience` address in the terminal is the QR code's address, with the session code in it, so you can also paste it into a chat. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
 
-`Presenter Remote` is the same presenter page through the public address. Open it on another device to run the screen from there, for example when simple_ars runs on a computer with a better connection than the venue's. Anyone with this link controls the screen, so send it privately. If the Quick Tunnel restarts, the address changes and the terminal prints the new `Presenter Remote` link; a stable address (`--cloudflare-tunnel-config` or `--public-url`) avoids that.
+`Presenter Remote` is the same presenter page through the public address. Open it on another device to run the screen from there, for example when simple-ars runs on a computer with a better connection than the venue's. Anyone with this link controls the screen, so send it privately. If the Quick Tunnel restarts, the address changes and the terminal prints the new `Presenter Remote` link; a stable address (`--cloudflare-tunnel-config` or `--public-url`) avoids that.
 
 Options:
 
@@ -173,7 +173,7 @@ If the call fails, it is tried once more; after that the list keeps the original
 
 ## More than 100 people?
 
-"About 100 people" is the size simple_ars was designed for. It is not a limit in the code. Nothing counts heads, and person 101 does not get a polite error page. If your room is bigger, go ahead.
+"About 100 people" is the size simple-ars was designed for. It is not a limit in the code. Nothing counts heads, and person 101 does not get a polite error page. If your room is bigger, go ahead.
 
 What actually decides how many people it can handle:
 

@@ -1,6 +1,6 @@
-# simple_ars — User Manual
+# simple-ars — User Manual
 
-simple_ars runs live polls and word clouds for a talk of up to about 100 people. It runs on your laptop. The audience joins from their phones by scanning a QR code; they don't install anything or sign up.
+simple-ars runs live polls and word clouds for a talk of up to about 100 people. It runs on your laptop. The audience joins from their phones by scanning a QR code; they don't install anything or sign up.
 
 - **Multiple-choice polls** show live bar charts on the projector.
 - **Open-text questions** show a word cloud. Answers that mean the same thing are grouped by Claude, in English or Chinese.
@@ -55,9 +55,9 @@ Text questions use `claude -p` on the presenter's laptop. It must be logged in:
 
    It should print `OK`. If it says "Not logged in", repeat step 1.
 
-You don't need to trust the simple_ars folder in Claude Code. The app runs `claude -p` from a new temporary folder each time, and `-p` mode doesn't ask about folder trust.
+You don't need to trust the simple-ars folder in Claude Code. The app runs `claude -p` from a new temporary folder each time, and `-p` mode doesn't ask about folder trust.
 
-When simple_ars starts, it checks this once. The terminal shows `AI grouping ready` when it works, or a warning with Claude's own message when it doesn't. Run the check above before every talk too.
+When simple-ars starts, it checks this once. The terminal shows `AI grouping ready` when it works, or a warning with Claude's own message when it doesn't. Run the check above before every talk too.
 
 ### Or: Google Antigravity CLI instead of Claude
 
@@ -68,7 +68,7 @@ If you have a Google account (for example a Google AI plan) and no Claude, text 
    - Windows (PowerShell): `irm https://antigravity.google/cli/install.ps1 | iex`, then open a new PowerShell window.
 2. Run `agy` once, choose **Google OAuth**, log in in the browser, then quit.
 3. Check: `agy -p "Reply with the word OK."` prints `OK`.
-4. Start simple_ars with `--ai antigravity`:
+4. Start simple-ars with `--ai antigravity`:
 
    ```bash
    uv run simple-ars questions/sample.yaml --ai antigravity
@@ -76,9 +76,9 @@ If you have a Google account (for example a Google AI plan) and no Claude, text 
 
 The default model is `gemini-4-hydrogen-low` (fast) for grouping, and `gemini-4-hydrogen-medium` for `sort_answers`. `agy models` lists the models your account has; pick another with `--ai-model <name>`, which is then used for both.
 
-Safety: unlike `claude -p`, `agy` can't switch its tools off, and by default it reads files and runs commands without asking. simple_ars always runs it locked (deny rules for files, shell, web and MCP, plus `--sandbox`) and, at startup, tests that the lock works by asking `agy` to read a planted file. If the test fails, Antigravity isn't used and text questions show plain word clouds. The terminal says `tools locked` when all is well. Each call's `agy` conversation is deleted right after it, so audience answers don't pile up in your `agy` history.
+Safety: unlike `claude -p`, `agy` can't switch its tools off, and by default it reads files and runs commands without asking. simple-ars always runs it locked (deny rules for files, shell, web and MCP, plus `--sandbox`) and, at startup, tests that the lock works by asking `agy` to read a planted file. If the test fails, Antigravity isn't used and text questions show plain word clouds. The terminal says `tools locked` when all is well. Each call's `agy` conversation is deleted right after it, so audience answers don't pile up in your `agy` history.
 
-simple_ars never asks for an API key for either CLI; it only uses the login the CLI already has.
+simple-ars never asks for an API key for either CLI; it only uses the login the CLI already has.
 
 Then get the code:
 
@@ -175,7 +175,7 @@ Press Ctrl-C to stop. Results are saved when it stops.
 
 and opens the presenter page in your browser. Put that page on the projector, full screen. On macOS and Windows the laptop is kept awake while the app runs.
 
-**Running it on another computer.** If the venue's network is poor, you can run simple_ars on a computer with a better connection (start it with `--no-browser`) and open the `Presenter Remote` link on the laptop at the venue. The phones then talk to the other computer, and the venue laptop only carries the presenter page. Keep in mind:
+**Running it on another computer.** If the venue's network is poor, you can run simple-ars on a computer with a better connection (start it with `--no-browser`) and open the `Presenter Remote` link on the laptop at the venue. The phones then talk to the other computer, and the venue laptop only carries the presenter page. Keep in mind:
 
 - Anyone with the `Presenter Remote` link controls the screen. Send it privately.
 - If the Quick Tunnel restarts, the address changes and your presenter page loses contact. The other computer's terminal prints the new `Presenter Remote` link. A stable address (`--cloudflare-tunnel-config`, or `--public-url` with your own tunnel) avoids this.
@@ -348,7 +348,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | "AI grouping unavailable. agy -p said: … authentication required" | Run `agy` in a terminal, log in with Google, check `agy -p "hi"` answers, then restart. |
 | "… invalid model selection … run `agy models`" | Your account doesn't have the default model. Run `agy models` and start with `--ai-model <name>`. |
-| "safety test failed" (Antigravity) | This `agy` version let a tool through despite the deny rules, so simple_ars won't use it. Use `--ai claude`, or update `agy` and try again. |
+| "safety test failed" (Antigravity) | This `agy` version let a tool through despite the deny rules, so simple-ars won't use it. Use `--ai claude`, or update `agy` and try again. |
 | A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
 | Question file error at start | Read the message; it names the question and line. Check that the code is quoted. |
 | "Address already in use" | Another copy is running, or use `--port 8001`. |

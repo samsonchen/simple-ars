@@ -1,6 +1,6 @@
-# simple_ars — Tunnel Setup
+# simple-ars — Tunnel Setup
 
-How phones reach the server on your laptop. simple_ars has no server or domain of its own: phones use either a temporary Cloudflare address or an address on your own domain. Pick **one** mode.
+How phones reach the server on your laptop. simple-ars has no server or domain of its own: phones use either a temporary Cloudflare address or an address on your own domain. Pick **one** mode.
 
 | Mode | Command | Account / domain | URL | Use when |
 |---|---|---|---|---|
@@ -34,12 +34,12 @@ No Cloudflare account and no login are needed.
 
 - Meant for testing and demos, with no uptime guarantee.
 - At most 200 HTTP requests waiting for a response at the same moment, per tunnel. Requests beyond that are refused (HTTP 429), not queued. Plenty for 100 phones polling every 2s.
-- No Server-Sent Events. simple_ars uses polling, so this does not matter.
+- No Server-Sent Events. simple-ars uses polling, so this does not matter.
 - Will not start if `~/.cloudflared/config.yaml` exists. Rename that file while presenting, or use mode 2.
 
 ## 2. Your own public URL (optional, later)
 
-simple_ars does not care how the public URL is made. Start any tunnel that forwards `https://<your-host>` to `http://127.0.0.1:8000`, then run:
+simple-ars does not care how the public URL is made. Start any tunnel that forwards `https://<your-host>` to `http://127.0.0.1:8000`, then run:
 
 ```bash
 uv run simple-ars q.yaml --public-url https://vote.example.com
@@ -57,7 +57,7 @@ Any domain works, bought anywhere and with any TLD, once its DNS is on Cloudflar
 
 Choosing a domain:
 
-- **A domain can be very cheap.** Some TLDs are very cheap for the first year (for example `.site` at Namecheap, at the time of writing); renewal is usually much more expensive. Nothing in simple_ars is tied to the domain, so you can buy another cheap one next year instead of renewing: add it to Cloudflare, route the tunnel to it, and pass the new `--public-url`. Only addresses you printed or put on slides need changing.
+- **A domain can be very cheap.** Some TLDs are very cheap for the first year (for example `.site` at Namecheap, at the time of writing); renewal is usually much more expensive. Nothing in simple-ars is tied to the domain, so you can buy another cheap one next year instead of renewing: add it to Cloudflare, route the tunnel to it, and pass the new `--public-url`. Only addresses you printed or put on slides need changing.
 - **Prefer a mainstream TLD** (`.com`, `.net`, `.org`, or a country one such as `.tw`). School, company and public Wi-Fi filters sometimes block the cheapest TLDs as a group, and then phones on the venue's Wi-Fi can't join. If you pick an unusual one, test it from a phone on the venue's network.
 - **Add it to Cloudflare first**, before building anything on it. Cloudflare accepts almost any domain, but some TLDs may be restricted on the free plan.
 - **Keep it renewed, or move before it lapses.** When the domain expires, the address stops working.
@@ -128,7 +128,7 @@ The server listens on all interfaces, and the QR codes point to `http://<LAN IP>
 2. `uv run simple-ars questions/<talk>.yaml` and open the presenter URL on the projector.
 3. Turn Wi-Fi **off** on your own phone and scan the first QR code over 4G/5G. Vote, Stop, Clear.
 4. Check the presenter status line says the public URL is ready and AI is available.
-5. Plug in the laptop's power and keep its lid open. simple_ars keeps the laptop awake on macOS (`caffeinate`) and Windows, but check the display won't sleep.
+5. Plug in the laptop's power and keep its lid open. simple-ars keeps the laptop awake on macOS (`caffeinate`) and Windows, but check the display won't sleep.
 6. If the venue network is bad, tether the laptop to your phone. The tunnel only needs outbound internet.
 
 ## 5. Troubleshooting
