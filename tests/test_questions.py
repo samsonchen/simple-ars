@@ -84,3 +84,30 @@ def test_question_codes_are_retired_with_one_warning():
                             '  - {id: a, code: "1000", type: text, title: T}\n  - {id: b, code: "1234", type: text, title: U}')
     assert qf.code == "1000" and len(qf.questions) == 2
     assert len(w) == 1 and "per-question `code` is no longer used" in w[0] and "a, b" in w[0]
+
+
+def test_sort_answers_on_text_question():
+    qf, warnings = parse_questions(
+        "title: X\nquestions:\n  - id: t\n    type: text\n    title: Ideas?\n"
+        '    sort_answers: "  pick the 3 most innovative answers "\n'
+    )
+    assert qf.questions[0].sort_answers == "pick the 3 most innovative answers"
+    assert warnings == []
+
+
+def test_sort_answers_defaults_to_empty():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: T}\n")
+    assert qf.questions[0].sort_answers == ""
+
+
+@pytest.mark.parametrize(
+    "extra, needle",
+    [
+        ("    type: choice\n    options: [A, B]\n    sort_answers: x\n", "sort_answers is only for text questions"),
+        ('    type: text\n    sort_answers: ""\n', "sort_answers must be text of 1–200 characters"),
+        ("    type: text\n    sort_answers: " + "x" * 201 + "\n", "sort_answers must be text of 1–200 characters"),
+        ("    type: text\n    sort_answers: 3\n", "sort_answers must be text of 1–200 characters"),
+    ],
+)
+def test_sort_answers_errors(extra, needle):
+    assert needle in errs("title: X\nquestions:\n  - id: t\n    title: T\n" + extra)

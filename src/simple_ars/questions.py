@@ -14,7 +14,7 @@ ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
 TOP_KEYS = {"title", "subtitle", "code", "language", "questions"}
-QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results"}
+QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
 QUESTION_CODE_RETIRED = ("per-question `code` is no longer used (ignored in {where}); people join with the one "
@@ -43,6 +43,7 @@ class Question:
     subtitle: str = ""
     options: tuple[str, ...] = ()
     hide_results: bool = False
+    sort_answers: str = ""  # AI instruction for ordering revealed text answers; "" = no sort
 
 
 @dataclass(frozen=True)
@@ -190,6 +191,15 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             errors.append(f"{label}: hide_results must be true or false")
             hide = False
 
+        sort_answers = ""
+        if "sort_answers" in raw:
+            value = raw["sort_answers"]
+            if qtype != "text":
+                errors.append(f"{label}: sort_answers is only for text questions")
+            elif not isinstance(value, str) or not 1 <= len(value.strip()) <= 200:
+                errors.append(f"{label}: sort_answers must be text of 1–200 characters")
+            else:
+                sort_answers = value.strip()
 
         questions.append(
             Question(
@@ -199,6 +209,7 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
                 subtitle=subtitle.strip(),
                 options=opts,
                 hide_results=hide,
+                sort_answers=sort_answers,
             )
         )
 
