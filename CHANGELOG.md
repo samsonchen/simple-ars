@@ -6,6 +6,16 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.2.2 — 2026-12-03
+
+### Commits
+
+- Tunnel guide: cheap domains are fine to switch yearly; how a group can share one domain (543b8a9)
+- New guide for sharing one domain with a group: setup and risks (f321497)
+- Shared-domain guide: choose a domain name that doesn't point to your organization (ea1cbb1)
+- Resume offers the last run of the same question file however old it is (no one-hour limit) (882265c)
+- Startup output says "Presenter Remote" instead of "Remote" (bcbac8f)
+
 ## 0.2.1 — 2026-12-03
 
 ### Commits
