@@ -63,7 +63,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 `uv run simple-ars questions/talk.yaml [--port 8000] [--cloudflare-tunnel-config FILE | --public-url URL | --no-tunnel]`
 
 1. Parse and validate the YAML ([§5](#5-question-file)). Exit with readable errors if invalid.
-2. Create `runs/<YYYYMMDD-HHMMSS>/`. If `--resume <run-dir>` is given, load it. Otherwise, with a fixed audience address (`--cloudflare-tunnel-config`, `--public-url`, `--no-tunnel`) and an earlier run of the same question file (any age), ask on the console `[r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]` and load it on Enter or `r` ([§9](#9-persistence-and-crash-recovery)). With the Quick Tunnel, always start a new run and print the earlier run's folder with the `--resume` flag.
+2. Create `runs/<YYYYMMDD-HHMMSS>/`. If `--resume <run-dir>` is given, load it. Otherwise, with a fixed audience address (`--cloudflare-tunnel-config`, `--public-url`, `--no-tunnel`) and an earlier run of the same question file (any age), ask on the console `[r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]` and load it on Enter or `r` ([§9](#9-persistence-and-crash-recovery)). With the Quick Tunnel, always start a new run and print the earlier run's folder with the `--resume` flag. `--new-session` (not with `--resume`) always starts a new run, without asking or printing anything about earlier runs.
 3. Generate `presenter_key` (24 random URL-safe chars) and `run_secret` (32 bytes) and keep both in `state.json`, so a resumed run keeps the same presenter URL and question tokens.
 4. Start uvicorn on `127.0.0.1:<port>`.
 5. Tunnel ([§12](#12-tunnel-integration)):

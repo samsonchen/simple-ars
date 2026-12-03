@@ -69,9 +69,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "(fixed address; simple-ars starts, restarts and stops cloudflared)")
     p.add_argument("--runs-dir", default="runs", help="where per-run results go (default: runs/)")
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
-    p.add_argument("--resume", metavar="RUN_DIR",
+    r = p.add_mutually_exclusive_group()
+    r.add_argument("--resume", metavar="RUN_DIR",
                    help="continue an earlier run, e.g. runs/20261204-140512 (same question, round, votes, "
                         "presenter link and code). Without it, the last run of the same file is offered.")
+    r.add_argument("--new-session", action="store_true",
+                   help="always start a new session; never offer to resume an earlier run (for scripts)")
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
                    help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
     p.add_argument("--ai-model", help=f"model for --ai antigravity, for grouping and sorting (default {AGY_DEFAULT_MODEL}, and {AGY_SORT_MODEL} to sort answers; list: agy models)")
@@ -96,13 +99,7 @@ def main(argv: list[str] | None = None) -> None:
 
     question_file = str(Path(args.questions).resolve())
     snap = None
-    if args.resume:
-        resume_dir = Path(args.resume)
-    elif fixed_address(args):
-        resume_dir = offer_resume(args.runs_dir, question_file)
-    else:
-        resume_dir = None
-        quick_tunnel_new_run_note(args.runs_dir, question_file)
+    resume_dir = choose_resume_dir(args, question_file)
     if resume_dir:
         run_dir = resume_dir
         try:
@@ -196,6 +193,19 @@ def ago(seconds: float) -> str:
             n = s // size
             return f"{n} {unit}{'s' if n != 1 and unit != 'min' else ''} ago"
     return "just now"
+
+
+def choose_resume_dir(args: argparse.Namespace, question_file: str) -> Path | None:
+    """The earlier run to continue, or None for a new session. --new-session never resumes and never
+    asks, so a script can start simple-ars unattended (Samson, 2026-12-04)."""
+    if args.resume:
+        return Path(args.resume)
+    if args.new_session:
+        return None
+    if fixed_address(args):
+        return offer_resume(args.runs_dir, question_file)
+    quick_tunnel_new_run_note(args.runs_dir, question_file)
+    return None
 
 
 def fixed_address(args: argparse.Namespace) -> bool:

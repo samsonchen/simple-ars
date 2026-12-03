@@ -218,3 +218,19 @@ def test_quick_tunnel_start_mentions_resume_flag(tmp_path, capsys):
     d = make_run(tmp_path, "20261204-140512", "/talk.yaml", 60)
     quick_tunnel_new_run_note(str(tmp_path), "/talk.yaml")
     assert f"--resume {d}" in capsys.readouterr().out
+
+
+
+def test_new_session_flag_never_resumes(monkeypatch):
+    import simple_ars.__main__ as m
+    assert parse_args(["q.yaml"]).new_session is False
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--new-session", "--resume", os.path.join("runs", "x")])
+
+    def boom(*a, **k):
+        raise AssertionError("--new-session must not look for an earlier run")
+    monkeypatch.setattr(m, "offer_resume", boom)
+    monkeypatch.setattr(m, "quick_tunnel_new_run_note", boom)
+    for extra in (["--no-tunnel"], ["--public-url", "https://vote.example.site"], []):
+        args = parse_args(["q.yaml", "--new-session", *extra])
+        assert m.choose_resume_dir(args, "/abs/q.yaml") is None
