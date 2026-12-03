@@ -6,6 +6,14 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-04
+
+### Commits
+
+- New option --resume-last: continue the last run of the same question file without asking (for scripts) (4183ed9)
+- CLAUDE.md: mention --resume-last and --new-session (95bf6b4)
+- CLAUDE.md: fix the status sentence about the script options (dbabf7e)
+
 ## 0.7.0 — 2026-12-04
 
 ### Commits
