@@ -83,8 +83,8 @@ simple_ars never asks for an API key for either CLI; it only uses the login the 
 Then get the code:
 
 ```bash
-git clone https://github.com/samsonchen/simple_ars.git
-cd simple_ars
+git clone https://github.com/samsonchen/simple-ars.git
+cd simple-ars
 ```
 
 ---
@@ -364,4 +364,4 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 
 ---
 
-Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple_ars
+Simple Audience Response System by Samson Chen, https://github.com/samsonchen/simple-ars

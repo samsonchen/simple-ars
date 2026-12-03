@@ -18,7 +18,7 @@ let inFlight = false;
 let clearTimer = null;
 let lastOk = Date.now();
 let seenRestarts = null, rescanUntil = 0;
-const CREDIT_URL = "https://github.com/samsonchen/simple_ars";
+const CREDIT_URL = "https://github.com/samsonchen/simple-ars";
 
 // ---------- helpers ----------
 

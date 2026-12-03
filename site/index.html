@@ -17,7 +17,7 @@
       <a class="sec" href="#start">Quick start</a>
       <a class="sec" href="#presenter">Presenter</a>
       <a class="sec" href="#audience">Audience</a>
-      <a href="https://github.com/samsonchen/simple_ars">GitHub</a>
+      <a href="https://github.com/samsonchen/simple-ars">GitHub</a>
     </nav>
     <a class="lang" href="zh-tw/" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
   </div>
@@ -30,7 +30,7 @@
     <p class="lead">simple_ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>). Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Quick start</a>
-      <a class="btn" href="https://github.com/samsonchen/simple_ars">Source on GitHub</a>
+      <a class="btn" href="https://github.com/samsonchen/simple-ars">Source on GitHub</a>
     </div>
     <img class="shot" src="img/en/presenter-text-cloud.png" width="1920" height="1080"
          alt="Presenter screen showing a word cloud of 25 answers in English and Chinese, grouped into circled terms, with a themes list and a QR code.">
@@ -61,7 +61,7 @@
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
 # then open a new PowerShell window</code></pre>
-        <p class="note">Linux: see the <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">install section</a> of the user manual.</p></li>
+        <p class="note">Linux: see the <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">install section</a> of the user manual.</p></li>
       <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple_ars uses that login and never asks for an API key.
         <div class="os">Option A: Claude Code <span>default</span></div>
 <pre><code># macOS
@@ -81,15 +81,15 @@ irm https://antigravity.google/cli/install.ps1 | iex
 agy       # choose Google OAuth, log in, then quit</code></pre>
         <p class="note">Antigravity can't switch its tools off by itself, so simple_ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p></li>
       <li><b>Get the code.</b>
-<pre><code>git clone https://github.com/samsonchen/simple_ars.git
-cd simple_ars</code></pre></li>
+<pre><code>git clone https://github.com/samsonchen/simple-ars.git
+cd simple-ars</code></pre></li>
       <li><b>Run it with the sample questions.</b> The presenter page opens in your browser; put it on the projector. Choose the AI that groups text answers:
 <pre><code># with Claude Code (default)
 uv run simple-ars questions/sample.yaml
 
 # or with Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
-        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
+        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
       <li><b>Write your own questions.</b> Copy the sample, edit it, and run your file the same way.
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
@@ -181,7 +181,7 @@ questions:
 Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]</code></pre>
     <p>Press Enter and you are back where you were: same question, same round with its votes, same presenter link and session code. The audience doesn't notice: open phone pages reconnect by themselves. Press <code>n</code> to start a new run (for a different talk, or a clean start after testing), or <code>q</code> to quit without starting anything. There is no time limit, so you can test days before the talk and still resume right before it. To continue a run other than the last one, use <code>--resume runs/&lt;folder&gt;</code>.</p>
     <p><b>With the Quick Tunnel</b> (no tunnel option): every start is a new session, without asking. The address is new each time, so everyone has to scan the new QR code anyway. To continue the earlier run's votes and position, start with <code>--resume runs/&lt;folder&gt;</code>; the terminal prints the folder. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.</p>
-    <p class="note">If restarts worry you, use a Cloudflare named tunnel (<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel guide</a>): a restart then costs a few seconds and nobody rescans.</p>
+    <p class="note">If restarts worry you, use a Cloudflare named tunnel (<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/tunnel-setup.md">tunnel guide</a>): a restart then costs a few seconds and nobody rescans.</p>
   </section>
 
   <section id="bigger">
@@ -192,16 +192,16 @@ Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? 
       <ul>
         <li><b>The presenter's laptop.</b> One program answers every phone. Each open phone page asks "anything new?" every 2 seconds, so 100 phones make about 50 requests a second and 500 phones about 250. Most replies are "nothing changed", which is cheap. Keep the laptop on power, keep the lid open, and close the video editor.</li>
         <li><b>The laptop's internet connection.</b> Every phone's traffic goes through it. Use a cable if the venue has one.</li>
-        <li><b>The Quick Tunnel.</b> It's free, and Cloudflare promises nothing about it. It allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused, not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel (<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel guide</a>).</li>
+        <li><b>The Quick Tunnel.</b> It's free, and Cloudflare promises nothing about it. It allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused, not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel (<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/tunnel-setup.md">tunnel guide</a>).</li>
         <li><b>The word cloud.</b> Each AI call reads all the answers so far, so with hundreds of answers the cloud updates less often, and when the words don't all fit, the smallest ones are left out. Polls don't have this problem: a bar chart of 800 votes looks the same as one of 80.</li>
       </ul>
-      <p>Nobody has measured the real ceiling yet. If you run it with 300 people, please <a href="https://github.com/samsonchen/simple_ars/issues">open an issue</a> and tell us how it went. If it fell over, tell us too; that one is more useful.</p>
+      <p>Nobody has measured the real ceiling yet. If you run it with 300 people, please <a href="https://github.com/samsonchen/simple-ars/issues">open an issue</a> and tell us how it went. If it fell over, tell us too; that one is more useful.</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">simple_ars by Samson Chen · Free and open source, MIT License · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
+  <div class="wrap">simple_ars by Samson Chen · Free and open source, MIT License · <a href="https://github.com/samsonchen/simple-ars">github.com/samsonchen/simple-ars</a></div>
 </footer>
 </body>
 </html>

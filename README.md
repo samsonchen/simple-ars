@@ -1,6 +1,6 @@
 # simple_ars
 
-**Website, with screenshots and a quick start: https://samsonchen.github.io/simple_ars/** ([中文](https://samsonchen.github.io/simple_ars/zh-tw/))
+**Website, with screenshots and a quick start: https://samsonchen.github.io/simple-ars/** ([中文](https://samsonchen.github.io/simple-ars/zh-tw/))
 
 A small self-hosted audience response system for talks and meetups of up to about 100 people ([more is fine](#more-than-100-people)):
 

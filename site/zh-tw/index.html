@@ -17,7 +17,7 @@
       <a class="sec" href="#start">快速開始</a>
       <a class="sec" href="#presenter">講者畫面</a>
       <a class="sec" href="#audience">聽眾畫面</a>
-      <a href="https://github.com/samsonchen/simple_ars">GitHub</a>
+      <a href="https://github.com/samsonchen/simple-ars">GitHub</a>
     </nav>
     <a class="lang" href="../" hreflang="en" lang="en">English</a>
   </div>
@@ -30,7 +30,7 @@
     <p class="lead">simple_ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會（<a href="#bigger">人更多也可以</a>）。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
     <div class="cta">
       <a class="btn primary" href="#start">快速開始</a>
-      <a class="btn" href="https://github.com/samsonchen/simple_ars">GitHub 原始碼</a>
+      <a class="btn" href="https://github.com/samsonchen/simple-ars">GitHub 原始碼</a>
     </div>
     <img class="shot" src="../img/zh-TW/presenter-text-cloud.png" width="1920" height="1080"
          alt="講者畫面：25 份中英文回答組成的文字雲，意思相同的詞圈在一起，右側是主題列表與 QR code。">
@@ -61,7 +61,7 @@
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
 # 然後開一個新的 PowerShell 視窗</code></pre>
-        <p class="note">Linux：請看使用手冊的<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md#1-install-once">安裝說明</a>（英文）。</p></li>
+        <p class="note">Linux：請看使用手冊的<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">安裝說明</a>（英文）。</p></li>
       <li><b>安裝 AI 工具（選用）。</b>用來把文字題的回答分組成文字雲；只用選擇題可以不裝（見<a href="#no-ai">沒有 AI CLI 也能用</a>）。擇一安裝並登入一次；simple_ars 使用該登入，不會要求 API 金鑰。
         <div class="os">選項 A：Claude Code <span>預設</span></div>
 <pre><code># macOS
@@ -81,15 +81,15 @@ irm https://antigravity.google/cli/install.ps1 | iex
 agy       # 選 Google OAuth，登入後離開</code></pre>
         <p class="note">Antigravity 本身無法關閉工具，所以 simple_ars 一律封鎖它所有的工具，並在啟動時測試封鎖是否有效；測試沒通過就不會使用它。</p></li>
       <li><b>下載程式碼。</b>
-<pre><code>git clone https://github.com/samsonchen/simple_ars.git
-cd simple_ars</code></pre></li>
+<pre><code>git clone https://github.com/samsonchen/simple-ars.git
+cd simple-ars</code></pre></li>
       <li><b>用範例題目執行。</b>瀏覽器會自動開啟講者頁面，把它投影出來即可。選擇用哪個 AI 分組文字回答：
 <pre><code># 使用 Claude Code（預設）
 uv run simple-ars questions/sample.yaml
 
 # 或使用 Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
-        <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
+        <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
       <li><b>寫自己的題目。</b>複製範例、修改內容，再用同樣的方式執行你的檔案。
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
@@ -181,7 +181,7 @@ questions:
 Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]</code></pre>
     <p>按 Enter 就回到原本的地方：同一題、同一輪和已經收到的票、同一個講者網址和場次代碼。聽眾不會察覺：開著的手機頁面會自己重新連上。按 <code>n</code> 則重新開始（另一場演講，或測試完想從頭開始），按 <code>q</code> 則直接離開、什麼都不啟動。沒有時間限制，所以可以在幾天前測試，上課前再接續。要接續的不是最後一次，請用 <code>--resume runs/&lt;資料夾&gt;</code>。</p>
     <p><b>用 Quick Tunnel</b>（沒有加 tunnel 選項）：每次啟動都是新的場次，不會詢問。網址每次都會變，大家本來就得重新掃 QR code。如果想接續上一次的票數和進度，請用 <code>--resume runs/&lt;資料夾&gt;</code> 啟動，終端機會顯示資料夾名稱。重新掃描的手機會被當成新手機，所以接續的那一輪，有人可能會回答兩次。</p>
-    <p class="note">擔心中途重新啟動的話，請改用 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）：重新啟動只要幾秒，也不用重新掃描。</p>
+    <p class="note">擔心中途重新啟動的話，請改用 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）：重新啟動只要幾秒，也不用重新掃描。</p>
   </section>
 
   <section id="bigger">
@@ -192,16 +192,16 @@ Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? 
       <ul>
         <li><b>講者的筆電。</b>所有手機都由同一個程式回應。每支開著頁面的手機每 2 秒問一次「有沒有新狀態？」，100 支手機大約每秒 50 個 request，500 支大約每秒 250 個。大部分回覆是「沒有變」，負擔很小。筆電記得插電、不要闔上螢幕，剪片軟體先關掉。</li>
         <li><b>筆電的網路。</b>所有手機的流量都經過它。會場有網路線就用網路線。</li>
-        <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時最多只能有 200 個還沒收到回應的 HTTP request，超過的會直接被拒絕，不會排隊，手機就會看到錯誤。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
+        <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時最多只能有 200 個還沒收到回應的 HTTP request，超過的會直接被拒絕，不會排隊，手機就會看到錯誤。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
         <li><b>文字雲。</b>每次 AI 呼叫都會讀目前所有的回答，回答上百筆時文字雲更新會變慢；字放不下時，最小的字會被省略。選擇題沒有這個問題：800 票的長條圖跟 80 票的看起來一樣。</li>
       </ul>
-      <p>真正的上限還沒有人量過。如果你在 300 人的場合用了，請<a href="https://github.com/samsonchen/simple_ars/issues">開一個 issue</a> 告訴我們結果。如果當掉了也請告訴我們，那份回報更有用。</p>
+      <p>真正的上限還沒有人量過。如果你在 300 人的場合用了，請<a href="https://github.com/samsonchen/simple-ars/issues">開一個 issue</a> 告訴我們結果。如果當掉了也請告訴我們，那份回報更有用。</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">simple_ars by Samson Chen · 免費、開源，MIT 授權 · <a href="https://github.com/samsonchen/simple_ars">github.com/samsonchen/simple_ars</a></div>
+  <div class="wrap">simple_ars by Samson Chen · 免費、開源，MIT 授權 · <a href="https://github.com/samsonchen/simple-ars">github.com/samsonchen/simple-ars</a></div>
 </footer>
 </body>
 </html>
