@@ -32,6 +32,7 @@ Claude Code (or Antigravity) is optional. It runs only on the presenter's laptop
   - **Grouping of similar answers.** Only identical answers merge (ignoring case and extra spaces), so "coding", "writing code" and "寫程式" stay three separate words.
   - **The themes list** beside the cloud.
   - **Automatic hiding of abusive answers.** Every answer can reach the projector.
+  - **Sorting the revealed answers** (`sort_answers`). They stay in the order they came in.
 
 Tips: add `hide_results: true` to a text question so only the count shows until Stop, and check the answers under [Show answers] before revealing. Click a word in the cloud to hide it. Short "one word" questions give the best plain cloud.
 
@@ -110,7 +111,10 @@ questions:
     type: text
     title: "Who should get the AI dividend, and why?"
     hide_results: true  # only the response count shows until Stop
+    sort_answers: "pick the 3 most convincing answers"  # optional: on Stop, the AI orders the answers
 ```
+
+`sort_answers` (text questions only) is an instruction for the AI: a pick ("pick the 3 most innovative answers") or a ranking ("most practical first"). After Stop, [Show answers] lists the answers numbered in that order, picks highlighted, with a short line saying what the order means. The AI only orders them; it never adds, drops or rewrites an answer. It uses Sonnet with Claude (`gemini-4-hydrogen-medium` with Antigravity), one call per question.
 
 List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 

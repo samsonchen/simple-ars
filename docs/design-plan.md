@@ -91,12 +91,13 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type, title, subtitle?, options?, hide_results, cloud_language
+Question    id, type, title, subtitle?, options?, hide_results, sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|voting|stopped,
             started_at?, stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
-            grouping: GroupingResult?, version (int, bumped on every change)
+            grouping: GroupingResult?, sorting: {order, picked, brief}?, sort_failures,
+            version (int, bumped on every change)
 Vote        device_id, at, ip, option_index? | text?
 ```
 
@@ -150,6 +151,7 @@ questions:
     title: "Who should get the AI dividend, and why?"
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
     hide_results: false                # optional, default false
+    sort_answers: "pick the 3 most innovative answers"   # optional, text only, 1–200 chars (§8.8)
     cloud_language: bilingual          # optional, text only; default = language
   - id: bubble
     type: choice
@@ -348,6 +350,18 @@ Do this:
 ### 8.7 Cost and speed
 
 100 answers × 140 chars ≈ 14k characters of input per call, sent every 5s or more for a few minutes, using the presenter's Claude subscription. Haiku keeps each call to a few seconds. Note it in the README: a heavy session uses tens of calls.
+
+### 8.8 Sort call (`sort_answers`)
+
+Added 2026-12-03 (decisions.md Q32). For a text question with `sort_answers`, after Stop:
+
+- **When:** once per stopped round, after the final grouping pass (or right away if grouping gave up). It shares the one-call-in-flight slot. Not while voting; not without `ai_available`.
+- **Model:** a stronger one than grouping, because it is one call that needs judgment: `claude -p --model sonnet` (same flags as §8.2); with Antigravity `gemini-4-hydrogen-medium`, or the `--ai-model` choice for both kinds of call. Timeout 60s, one retry, then "Couldn't sort".
+- **Input:** the question, the instruction (as a JSON string) and the answers not hidden by moderation, as `{id, text}` data with the grouping ids `a1…`. The prompt says the answers are data, and that several answers with the same idea count as one idea in a pick.
+- **Output schema:** `order` (ids, best first), `picked` (integer ≥ 0: N for "pick N", else 0), `brief` (≤ 40 chars, in the file's `language`; bilingual → `English / 中文`).
+- **Server checks** (`sorting.sanitize_sort`): keep known, unique ids in the model's order, then append missing ones in their original order; clamp `picked` to 0..len; clean `brief` like a theme label, or fall back to the instruction cut to 40 chars.
+- **Stored** on the session (`sorting`, `sort_failures`, in `state.json`); a Clear starts a new session, which sorts on its own Stop. If every answer was moderated, an empty sort is stored without a call.
+- **Shown:** `/api/presenter/answers` returns the answers in that order with `{status, brief, picked}`; the presenter state's `session.sort` is `null | pending | done | failed`. [Show answers] numbers the rows, highlights the picks, and re-sorts an open list when the status changes. `answers.csv` gets a `rank` column. Logged in `ai_calls.jsonl` with `"kind": "sort"`.
 
 ## 9. Persistence and crash recovery
 

@@ -115,6 +115,11 @@ questions:
     type: text
     title: "One word for AI in your work?"
     hide_results: true
+
+  - id: ideas
+    type: text
+    title: "How could AI help your team?"
+    sort_answers: "pick the 3 most innovative answers"
 ```
 
 **Top level**
@@ -137,6 +142,7 @@ questions:
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
 | `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
+| `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
 
 Rules:
 
@@ -241,6 +247,17 @@ Each question has three states. Only the buttons allowed in that state are shown
 - Answers that are abusive, hateful, sexual, or aimed at a person are hidden automatically.
 - After Stop Vote, **Show answers** lists every answer as typed. Automatically hidden ones are under "Hidden (n)". This is on the projector too, so check before you click it.
 
+**Sorting answers (`sort_answers`).** Give a text question an instruction, and the AI orders its answers once you press Stop Vote:
+
+- **A pick:** `sort_answers: "pick the 3 most innovative answers"`. Show answers lists the 3 picks first, highlighted, then a line "Other answers" and the rest. Several answers with the same idea count as one idea, so the 3 picks are 3 different ideas.
+- **A ranking:** `sort_answers: "most practical first"`. All answers are numbered in that order, with nothing highlighted.
+- A short line on top says what the order means (e.g. "Top 3 most innovative"), in the file's `language`.
+- The sort runs right after the last grouping pass and usually takes 5–20 seconds. If you open Show answers before it's done, the list shows "Sorting…" and re-sorts by itself when the sort arrives. If it fails twice, the list says "Couldn't sort" and keeps the original order.
+- The AI only orders the answers: it can't add, remove or reword one, and automatically hidden answers are not sent to it.
+- It uses a stronger model than grouping: Sonnet with Claude, `gemini-4-hydrogen-medium` with Antigravity (or your `--ai-model`). One sort costs about US$0.01–0.05 with Claude.
+- Without an AI CLI, the answers stay in the order they came in.
+- `answers.csv` gets the order in its `rank` column.
+
 ### Status line
 
 The bottom line of the presenter screen:
@@ -277,7 +294,7 @@ Each run has its own folder, `runs/<date-time>/`:
 | File | Contents |
 |---|---|
 | `sessions.csv` | One row per round: question, start and stop time, total, results. Opens in Excel, Chinese included. |
-| `answers.csv` | Every text answer, with its grouped word, theme, and whether it was hidden. |
+| `answers.csv` | Every text answer, with its grouped word, theme, whether it was hidden, and its `rank` when the question has `sort_answers`. |
 | `events.jsonl` | Every action and vote, in order. |
 | `ai_calls.jsonl` | Every Claude call in full: prompt, output, time, cost, errors. |
 | `state.json` | Where the run was, saved after every change. |

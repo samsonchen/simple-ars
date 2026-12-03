@@ -50,6 +50,7 @@ questions:
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
     hide_results: true          # reveal after Stop, then play animation C
+    sort_answers: "pick the 3 most convincing answers"   # on Stop, the AI orders the answers for [Show answers]
 
   # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
   - id: compas-95

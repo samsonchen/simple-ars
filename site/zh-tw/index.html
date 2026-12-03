@@ -104,7 +104,11 @@ questions:
     options: ["每天", "一週幾次", "很少", "從不"]
   - id: what-for
     type: text            # 開放回答，最多 140 字
-    title: "你最常用 AI 做什麼？"</code></pre></li>
+    title: "你最常用 AI 做什麼？"
+  - id: ideas
+    type: text
+    title: "AI 可以怎麼幫助你的團隊？"
+    sort_answers: "選出最有創意的 3 個回答"   # 選用：結束投票後由 AI 排序回答</code></pre></li>
     </ol>
     <div class="callout" id="no-ai">
       <h3>沒有 AI CLI 也能用</h3>
@@ -112,6 +116,7 @@ questions:
       <ul>
         <li><b>相似回答不會合併。</b>只有完全相同的回答會合併，例如「寫程式」和「coding」會是兩個詞。</li>
         <li><b>沒有主題列表。</b></li>
+        <li><b>不會排序公開的回答</b>（<code>sort_answers</code>）：回答維持收到的順序。</li>
         <li><b>不會自動隱藏不當回答。</b>建議在題目加上 <code>hide_results: true</code>，先看過回答再公開；點一下文字雲裡的詞就能隱藏它。</li>
       </ul>
     </div>
@@ -142,6 +147,7 @@ questions:
         <figcaption><b>文字雲。</b>不同語言、意思相同的回答圈在一起；右側列出主題。</figcaption>
       </figure>
     </div>
+    <p><b>讓 AI 挑出最好的回答。</b>在文字題加上指示，例如 <code>sort_answers: "選出最有創意的 3 個回答"</code>，或單純排序，例如 <code>"最實用的排前面"</code>。按下結束投票後，AI 會依指示排序回答。按 [顯示回答] 時，回答會加上編號，被選出的回答排在最上面並標示出來，上方還有一行簡短說明排序方式。AI 只負責排序，不會新增、刪除或改寫任何回答。</p>
   </section>
 
   <section id="audience">
@@ -169,12 +175,13 @@ questions:
 
   <section id="restart">
     <h2>不小心關掉了？</h2>
-    <p class="sub">按到 Ctrl-C、關掉終端機，或筆電重開機了？再執行一次同樣的指令就好。</p>
-    <p>如果同一個題目檔之前跑過（不管多久以前），會先問你：</p>
+    <p class="sub">按到 Ctrl-C、關掉終端機，或筆電重開機了？再執行一次同樣的指令就好。接下來會怎樣，要看聽眾網址。</p>
+    <p><b>用自己的固定網址</b>（<code>--cloudflare-tunnel-config</code>、<code>--public-url</code> 或 <code>--no-tunnel</code>）：如果同一個題目檔之前跑過（不管多久以前），會先問你：</p>
 <pre><code>A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
 Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]</code></pre>
-    <p>按 Enter 就回到原本的地方：同一題、同一輪和已經收到的票、同一個講者網址和場次代碼。按 <code>n</code> 則重新開始，按 <code>q</code> 則直接離開、什麼都不啟動。沒有時間限制，所以可以在幾天前測試，上課前再接續；測試完想從頭開始，就按 <code>n</code>。要接續的不是最後一次，請用 <code>--resume runs/&lt;資料夾&gt;</code>。</p>
-    <p class="note">用 Quick Tunnel 時，重新啟動後聽眾網址會變，終端機會提醒你請大家再掃一次 QR code。如果是另一場演講，請按 <code>n</code>，兩場的結果才不會混在一起。重新掃描的手機會被當成新手機，所以接續的那一輪，有人可能會回答兩次。</p>
+    <p>按 Enter 就回到原本的地方：同一題、同一輪和已經收到的票、同一個講者網址和場次代碼。聽眾不會察覺：開著的手機頁面會自己重新連上。按 <code>n</code> 則重新開始（另一場演講，或測試完想從頭開始），按 <code>q</code> 則直接離開、什麼都不啟動。沒有時間限制，所以可以在幾天前測試，上課前再接續。要接續的不是最後一次，請用 <code>--resume runs/&lt;資料夾&gt;</code>。</p>
+    <p><b>用 Quick Tunnel</b>（沒有加 tunnel 選項）：每次啟動都是新的場次，不會詢問。網址每次都會變，大家本來就得重新掃 QR code。如果想接續上一次的票數和進度，請用 <code>--resume runs/&lt;資料夾&gt;</code> 啟動，終端機會顯示資料夾名稱。重新掃描的手機會被當成新手機，所以接續的那一輪，有人可能會回答兩次。</p>
+    <p class="note">擔心中途重新啟動的話，請改用 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple_ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）：重新啟動只要幾秒，也不用重新掃描。</p>
   </section>
 
   <section id="bigger">
