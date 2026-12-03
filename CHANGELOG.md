@@ -6,6 +6,24 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-03
+
+### Commits
+
+- Design for sorting revealed text answers with an AI instruction (sort_answers) (c9780ec)
+- Implementation plan for sort_answers (6e567bf)
+- Question files: text questions can have sort_answers, an instruction for the AI to sort the revealed answers (49fbedb)
+- AI sorting of answers: prompt, output schema and server-side checks (ae34389)
+- Sorted answers are kept with the round, listed in order by the presenter API, and get a rank column in answers.csv (62f502b)
+- On Stop, text questions with sort_answers are sorted by the AI after the final grouping pass (Claude: Sonnet; Antigravity: gemini-4-hydrogen-medium, or the --ai-model choice) (a521c6d)
+- Show answers lists sorted answers numbered, with the AI's picks highlighted and a short summary of the rule (3dfb515)
+- Docs and website: sort_answers (let the AI pick the best answers at the reveal), and resume only with a fixed address (c89aeaf)
+- Sample question file explains sort_answers with examples; README and manual note that sorting uses Sonnet (Antigravity: gemini-4-hydrogen-medium) (7db97ec)
+- Show answers: a slow or failed answer list no longer leaves it stuck on "Sorting…", and the label says "Sorting…" instead of "Grouping…" while the AI sorts (27a96ac)
+- Sample question file reads as a public sample: generic title, no talk-specific notes (006ac79)
+- README: an AI sorting cost section, and the Antigravity models for grouping and sorting (874db92)
+- Docs: no prices (AI call costs and domain prices change, and the docs won't keep up) (258716d)
+
 ## 0.5.0 — 2026-12-03
 
 ### Commits
