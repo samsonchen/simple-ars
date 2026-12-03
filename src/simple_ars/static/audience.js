@@ -19,6 +19,17 @@ function say(node, key) {
   if (ls[1]) { const s = document.createElement("span"); s.className = "sub"; s.textContent = ls[1]; node.append(s); }
   return node;
 }
+// Every request gives up after 10s, so a frozen laptop or tunnel is noticed quickly and retried.
+function fetchT(url, opts = {}, ms = 10000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+}
+// Wait ms, then (if the tab is hidden) until it is visible again: no work while hidden.
+const pause = (ms) => new Promise((res) => setTimeout(res, ms)).then(() => document.hidden && new Promise((res) => {
+  const f = () => { if (!document.hidden) { document.removeEventListener("visibilitychange", f); res(); } };
+  document.addEventListener("visibilitychange", f);
+}));
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -51,12 +62,27 @@ const $ = (id) => document.getElementById(id);
 const content = $("content"), note = $("note");
 
 let S = null, etag = null, viewKey = null, sending = false, selected = null, haveUI = false, lastSession, pendingNote = null;
+let noteKey = null, failedPolls = 0;
+
+// Problems that fix themselves are handled here, without asking the audience to do anything:
+// after 2 failed polls in a row a small "Reconnecting…" note shows, and it goes away on the next good poll.
+async function refreshSafe() {
+  try {
+    await refresh();
+    failedPolls = 0;
+    if (noteKey === "reconnecting") setNote(null);
+  } catch {
+    failedPolls++;
+    if (failedPolls >= 2 && !sending && (!noteKey || noteKey === "reconnecting")) setNote("reconnecting");
+  }
+}
 
 async function refresh() {
   const h = headers();
   if (etag && haveUI) h["If-None-Match"] = etag;
-  const r = await fetch(`/api/q/${token}/state${haveUI ? "" : "?ui=1"}`, { headers: h, cache: "no-store", credentials: "same-origin" });
+  const r = await fetchT(`/api/q/${token}/state${haveUI ? "" : "?ui=1"}`, { headers: h, cache: "no-store", credentials: "same-origin" });
   if (r.status === 304) return;
+  if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
   const data = await r.json();
   if (data.ui) { UI = data.ui; haveUI = true; }
   if (r.status === 404) { $("title").textContent = ""; showOnly("unknown_question"); return; }
@@ -72,6 +98,7 @@ function showOnly(key, cls = "") {
 }
 
 function setNote(key) {
+  noteKey = key || null;
   if (!key) { note.hidden = true; return; }
   note.hidden = false;
   say(note, key);
@@ -146,33 +173,43 @@ function renderForm(q) {
   }
 }
 
+// Send the answer. A temporary failure (no signal, timeout, Cloudflare 429/5xx, our rate limit) keeps the
+// answer on screen and sends it again by itself until it gets through or the round moves on. A vote that
+// did arrive before a lost response comes back as already_voted, so retrying never counts twice.
 async function submit(payload, btn) {
   if (sending) return;
   sending = true;
   btn.disabled = true;
   setNote(null);
-  let note = null, refreshView = true;
-  try {
-    const r = await fetch(`/api/q/${token}/vote`, {
-      method: "POST",
-      headers: headers({ "Content-Type": "application/json" }),
-      credentials: "same-origin",
-      body: JSON.stringify({ session_id: S.session_id, ...payload }),
-    });
-    const data = await r.json().catch(() => ({}));
-    if (r.ok) selected = null;
-    else if (data.error === "stale_session") pendingNote = "round_changed"; // shown when the new round renders
-    else if (data.error === "no_device") { note = "cookies_needed"; refreshView = false; }
-    else if (data.error === "invalid" || data.error === "rate_limited") { note = "send_failed"; refreshView = false; }
-    // already_voted / not_open: the refreshed state shows the right view.
-  } catch {
-    note = "send_failed";
-    refreshView = false;
+  const sid = S.session_id;
+  let note = null, refreshView = true, delay = 2000;
+  for (;;) {
+    let r = null, data = {};
+    try {
+      r = await fetchT(`/api/q/${token}/vote`, {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        credentials: "same-origin",
+        body: JSON.stringify({ session_id: sid, ...payload }),
+      });
+      data = await r.json().catch(() => ({}));
+    } catch {}
+    if (r && r.ok) { selected = null; break; }
+    if (data.error === "stale_session") { pendingNote = "round_changed"; break; } // shown when the new round renders
+    if (data.error === "already_voted" || data.error === "not_open") break; // the refreshed state shows the right view
+    if (data.error === "no_device") { note = "cookies_needed"; refreshView = false; break; }
+    if (data.error === "invalid") { note = "send_failed"; refreshView = false; break; }
+    // Temporary: say so, wait, and try again.
+    setNote("sending_retry");
+    await pause(delay);
+    delay = Math.min(delay * 2, 10000); // stays under the server's 10 votes a minute per phone
+    if (!S || S.session_id !== sid || S.status !== "voting" || S.has_voted) break; // round moved on
   }
   sending = false;
+  if (noteKey === "sending_retry") setNote(null);
   if (refreshView) { etag = null; viewKey = null; await poll(); }
   else btn.disabled = false; // keep the typed answer / selection
   if (note) setNote(note);
 }
 
-const poll = visiblePoll(refresh, 2000);
+const poll = visiblePoll(refreshSafe, 2000);

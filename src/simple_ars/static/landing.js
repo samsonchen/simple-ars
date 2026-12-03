@@ -36,7 +36,9 @@ async function loadMeta() {
 
 async function pollCurrent() {
   try {
-    const r = await fetch("/api/current", { cache: "no-store" });
+    const c0 = new AbortController();
+    const t = setTimeout(() => c0.abort(), 10000); // give up after 10s; the next poll tries again
+    const r = await fetch("/api/current", { cache: "no-store", signal: c0.signal }).finally(() => clearTimeout(t));
     const c = await r.json();
     if (c.token) location.replace(`/q/${c.token}`);
   } catch {}

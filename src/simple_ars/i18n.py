@@ -20,6 +20,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "no_current": ("No question is open yet.", "目前還沒有題目"),
     "text_placeholder": ("Type your answer", "輸入你的回答"),
     "reconnecting": ("Reconnecting…", "重新連線中…"),
+    "sending_retry": ("Connection is slow. Your answer will be sent automatically.", "連線不穩，回答會自動送出"),
     # presenter
     "question_n_of_m": ("Question {n} of {m}", "第 {n} 題，共 {m} 題"),
     "voting": ("Voting", "投票中"),

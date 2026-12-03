@@ -422,7 +422,8 @@ Clicking a cloud word (Voting or Stopped) hides it immediately. A small "Hidden:
 | not_current | "This question is not open right now." |
 | any, presenter elsewhere | the page moves to the presenter's question by itself (`location.replace`); no button (changed 2026-12-02, decisions.md Q5/Q23) |
 
-- After **Send**, the button disables right away. A network error re-enables it and shows "Couldn't send — try again".
+- After **Send**, the button disables right away. A temporary failure (no signal, no response within 10s, a Cloudflare 429/5xx page, or `rate_limited`) keeps the answer on screen, shows "Connection is slow. Your answer will be sent automatically.", and sends it again by itself (2s, 4s, 8s, then every 10s) until it gets through or the round moves on. The audience never has to tap again. A vote that arrived before a lost response comes back as `already_voted`, so it is never counted twice. Only `invalid` re-enables the button with "Couldn't send — try again" (changed 2026-12-03, Samson).
+- Every request from the phone gives up after 10s. After 2 failed polls in a row the page shows "Reconnecting…" under the question; the next good poll removes it.
 - There is never a results view.
 - Polling: every 2s while visible. Stop when `document.hidden`, and resume on `visibilitychange` with an immediate refresh.
 - **Out-of-date page:** if the phone slept or lost signal across a Clear or Prev/Next, its first poll on waking shows the current round. If it sends a vote before that poll, the server replies `409 stale_session`. The page then refreshes its state, shows "This round has changed", and shows the current round, with the vote form again if that round is open and the phone hasn't voted in it.

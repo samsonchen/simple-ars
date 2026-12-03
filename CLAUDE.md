@@ -25,6 +25,7 @@ uv run simple-ars questions/<talk>.yaml [--port 8000] [--public-url URL] [--no-t
 uv run pytest                                   # unit + API tests
 uv run pytest tests/test_state.py::test_name    # single test
 uv run python tests/load_test.py                # 100 simulated phones through the public URL; pass = 0 errors, p95 < 500 ms
+uv run --with playwright python tools/phone_recovery_check.py   # phone page retries by itself after 429/stall/lost response (~1 min)
 ```
 
 `--no-tunnel` (same-Wi-Fi, binds 0.0.0.0) is the easiest mode for local testing. Package layout is in design-plan §2.
