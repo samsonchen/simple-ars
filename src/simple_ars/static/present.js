@@ -416,6 +416,8 @@ function updateText(s) {
     drawCloud(visible);
   }
   refs.grouping.textContent = S.ai_busy ? inline("grouping") : "";
+  // The sort lands after Stop: re-sort an open [Show answers] list in place.
+  if (refs.answers && !refs.answers.hidden && s.sort !== refs.sortSeen) loadAnswers();
 
   // Side list: AI themes when available, otherwise the most common answers.
   const themes = r.themes || [];
@@ -595,13 +597,33 @@ async function toggleAnswers(btn) {
   }
   stacked(btn, "hide_answers");
   panel.hidden = false;
-  panel.textContent = "";
+  await loadAnswers();
+}
+
+// Fills [Show answers]. With sort_answers, the server sends them in the AI's order: numbered, the picked
+// ones first and highlighted, then "Other answers". Without it, the oldest first, as before.
+async function loadAnswers() {
+  const panel = refs.answers;
+  refs.sortSeen = S.session ? S.session.sort : null;
   try {
     const r = await fetch(`/api/presenter/answers?session_id=${S.session.id}`, { headers: { "X-ARS-Key": key }, cache: "no-store" });
     const data = await r.json();
+    const sort = data.sort || { status: null, brief: "", picked: 0 };
     const shown = (data.answers || []).filter((a) => !a.hidden);
     const hidden = (data.answers || []).filter((a) => a.hidden);
-    shown.forEach((a) => panel.append(el("div", "ans", a.text)));
+    panel.textContent = "";
+    const head = sort.status === "done" ? sort.brief : sort.status === "pending" ? inline("sorting")
+      : sort.status === "failed" ? inline("sort_failed") : "";
+    if (head) panel.append(el("div", "eyebrow ans-head", head));
+    const numbered = sort.status === "done";
+    const nPicked = shown.filter((a) => a.picked).length;
+    shown.forEach((a, i) => {
+      if (numbered && nPicked && i === nPicked && i < shown.length) panel.append(el("div", "ans-divider", inline("other_answers")));
+      const row = el("div", a.picked ? "ans picked" : "ans");
+      if (numbered) row.append(el("span", "ans-n", String(i + 1)));
+      row.append(document.createTextNode(a.text));
+      panel.append(row);
+    });
     if (hidden.length) {
       const d = el("details", "ans-hidden");
       d.append(el("summary", null, `${inline("hidden_n")} (${hidden.length})`));
@@ -610,6 +632,7 @@ async function toggleAnswers(btn) {
     }
     if (!shown.length && !hidden.length) panel.append(el("div", "ans", inline("no_answers_yet")));
   } catch {
+    panel.textContent = "";
     panel.append(el("div", "ans", "Couldn't load answers."));
   }
 }

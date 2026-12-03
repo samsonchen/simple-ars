@@ -136,6 +136,13 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 .answers details { margin-top: 10px; color: var(--text-muted); font-size: 15px; }
 .answers summary { cursor: pointer; }
 .answers[hidden], .cloud-empty[hidden] { display: none; }
+.answers .ans-head { padding: 2px 0 8px; color: var(--blue-400); }
+.answers .ans-n { display: inline-block; min-width: 2.2em; font-family: var(--font-mono); font-size: 15px; color: var(--text-muted); }
+.answers .ans.picked { font-weight: 700; color: var(--text-primary); border-left: 4px solid var(--blue-400);
+  padding-left: 10px; background: var(--surface-card-raised); }
+.answers .ans.picked .ans-n { color: var(--blue-400); }
+.answers .ans-divider { margin-top: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border-strong);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
 
 /* Title page */
 .title-page { flex: 1; min-height: 0; display: flex; align-items: center; gap: 64px; }
