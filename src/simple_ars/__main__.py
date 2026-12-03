@@ -25,7 +25,7 @@ from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .state import Engine
 from .storage import RunStorage, latest_run, read_state
-from .tunnel import QuickTunnel, TunnelSetupError, preflight, wait_healthy
+from .tunnel import NamedTunnel, QuickTunnel, TunnelSetupError, preflight, read_named_config, wait_healthy
 
 
 def lan_ip() -> str:
@@ -64,6 +64,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     g = p.add_mutually_exclusive_group()
     g.add_argument("--public-url", help="use this public URL (you run the tunnel yourself)")
     g.add_argument("--no-tunnel", action="store_true", help="same Wi-Fi only: http://<LAN IP>:<port>")
+    g.add_argument("--cloudflare-tunnel-config", metavar="FILE",
+                   help="run your Cloudflare named tunnel from its config file, e.g. ~/.cloudflared/simple-ars.yml "
+                        "(fixed address; simple-ars starts, restarts and stops cloudflared)")
     p.add_argument("--runs-dir", default="runs", help="where per-run results go (default: runs/)")
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
     p.add_argument("--resume", metavar="RUN_DIR",
@@ -121,6 +124,15 @@ def main(argv: list[str] | None = None) -> None:
         engine.public_url = args.public_url.rstrip("/")
         engine.tunnel_status = "starting"
         host = "127.0.0.1"
+    elif args.cloudflare_tunnel_config:
+        try:
+            cloudflared = preflight(quick=False)
+            engine.public_url = read_named_config(args.cloudflare_tunnel_config, args.port)
+        except TunnelSetupError as e:
+            print(str(e), file=sys.stderr)
+            sys.exit(2)
+        engine.tunnel_status = "starting"
+        host = "127.0.0.1"
     elif args.no_tunnel:
         engine.public_url = f"http://{lan_ip()}:{args.port}"
         engine.tunnel_status = "lan"
@@ -140,7 +152,7 @@ def main(argv: list[str] | None = None) -> None:
         if engine.session is not None and engine.session.id == (snap.get("session") or {}).get("id"):
             storage.forget_session_rows(engine.session.id)  # Ctrl-C wrote it as "shutdown"; it's open again
         if engine.resumed_url and engine.public_url and engine.public_url != engine.resumed_url:
-            engine.tunnel_restarts += 1  # --no-tunnel / --public-url with a different address than before
+            engine.tunnel_restarts += 1  # a fixed address (--public-url, named tunnel, --no-tunnel) different from before
     else:
         engine.start()
     app = create_app(engine)
@@ -247,7 +259,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
         await asyncio.sleep(0.05)
 
     presenter = f"http://localhost:{args.port}/present?key={engine.presenter_key}"
-    tunnel: QuickTunnel | None = None
+    tunnel: QuickTunnel | None = None  # or NamedTunnel
     side_tasks: list[asyncio.Task] = []
 
     # AI grouping: check the AI CLI in the background, then run the grouping loop (design-plan §8).
@@ -295,7 +307,22 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
 
     side_tasks.append(asyncio.create_task(ai_check()))
 
-    if cloudflared:
+    if cloudflared and args.cloudflare_tunnel_config:
+        print(f"Starting Cloudflare named tunnel for {engine.public_url}…", flush=True)
+        tunnel = NamedTunnel(cloudflared, args.cloudflare_tunnel_config, engine.public_url or "", engine.set_tunnel)
+        side_tasks.append(asyncio.create_task(tunnel.run()))
+        try:
+            await asyncio.wait_for(asyncio.shield(tunnel.first_url), 120)  # includes startup retries
+        except (TunnelSetupError, asyncio.TimeoutError) as e:
+            msg = str(e) or "cloudflared did not connect to Cloudflare within 120s."
+            print(f"Tunnel failed: {msg}", file=sys.stderr)
+            print("Check the config file and the network; or use the Quick Tunnel "
+                  "(no option) / --no-tunnel.", file=sys.stderr)
+            await tunnel.stop()
+            server.should_exit = True
+            await task
+            return 2
+    elif cloudflared:
         print("Starting Cloudflare Quick Tunnel…", flush=True)
         def on_tunnel(status: str, url: str | None) -> None:
             old = engine.public_url

@@ -172,7 +172,7 @@ and opens the presenter page in your browser. Put that page on the projector, fu
 **Running it on another computer.** If the venue's network is poor, you can run simple_ars on a computer with a better connection (start it with `--no-browser`) and open the `Presenter Remote` link on the laptop at the venue. The phones then talk to the other computer, and the venue laptop only carries the presenter page. Keep in mind:
 
 - Anyone with the `Presenter Remote` link controls the screen. Send it privately.
-- If the Quick Tunnel restarts, the address changes and your presenter page loses contact. The other computer's terminal prints the new `Presenter Remote` link. A stable address (`--public-url` with your own tunnel) avoids this.
+- If the Quick Tunnel restarts, the address changes and your presenter page loses contact. The other computer's terminal prints the new `Presenter Remote` link. A stable address (`--cloudflare-tunnel-config`, or `--public-url` with your own tunnel) avoids this.
 - If the app stops there, someone has to restart it there (and press Enter to resume), in person or over remote access.
 - Claude Code must be logged in on that computer, and the results are saved there.
 
@@ -182,6 +182,7 @@ Options:
 |---|---|
 | `--port 8000` | Local port. |
 | `--no-tunnel` | Same Wi-Fi only (`http://<laptop IP>:8000`). For testing at home. |
+| `--cloudflare-tunnel-config FILE` | Your Cloudflare named tunnel, from its config file (e.g. `~/.cloudflared/simple-ars.yml`). Fixed address; simple-ars starts, restarts and stops `cloudflared`. See [tunnel-setup.md](tunnel-setup.md) §2. |
 | `--public-url URL` | You run your own tunnel to `http://127.0.0.1:<port>`; see [tunnel-setup.md](tunnel-setup.md). |
 | `--no-browser` | Don't open the presenter page. |
 | `--runs-dir DIR` | Where results go (default `runs/`, inside the folder you run the command from). |
@@ -196,7 +197,7 @@ A run of this question file was active 3 min ago: runs/20261204-140512 (question
 Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]
 ```
 
-Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. `q` quits without starting anything. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. After a resume the terminal says whether the audience must rescan. With the Quick Tunnel the audience address is new after every restart, so it says "ask the audience to scan the QR code again". With the same fixed address as before (`--public-url`), it says phones reconnect by themselves. For a different talk, press `n`: resuming would put both talks' results in one folder. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. `q` quits without starting anything. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. After a resume the terminal says whether the audience must rescan. With the Quick Tunnel the audience address is new after every restart, so it says "ask the audience to scan the QR code again". With the same fixed address as before (`--cloudflare-tunnel-config` or `--public-url`), it says phones reconnect by themselves. For a different talk, press `n`: resuming would put both talks' results in one folder. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
 
 The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 
@@ -318,7 +319,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | "cloudflared not found" | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. Or start with `--no-tunnel` for same-Wi-Fi only. |
 | Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
 | "Tunnel attempt 1 failed (… status 429 …); retrying" | Cloudflare limits how many Quick Tunnels one network can create in a short time. The app retries up to 5 times. If it still fails, wait a few minutes before starting again, or connect the laptop to your phone's hotspot. Avoid restarting the app many times in a row before a talk. |
-| Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use `--public-url` with your own tunnel. |
+| Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use your own tunnel (`--cloudflare-tunnel-config` or `--public-url`). |
 | Presenter page says the key is missing or out of date | The app was restarted as a new run. Open the new Presenter address from the terminal, or restart again and resume (Enter at the question, or `--resume runs/<folder>`). |
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | "AI grouping unavailable. agy -p said: … authentication required" | Run `agy` in a terminal, log in with Google, check `agy -p "hi"` answers, then restart. |

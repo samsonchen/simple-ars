@@ -60,7 +60,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 
 ## 3. Startup sequence
 
-`uv run simple-ars questions/talk.yaml [--port 8000] [--public-url URL] [--no-tunnel]`
+`uv run simple-ars questions/talk.yaml [--port 8000] [--cloudflare-tunnel-config FILE | --public-url URL | --no-tunnel]`
 
 1. Parse and validate the YAML ([§5](#5-question-file)). Exit with readable errors if invalid.
 2. Create `runs/<YYYYMMDD-HHMMSS>/`. If `--resume <run-dir>` is given, load it. Otherwise, if there is an earlier run of the same question file (any age), ask on the console `[r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]` and load it on Enter or `r` ([§9](#9-persistence-and-crash-recovery)).
@@ -68,6 +68,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 4. Start uvicorn on `127.0.0.1:<port>`.
 5. Tunnel ([§12](#12-tunnel-integration)):
    - default: spawn `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:<port>`, read the public URL from its output, then confirm `GET <public>/healthz` works;
+   - `--cloudflare-tunnel-config FILE`: public URL = `https://<first ingress hostname>` from the file (which must route it to `http://127.0.0.1:<port>`); spawn `cloudflared tunnel --no-autoupdate --config FILE run`, restarted with the same back-off as the Quick Tunnel. The URL never changes. (Added 2026-12-03, Samson.)
    - `--public-url URL`: use it as given, no child process;
    - `--no-tunnel`: public URL = `http://<LAN IP>:<port>`, for same-Wi-Fi testing; in this mode uvicorn binds `0.0.0.0`.
 6. In the background, run the AI check: `claude -p "Reply with the word OK." --model haiku --tools "" --output-format json`, with a 30s timeout. Store `ai_available = true/false`.

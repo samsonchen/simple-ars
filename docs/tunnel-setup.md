@@ -5,7 +5,8 @@ How phones reach the server on your laptop. simple_ars has no server or domain o
 | Mode | Command | Account / domain | URL | Use when |
 |---|---|---|---|---|
 | **Quick Tunnel** (default) | `uv run simple-ars q.yaml` | none | random `*.trycloudflare.com`, new on every start | almost always |
-| **Your own public URL** | `uv run simple-ars q.yaml --public-url https://vote.example.com` | depends on the tunnel you run | stable | you want a short, typeable URL |
+| **Your Cloudflare named tunnel** | `uv run simple-ars q.yaml --cloudflare-tunnel-config ~/.cloudflared/simple-ars.yml` | free Cloudflare account + your own domain | stable | big rooms, or a short, typeable URL |
+| **Your own public URL** | `uv run simple-ars q.yaml --public-url https://vote.example.com` | depends on the tunnel you run | stable | any other tunnel you run yourself |
 | **Same Wi-Fi only** | `uv run simple-ars q.yaml --no-tunnel` | none | `http://<laptop LAN IP>:8000` | testing at home |
 
 ## 1. Quick Tunnel (default)
@@ -48,6 +49,8 @@ The app starts no tunnel of its own and checks `<public-url>/healthz` at startup
 
 ### Option A: Cloudflare named tunnel (free, needs a domain on Cloudflare DNS)
 
+The setup below is done once. After that, `--cloudflare-tunnel-config` runs the tunnel for you.
+
 A named tunnel needs the hostname to be in a Cloudflare DNS zone. On the free plan, that means the **whole domain** uses Cloudflare nameservers. Subdomain-only delegation is Enterprise only, and CNAME (partial) setup needs a paid plan.
 
 Any domain works, bought anywhere and with any TLD, once its DNS is on Cloudflare: add it to a free Cloudflare account and switch its nameservers to Cloudflare's. Cloudflare provides the HTTPS certificate. A cheap second domain used only for this leaves your main domain untouched.
@@ -75,12 +78,27 @@ ingress:
     service: http://127.0.0.1:8000
   - service: http_status:404
 EOF
+```
+
+Name the config `simple-ars.yml`, not `config.yaml`, so Quick Tunnel mode still works on the same machine. Use your real tunnel id and path in it, not the placeholders.
+
+Then, every time you present, one command:
+
+```bash
+uv run simple-ars q.yaml --cloudflare-tunnel-config ~/.cloudflared/simple-ars.yml
+```
+
+simple-ars reads the hostname from the config (the first `ingress` rule with a `hostname`), starts `cloudflared` with it, restarts it if it exits, and stops it on Ctrl-C, just like the Quick Tunnel. The address never changes, so a restart or a resume never makes the audience rescan. It refuses to start if the config is missing its `tunnel:` line or credentials file, or if the hostname doesn't go to `http://127.0.0.1:<port>`.
+
+**Another computer.** The tunnel lives in your Cloudflare account, so another computer needs no login: install `cloudflared`, copy the tunnel's `<tunnel-id>.json` and `simple-ars.yml` into its `~/.cloudflared/`, and fix the `credentials-file:` path if the user name differs. `cert.pem` is only for creating or changing tunnels; it can stay on the first computer. **Run the tunnel on one computer at a time:** if two run it, Cloudflare splits the phones between them.
+
+**Running the tunnel yourself instead.** If you'd rather keep `cloudflared` running on its own (for example so it survives simple-ars restarts), run it in another terminal and pass the address:
+
+```bash
 cloudflared tunnel --config ~/.cloudflared/simple-ars.yml run simple-ars
 # in another terminal:
 uv run simple-ars q.yaml --public-url https://vote.example.com
 ```
-
-Name the config `simple-ars.yml`, not `config.yaml`, so Quick Tunnel mode still works on the same machine.
 
 #### Sharing one domain with a group
 

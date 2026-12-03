@@ -21,7 +21,7 @@ Read before building, in this order: `docs/product-plan.md` (what, milestones, a
 Python 3.12+ via `uv`, FastAPI + uvicorn (single worker), `pyyaml`, `segno` (QR SVG); dev: `pytest`, `httpx`. Front end is plain HTML/CSS/ES modules in `src/simple_ars/static/` with **no build step and no CDNs** (vendor any woff2 fonts). The word cloud is our own layout in `present.js` (`drawCloud`); wordcloud2.js was removed on 2026-12-02 because it can't draw circled multi-language terms. External binaries: `cloudflared`, `claude` CLI.
 
 ```bash
-uv run simple-ars questions/<talk>.yaml [--port 8000] [--public-url URL] [--no-tunnel] [--resume <run-dir>]
+uv run simple-ars questions/<talk>.yaml [--port 8000] [--cloudflare-tunnel-config FILE | --public-url URL | --no-tunnel] [--resume <run-dir>]
 uv run pytest                                   # unit + API tests
 uv run pytest tests/test_state.py::test_name    # single test
 uv run python tests/load_test.py                # 100 simulated phones through the public URL; pass = 0 errors, p95 < 500 ms

@@ -1,4 +1,4 @@
-"""cloudflared Quick Tunnel supervisor (design-plan §12)."""
+"""cloudflared supervisors: Quick Tunnel, and a Cloudflare named tunnel from its config file (design-plan §12)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 import httpx
+import yaml
 
 STARTUP_ATTEMPTS = 5  # e.g. Cloudflare answers 429 when too many Quick Tunnels were made recently
 URL_RE = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")  # not api.trycloudflare.com
@@ -34,15 +35,48 @@ class TunnelSetupError(Exception):
     pass
 
 
-def preflight() -> str:
+def preflight(quick: bool = True) -> str:
     """Return the cloudflared path, or raise TunnelSetupError with a fix the user can apply."""
     exe = shutil.which("cloudflared")
     if exe is None:
         raise TunnelSetupError(install_hint())
-    for f in CONFIG_FILES:
+    for f in CONFIG_FILES if quick else []:  # only Quick Tunnels refuse to start with a config.yaml
         if f.exists():
             raise TunnelSetupError(f"Found {f}.\n{CONFIG_HINT}")
     return exe
+
+
+def read_named_config(path: str | Path, port: int) -> str:
+    """Check a Cloudflare named-tunnel config file and return its public URL (https://<first hostname>).
+
+    Raises TunnelSetupError with a fix when the file can't be used. The config must route its hostname to
+    this server's port, or phones would reach whatever else listens there.
+    """
+    f = Path(path).expanduser()
+    try:
+        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise TunnelSetupError(f"can't read {f}: {e.strerror or e}") from e
+    except yaml.YAMLError as e:
+        raise TunnelSetupError(f"{f} is not valid YAML: {e}") from e
+    if not isinstance(data, dict) or not data.get("tunnel"):
+        raise TunnelSetupError(f"{f} has no `tunnel:` line (the tunnel name or id). See docs/tunnel-setup.md §2.")
+    creds = data.get("credentials-file")
+    if creds and not Path(str(creds)).expanduser().exists():
+        raise TunnelSetupError(f"{f}: credentials-file {creds} does not exist. Copy the tunnel's .json file there, "
+                               "or fix the path.")
+    rules = data.get("ingress")
+    rule = next((r for r in rules or [] if isinstance(r, dict) and r.get("hostname")), None)
+    if rule is None:
+        raise TunnelSetupError(f"{f} has no ingress rule with a hostname, e.g.\n"
+                               f"  ingress:\n    - hostname: vote.example.com\n      service: http://127.0.0.1:{port}\n"
+                               "    - service: http_status:404")
+    host = str(rule["hostname"]).strip()
+    service = str(rule.get("service", "")).rstrip("/")
+    if service not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+        raise TunnelSetupError(f"{f}: {host} goes to {service or 'nothing'}, but simple-ars listens on "
+                               f"http://127.0.0.1:{port}. Change its `service:` line, or start with --port.")
+    return f"https://{host}"
 
 
 async def wait_healthy(url: str, timeout: float = 30.0) -> bool:
@@ -160,3 +194,39 @@ class QuickTunnel:
                 await asyncio.wait_for(p.wait(), 5)
             except asyncio.TimeoutError:
                 p.kill()
+
+
+class NamedTunnel(QuickTunnel):
+    """Runs `cloudflared tunnel --config FILE run` for a Cloudflare named tunnel. The URL is fixed (the
+    config's hostname), so a restart never changes it. Same restart and back-off as the Quick Tunnel."""
+
+    def __init__(self, exe: str, config: str | Path, url: str, on_status: Callable[[str, str | None], None]):
+        super().__init__(exe, 0, on_status)
+        self.config = str(Path(config).expanduser())
+        self.url = url
+
+    async def _run_once(self) -> bool:
+        """Run cloudflared until it exits. Returns whether it connected to Cloudflare."""
+        self.on_status("starting", self.url)
+        self.proc = await asyncio.create_subprocess_exec(
+            self.exe, "tunnel", "--no-autoupdate", "--config", self.config, "run",
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        assert self.proc.stderr is not None
+        found = False
+        while True:
+            line_b = await self.proc.stderr.readline()
+            if not line_b:
+                break
+            line = line_b.decode(errors="replace")
+            if " ERR " in line or " failed " in line.lower():
+                self.last_error = line.strip()[-300:]
+            if not found and "Registered tunnel connection" in line:
+                found = True
+                if not self.first_url.done():
+                    self.first_url.set_result(self.url)
+                asyncio.create_task(self._verify(self.url))
+        await self.proc.wait()
+        return found

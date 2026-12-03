@@ -61,7 +61,7 @@ Press Ctrl-C to stop. Results are saved when it stops.
 
 Put the presenter page on the projector. It opens on a title page with a QR code and the session code. The same QR code and code stay on every screen, so latecomers can join any time. The `Audience` address in the terminal is the QR code's address, with the session code in it, so you can also paste it into a chat. After that, phones follow you: when you go to a question, every phone with the page open moves there by itself and waits for **Start Vote**.
 
-`Presenter Remote` is the same presenter page through the public address. Open it on another device to run the screen from there, for example when simple_ars runs on a computer with a better connection than the venue's. Anyone with this link controls the screen, so send it privately. If the Quick Tunnel restarts, the address changes and the terminal prints the new `Presenter Remote` link; a stable address (`--public-url`) avoids that.
+`Presenter Remote` is the same presenter page through the public address. Open it on another device to run the screen from there, for example when simple_ars runs on a computer with a better connection than the venue's. Anyone with this link controls the screen, so send it privately. If the Quick Tunnel restarts, the address changes and the terminal prints the new `Presenter Remote` link; a stable address (`--cloudflare-tunnel-config` or `--public-url`) avoids that.
 
 Options:
 
@@ -69,6 +69,7 @@ Options:
 |---|---|
 | `--port 8000` | local port |
 | `--no-tunnel` | same Wi-Fi only (`http://<LAN IP>:8000`), for testing at home |
+| `--cloudflare-tunnel-config FILE` | your Cloudflare named tunnel, from its config file: a fixed address, and simple-ars starts and stops `cloudflared` ([setup](docs/tunnel-setup.md#option-a-cloudflare-named-tunnel-free-needs-a-domain-on-cloudflare-dns)) |
 | `--public-url URL` | you run your own tunnel to `http://127.0.0.1:<port>` |
 | `--no-browser` | don't open the presenter page |
 | `--runs-dir DIR` | where results go (default `runs/`, inside the folder you run the command from) |
@@ -164,7 +165,7 @@ What actually decides how many people it can handle:
 
 - **The presenter's laptop.** One Python process answers every phone. Each open phone page asks "anything new?" every 2 seconds, so 100 phones make about 50 requests a second and 500 phones about 250. Most replies are "nothing changed", which is cheap. Keep the laptop on power, keep the lid open, and close the video editor.
 - **The laptop's internet connection.** Every phone's traffic goes through it. Use a cable if the venue has one. The phones use their own connection (often mobile data).
-- **The Quick Tunnel.** It's free, and Cloudflare promises nothing about it. A Quick Tunnel allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused (HTTP 429), not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel and start with `--public-url` ([docs/tunnel-setup.md](docs/tunnel-setup.md)).
+- **The Quick Tunnel.** It's free, and Cloudflare promises nothing about it. A Quick Tunnel allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused (HTTP 429), not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel and start with `--cloudflare-tunnel-config` ([docs/tunnel-setup.md](docs/tunnel-setup.md)).
 - **The word cloud.** Each AI call reads all the answers so far, so with hundreds of answers each call takes longer and the cloud updates less often. The screen also has room for only so many words; when they don't all fit, the smallest ones are left out. Polls don't have this problem: a bar chart of 800 votes looks the same as one of 80.
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.

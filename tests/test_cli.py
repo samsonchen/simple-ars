@@ -12,3 +12,12 @@ def test_version_label_reads_release_date_from_changelog(tmp_path):
     log.write_text("# Changelog\n\n## 9.9.9 — 2030-01-01\n", encoding="utf-8")
     assert version_label(log) == v  # no section for this version: version only
     assert version_label(tmp_path / "missing.md") == v
+
+
+def test_tunnel_options_are_exclusive(capsys):
+    import pytest
+    from simple_ars.__main__ import parse_args
+    a = parse_args(["q.yaml", "--cloudflare-tunnel-config", "x.yml"])
+    assert a.cloudflare_tunnel_config == "x.yml"
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--cloudflare-tunnel-config", "x.yml", "--public-url", "https://a.b"])
