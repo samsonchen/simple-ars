@@ -182,7 +182,7 @@ Options:
 |---|---|
 | `--port 8000` | Local port. |
 | `--no-tunnel` | Same Wi-Fi only (`http://<laptop IP>:8000`). For testing at home. |
-| `--cloudflare-tunnel-config FILE` | Your Cloudflare named tunnel, from its config file (e.g. `~/.cloudflared/simple-ars.yml`). Fixed address; simple-ars starts, restarts and stops `cloudflared`. See [tunnel-setup.md](tunnel-setup.md) §2. |
+| `--cloudflare-tunnel-config FILE` | Your Cloudflare named tunnel, from its config file (e.g. `~/.cloudflared/my-ars-tunnel.yml`). Fixed address; simple-ars starts, restarts and stops `cloudflared`. See [tunnel-setup.md](tunnel-setup.md) §2. |
 | `--public-url URL` | You run your own tunnel to `http://127.0.0.1:<port>`; see [tunnel-setup.md](tunnel-setup.md). |
 | `--no-browser` | Don't open the presenter page. |
 | `--runs-dir DIR` | Where results go (default `runs/`, inside the folder you run the command from). |

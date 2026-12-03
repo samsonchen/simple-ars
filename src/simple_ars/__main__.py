@@ -65,7 +65,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     g.add_argument("--public-url", help="use this public URL (you run the tunnel yourself)")
     g.add_argument("--no-tunnel", action="store_true", help="same Wi-Fi only: http://<LAN IP>:<port>")
     g.add_argument("--cloudflare-tunnel-config", metavar="FILE",
-                   help="run your Cloudflare named tunnel from its config file, e.g. ~/.cloudflared/simple-ars.yml "
+                   help="run your Cloudflare named tunnel from its config file, e.g. ~/.cloudflared/my-ars-tunnel.yml "
                         "(fixed address; simple-ars starts, restarts and stops cloudflared)")
     p.add_argument("--runs-dir", default="runs", help="where per-run results go (default: runs/)")
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
