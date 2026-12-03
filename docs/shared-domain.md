@@ -1,0 +1,90 @@
+# Sharing one domain with a group
+
+How a group of people (a team, a department, a school) can share one domain for simple_ars: how it works, what the domain owner and each presenter do, and the risks. For one person with their own domain, [tunnel-setup.md §2](tunnel-setup.md#2-your-own-public-url-optional-later) is enough. For a one-off talk, the Quick Tunnel needs none of this.
+
+Nothing here is checked by simple_ars. The app only needs a working `--public-url`. The Cloudflare steps follow Cloudflare's docs and haven't been tried end to end here. Check the menu names against your own dashboard.
+
+## 1. How it works
+
+- One person or team owns the domain and the Cloudflare account. Below, "the owner": for a school, usually IT.
+- Each presenter gets their own address on the domain, such as `chen.example.site`, and their own **tunnel**.
+- The owner sets each tunnel's route in the Cloudflare dashboard: `chen.example.site → http://127.0.0.1:8000`. The presenter can't change it.
+- The owner sends each presenter a **token** for their tunnel. With it, `cloudflared` on the presenter's laptop connects to Cloudflare, and phones that open `https://chen.example.site` reach simple_ars on that laptop.
+- Presenters need no Cloudflare account and never log in to Cloudflare.
+
+```
+phones ──HTTPS──> chen.example.site (Cloudflare) ──tunnel──> cloudflared on Chen's laptop ──> 127.0.0.1:8000 (simple_ars)
+```
+
+## 2. Choosing the domain
+
+- **Use a separate domain only for this, not the organization's main domain** (the one with the login portal and email). See risk 1 in §5.
+- On Cloudflare's free plan the whole domain must use Cloudflare's nameservers. A separate cheap domain makes that easy.
+- Tips on price, TLD and renewal are in [tunnel-setup.md, Option A](tunnel-setup.md#option-a-cloudflare-named-tunnel-free-needs-a-domain-on-cloudflare-dns).
+
+## 3. Owner: setup
+
+Once:
+
+1. Buy the domain, add it to a Cloudflare account, and switch its nameservers to Cloudflare's.
+
+For each presenter, in the Cloudflare dashboard (Zero Trust → Networks → Tunnels):
+
+1. Create a tunnel. Name it after the presenter, for example `simple-ars-chen`, so the list stays readable.
+2. Add a public hostname: `chen.example.site`, service `http://127.0.0.1:8000`.
+3. Copy the tunnel's token and send it to the presenter privately (not in a group chat, not in a repository).
+
+To remove access (someone leaves, or a token leaked): delete that presenter's tunnel, or make a new token for it. Nobody else is affected.
+
+Now and then: the tunnel list shows every tunnel and whether it is connected right now. Delete the ones nobody uses.
+
+## 4. Presenter: each talk
+
+One-time install: `cloudflared` (see [tunnel-setup.md §1](tunnel-setup.md#one-time-install)).
+
+```bash
+cloudflared tunnel run --token <your token>
+# in another terminal:
+uv run simple-ars questions/<talk>.yaml --public-url https://chen.example.site
+```
+
+simple_ars checks `https://chen.example.site/healthz` at startup and puts that address in the QR code. Stop `cloudflared` with Ctrl-C after the talk.
+
+Keep the token like a password: in a password manager, not in the question file, not in a repository, not on a slide.
+
+## 5. Risks
+
+**1. Using the organization's main domain.** If teachers or staff got addresses like `chen.school.edu.tw` on the real domain:
+- a leaked token puts any page under the organization's name, for example a fake login page that looks official;
+- sites on the same domain can affect each other through cookies: a presenter's address could set cookies that the organization's real sites receive.
+
+Use a separate domain. Most organizations' main DNS isn't on Cloudflare anyway, and moving it just for this is not worth it.
+
+**2. A leaked token.** Whoever has it can put their own laptop behind that presenter's address and serve any content there. One token per presenter limits the damage to one address. The owner ends it by deleting the tunnel.
+
+**3. The owner controls what address goes where, not what content is served.** Whatever runs on port 8000 of the presenter's laptop is what phones see. Usually that is simple_ars, but nothing enforces it.
+
+**4. Port 8000 is public while the tunnel runs.** The tunnel reaches only `127.0.0.1:8000`, not files or other programs on the laptop. But if some other program uses port 8000 while `cloudflared` is running, that program is on the internet.
+
+**5. Two laptops on one tunnel.** If two people run the same token at the same time, Cloudflare splits the phones' requests between the two laptops, and the votes are split. Not an attack, but another reason for one tunnel per presenter.
+
+**6. Everyone depends on the domain.** If it lapses or its DNS changes, every presenter's address stops working. Keep it renewed, or move everyone to a new domain before it lapses.
+
+**7. Privacy.** Cloudflare decrypts the traffic at its edge, so answers pass through Cloudflare. The Quick Tunnel works the same way. If your organization has rules about student or staff data, check them.
+
+**8. simple_ars's own risks** are the same with or without a shared domain:
+- The presenter link (with `key=`) controls the presentation. Treat it like a password and don't show it on the projector.
+- Audience pages are public by design. Answers are anonymous, and results stay in `runs/` on the presenter's laptop.
+
+## 6. Not for the public
+
+Don't hand out tunnels to people you don't know. You can't control what they serve, abuse reports go to the domain owner, and filters may block the whole domain, which breaks everyone else's address. Doing it automatically would mean running a hosted service. People outside the group can use the Quick Tunnel, or buy their own domain.
+
+## 7. Checklist for the owner
+
+- [ ] A separate domain, not the main one, on Cloudflare
+- [ ] One tunnel and one token per presenter, named after them
+- [ ] Each route points to `http://127.0.0.1:8000`
+- [ ] Tokens sent privately
+- [ ] Unused tunnels deleted
+- [ ] Domain renewal date noted

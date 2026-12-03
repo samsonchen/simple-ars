@@ -84,27 +84,7 @@ Name the config `simple-ars.yml`, not `config.yaml`, so Quick Tunnel mode still 
 
 #### Sharing one domain with a group
 
-One domain can serve a whole group. Each person gets their own hostname, such as `alice.example.site` and `bob.example.site`, and their own tunnel. One person (the domain owner) sets it up in the Cloudflare dashboard (Zero Trust → Networks → Tunnels):
-
-1. Create a tunnel for each person.
-2. Give it a public hostname, for example `alice.example.site`, pointing to `http://127.0.0.1:8000`.
-3. Send that person the tunnel's token.
-
-Each person installs `cloudflared` and runs, with no Cloudflare account of their own:
-
-```bash
-cloudflared tunnel run --token <their token>
-# in another terminal:
-uv run simple-ars q.yaml --public-url https://alice.example.site
-```
-
-Things to know:
-
-- **One tunnel per person.** If two laptops run the same tunnel at the same time, Cloudflare splits the phones' requests between them, and the votes end up split across two laptops.
-- **The token is a password.** Anyone who has it can put their own laptop behind that hostname. Send it privately, never commit it to a repository. To take it back, the owner deletes that tunnel in the dashboard.
-- **Everyone depends on the owner.** If the domain lapses or its DNS changes, every address stops working.
-
-The Quick Tunnel needs none of this: any number of people can use it at the same time, each with their own random address.
+One domain can serve a whole group (a team, a department, a school): each presenter gets their own address and their own tunnel. How it works, the steps for the domain owner and for presenters, and the risks: [shared-domain.md](shared-domain.md).
 
 ### Option B: other tunnels
 
