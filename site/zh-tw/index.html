@@ -170,10 +170,10 @@ questions:
   <section id="restart">
     <h2>不小心關掉了？</h2>
     <p class="sub">按到 Ctrl-C、關掉終端機，或筆電重開機了？再執行一次同樣的指令就好。</p>
-    <p>如果同一個題目檔在一小時內跑過，會先問你：</p>
+    <p>如果同一個題目檔之前跑過（不管多久以前），會先問你：</p>
 <pre><code>A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
 Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]</code></pre>
-    <p>按 Enter 就回到原本的地方：同一題、同一輪和已經收到的票、同一個講者網址和場次代碼。按 <code>n</code> 則重新開始。超過一小時的不會問；如果還是要接續，請用 <code>--resume runs/&lt;資料夾&gt;</code>。</p>
+    <p>按 Enter 就回到原本的地方：同一題、同一輪和已經收到的票、同一個講者網址和場次代碼。按 <code>n</code> 則重新開始。沒有時間限制，所以可以在幾天前測試，上課前再接續；測試完想從頭開始，就按 <code>n</code>。要接續的不是最後一次，請用 <code>--resume runs/&lt;資料夾&gt;</code>。</p>
     <p class="note">用 Quick Tunnel 時，重新啟動後聽眾網址會變，請大家再掃一次 QR code。重新掃描的手機會被當成新手機，所以接續的那一輪，有人可能會回答兩次。</p>
   </section>
 

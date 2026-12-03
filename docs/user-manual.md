@@ -187,14 +187,14 @@ Options:
 
 To stop: press Ctrl-C in the terminal. Results are saved when it stops.
 
-**If it stopped by accident**, run the same command again. If a run of the same question file was active in the last hour, it asks:
+**If it stopped by accident**, run the same command again. If there is an earlier run of the same question file, however long ago, it asks:
 
 ```
 A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
 Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]
 ```
 
-Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. For a run older than an hour, use `--resume runs/<folder>`. With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
 
 The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 

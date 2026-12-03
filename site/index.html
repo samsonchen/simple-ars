@@ -170,10 +170,10 @@ questions:
   <section id="restart">
     <h2>If it stops by accident</h2>
     <p class="sub">Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again.</p>
-    <p>If a run of the same question file was active in the last hour, it asks first:</p>
+    <p>If there is an earlier run of the same question file, however long ago, it asks first:</p>
 <pre><code>A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
 Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume]</code></pre>
-    <p>Press Enter and you are back where you were: same question, same round with its votes, same presenter link and session code. Press <code>n</code> to start a new run. Runs older than an hour are not offered; to continue one anyway, use <code>--resume runs/&lt;folder&gt;</code>.</p>
+    <p>Press Enter and you are back where you were: same question, same round with its votes, same presenter link and session code. Press <code>n</code> to start a new run. There is no time limit, so you can test days before the talk and still resume right before it; if you want a clean start after testing, press <code>n</code>. To continue a run other than the last one, use <code>--resume runs/&lt;folder&gt;</code>.</p>
     <p class="note">With the Quick Tunnel the audience address is new after a restart, so ask people to scan the QR code again. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.</p>
   </section>
 

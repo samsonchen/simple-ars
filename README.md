@@ -123,7 +123,7 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 
 ## If it stops by accident
 
-Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again. If a run of the same question file was active in the last hour, it asks first:
+Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again. If there is an earlier run of the same question file, however long ago, it asks first:
 
 ```
 A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
@@ -132,7 +132,7 @@ Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, E
 
 Press Enter and you are back where you were: same question, same round with its votes, same presenter link, same session code, same results folder. Press `n` to start a new run.
 
-Runs older than an hour are not offered. To continue one anyway, name its folder: `--resume runs/20261204-140512`.
+There is no time limit, so you can test days before the talk and still resume right before it. If you tested with the same file and want a clean start, press `n`. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`.
 
 After a resume:
 

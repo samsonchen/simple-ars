@@ -163,11 +163,22 @@ def test_offer_resume_r_resumes(tmp_path):
     assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) == d
 
 
-def test_no_question_when_run_is_old_or_another_file(tmp_path):
-    make_run(tmp_path, "20261204-090000", "/talk.yaml", age=61 * 60)
+def test_old_run_of_same_file_is_still_offered(tmp_path, capsys):
+    d = make_run(tmp_path, "20261201-090000", "/talk.yaml", age=3 * 86400 + 600)
+    ask, asked = answers("")
+    assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) == d
+    assert len(asked) == 1 and "3 days ago" in capsys.readouterr().out
+
+
+def test_no_question_for_another_file(tmp_path):
     make_run(tmp_path, "20261204-100000", "/other.yaml", age=60)
     ask, asked = answers()
     assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) is None
     assert offer_resume(str(tmp_path), "/new.yaml", ask=ask, now=1_000_000.0) is None
     assert asked == []
 
+
+def test_ago():
+    from simple_ars.__main__ import ago
+    assert [ago(s) for s in (5, 60, 3 * 60 + 59, 3600, 5 * 3600, 86400, 2 * 86400)] == [
+        "just now", "1 min ago", "3 min ago", "1 hour ago", "5 hours ago", "1 day ago", "2 days ago"]

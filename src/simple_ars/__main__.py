@@ -68,7 +68,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-browser", action="store_true", help="don't open the presenter page")
     p.add_argument("--resume", metavar="RUN_DIR",
                    help="continue an earlier run, e.g. runs/20261204-140512 (same question, round, votes, "
-                        "presenter link and code). Without it, a run of the same file from the last hour is offered.")
+                        "presenter link and code). Without it, the last run of the same file is offered.")
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
                    help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
     p.add_argument("--ai-model", help=f"model for --ai antigravity (default {AGY_DEFAULT_MODEL}; list: agy models)")
@@ -162,9 +162,6 @@ def main(argv: list[str] | None = None) -> None:
     sys.exit(code)
 
 
-RESUME_WINDOW = 3600  # seconds: a run of the same file active this recently is offered for resuming
-
-
 def describe(snap: dict) -> str:
     s = snap.get("session") or {}
     if not snap.get("current_question_id"):
@@ -173,9 +170,20 @@ def describe(snap: dict) -> str:
     return f"question {int(snap.get('current_index', 0)) + 1}, {s.get('state', 'idle')}, {n} vote{'s' if n != 1 else ''}"
 
 
+def ago(seconds: float) -> str:
+    """How long ago, in the largest whole unit: "3 min ago", "5 hours ago", "2 days ago"."""
+    s = max(0, int(seconds))
+    for unit, size in (("day", 86400), ("hour", 3600), ("min", 60)):
+        if s >= size:
+            n = s // size
+            return f"{n} {unit}{'s' if n != 1 and unit != 'min' else ''} ago"
+    return "just now"
+
+
 def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None = None) -> Path | None:
-    """Without --resume: if the newest run of this question file was active in the last hour, ask the
-    presenter in the terminal whether to continue it. Enter means resume (same file, so no harm)."""
+    """Without --resume: if there is an earlier run of this question file, however old, ask the presenter
+    in the terminal whether to continue it. Enter means resume (same file, so no harm). No time limit:
+    the presenter may test long before the talk and resume right before it (Samson, 2026-12-03)."""
     found = latest_run(runs_dir, question_file)
     if found is None:
         return None
@@ -184,12 +192,10 @@ def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None
         snap = read_state(found)
     except (OSError, ValueError):
         return None
-    if age > RESUME_WINDOW:
-        return None
     if not sys.stdin.isatty() and ask is input:
         print(f"note: not resuming {found} (no terminal to ask); use --resume {found} to continue it.", file=sys.stderr)
         return None
-    print(f"A run of this question file was active {int(age // 60)} min ago: {found} ({describe(snap)}).")
+    print(f"A run of this question file was active {ago(age)}: {found} ({describe(snap)}).")
     while True:
         try:
             a = ask("Do you want to [r]esume the previous session or is this a [n]ew session? [r/n, Enter to resume] ")
