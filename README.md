@@ -49,7 +49,7 @@ For your own talk, copy the sample and run your copy: `cp questions/sample.yaml 
 It prints a presenter URL and opens it in your browser:
 
 ```
-simple-ars ready
+simple-ars 0.2.0 (2026-12-03) ready
 Presenter:  http://localhost:8000/present?key=Xa9…
 Audience:   https://lamp-ocean-river-mint.trycloudflare.com
 Code:       1810

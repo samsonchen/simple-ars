@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import re
 import secrets
 import signal
 import socket
@@ -39,8 +40,25 @@ def lan_ip() -> str:
         s.close()
 
 
+def version_label(changelog: Path | None = None) -> str:
+    """ "0.2.0 (2026-12-03)": the installed version, and its release date from CHANGELOG.md when found."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        v = version("simple-ars")
+    except PackageNotFoundError:
+        return "unknown version"
+    path = changelog or Path(__file__).resolve().parents[2] / "CHANGELOG.md"
+    try:
+        m = re.search(rf"^## {re.escape(v)} — (\d{{4}}-\d{{2}}-\d{{2}})", path.read_text(encoding="utf-8"), re.M)
+    except OSError:
+        m = None
+    return f"{v} ({m.group(1)})" if m else v
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="simple-ars", description="Small self-hosted audience response system.")
+    p.add_argument("--version", action="version", version=f"simple-ars {version_label()}")
     p.add_argument("questions", help="path to the question YAML file")
     p.add_argument("--port", type=int, default=8000)
     g = p.add_mutually_exclusive_group()
@@ -277,7 +295,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
                 print(f"warning: {engine.public_url}/healthz did not answer — is your tunnel running?", file=sys.stderr)
         side_tasks.append(asyncio.create_task(check_public()))
 
-    print("simple-ars ready", flush=True)
+    print(f"simple-ars {version_label()} ready", flush=True)
     print(f"Presenter:  {presenter}")
     print(f"Audience:   {engine.public_url}")
     made_up = "" if engine.qfile.code else "  (made up at start: set a top-level `code` in the file to fix it)"

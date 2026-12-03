@@ -170,3 +170,4 @@ def test_no_question_when_run_is_old_or_another_file(tmp_path):
     assert offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0) is None
     assert offer_resume(str(tmp_path), "/new.yaml", ask=ask, now=1_000_000.0) is None
     assert asked == []
+

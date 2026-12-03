@@ -157,7 +157,7 @@ uv run simple-ars questions/my-talk.yaml
 After 5–15 seconds it prints:
 
 ```
-simple-ars ready
+simple-ars 0.2.0 (2026-12-03) ready
 Presenter:  http://localhost:8000/present?key=Xa9…
 Audience:   https://some-random-words.trycloudflare.com
 Code:       1810

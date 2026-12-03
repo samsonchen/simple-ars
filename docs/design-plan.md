@@ -73,7 +73,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 6. In the background, run the AI check: `claude -p "Reply with the word OK." --model haiku --tools "" --output-format json`, with a 30s timeout. Store `ai_available = true/false`.
 7. Print:
    ```
-   simple-ars ready
+   simple-ars 0.2.0 (2026-12-03) ready
    Presenter:  http://localhost:8000/present?key=Xa9…
    Audience:   https://lamp-ocean-river-mint.trycloudflare.com
    Code:       1810 (session code; made up at start if the file has none)
