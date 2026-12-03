@@ -201,3 +201,20 @@ def test_offer_resume_q_quits(tmp_path):
     with pytest.raises(SystemExit) as e:
         offer_resume(str(tmp_path), "/talk.yaml", ask=ask, now=1_000_000.0)
     assert e.value.code == 0
+
+
+def test_only_fixed_addresses_offer_resume():
+    from simple_ars.__main__ import fixed_address
+    assert not fixed_address(parse_args(["q.yaml"]))  # Quick Tunnel: always a new run unless --resume
+    assert fixed_address(parse_args(["q.yaml", "--cloudflare-tunnel-config", "t.yml"]))
+    assert fixed_address(parse_args(["q.yaml", "--public-url", "https://vote.example.site"]))
+    assert fixed_address(parse_args(["q.yaml", "--no-tunnel"]))
+
+
+def test_quick_tunnel_start_mentions_resume_flag(tmp_path, capsys):
+    from simple_ars.__main__ import quick_tunnel_new_run_note
+    quick_tunnel_new_run_note(str(tmp_path), "/talk.yaml")
+    assert capsys.readouterr().out == ""  # no earlier run: nothing to say
+    d = make_run(tmp_path, "20261204-140512", "/talk.yaml", 60)
+    quick_tunnel_new_run_note(str(tmp_path), "/talk.yaml")
+    assert f"--resume {d}" in capsys.readouterr().out

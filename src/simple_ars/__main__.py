@@ -96,7 +96,13 @@ def main(argv: list[str] | None = None) -> None:
 
     question_file = str(Path(args.questions).resolve())
     snap = None
-    resume_dir = Path(args.resume) if args.resume else offer_resume(args.runs_dir, question_file)
+    if args.resume:
+        resume_dir = Path(args.resume)
+    elif fixed_address(args):
+        resume_dir = offer_resume(args.runs_dir, question_file)
+    else:
+        resume_dir = None
+        quick_tunnel_new_run_note(args.runs_dir, question_file)
     if resume_dir:
         run_dir = resume_dir
         try:
@@ -190,6 +196,20 @@ def ago(seconds: float) -> str:
             n = s // size
             return f"{n} {unit}{'s' if n != 1 and unit != 'min' else ''} ago"
     return "just now"
+
+
+def fixed_address(args: argparse.Namespace) -> bool:
+    """Is the audience address the same on every start? Then a restart offers to resume, and phones
+    reconnect by themselves. The Quick Tunnel gets a new address each start, so it always starts a new
+    run unless --resume is given (Samson, 2026-12-03)."""
+    return bool(args.cloudflare_tunnel_config or args.public_url or args.no_tunnel)
+
+
+def quick_tunnel_new_run_note(runs_dir: str, question_file: str) -> None:
+    found = latest_run(runs_dir, question_file)
+    if found is not None:
+        print(f"Starting a new session. To continue the earlier run instead, start with --resume {found} "
+              "(the audience will need to scan the new QR code).", flush=True)
 
 
 def offer_resume(runs_dir: str, question_file: str, ask=input, now: float | None = None) -> Path | None:

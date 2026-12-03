@@ -190,14 +190,19 @@ Options:
 
 To stop: press Ctrl-C in the terminal. Results are saved when it stops.
 
-**If it stopped by accident**, run the same command again. If there is an earlier run of the same question file, however long ago, it asks:
+**If it stopped by accident**, what happens depends on the audience address:
 
-```
-A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
-Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]
-```
+- **Your own fixed address** (`--cloudflare-tunnel-config`, `--public-url`, `--no-tunnel`): run the same command again. If there is an earlier run of the same question file, however long ago, it asks:
 
-Enter resumes: same question, same round and votes, same presenter key, same session code, same results folder. `n` starts a new run. `q` quits without starting anything. There is no time limit: a run from your testing days ago is offered too, so press `n` if you want a clean start. To continue a run other than the last one, use `--resume runs/<folder>`. After a resume the terminal says whether the audience must rescan. With the Quick Tunnel the audience address is new after every restart, so it says "ask the audience to scan the QR code again". With the same fixed address as before (`--cloudflare-tunnel-config` or `--public-url`), it says phones reconnect by themselves. For a different talk, press `n`: resuming would put both talks' results in one folder. A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+  ```
+  A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
+  Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]
+  ```
+
+  Enter resumes: it carries on as if it never stopped, and the audience doesn't notice (phones reconnect by themselves, votes are kept, nobody can vote twice). `n` starts a new session, for a different talk or a clean start after testing. `q` quits without starting anything. There is no time limit. For a different talk, press `n`: resuming would put both talks' results in one folder.
+- **Quick Tunnel (default):** every start is a new session, without asking. The address is new each time, so the audience must scan the new QR code anyway. To continue the earlier run's votes and position, start with `--resume runs/<folder>` (the terminal prints it). A phone that rescans counts as a new phone, so someone could answer twice in the resumed round.
+
+To continue a run other than the last one, use `--resume runs/<folder>` in either mode.
 
 The presenter address contains a key. Anyone with that address can control the screen, so don't share it. Each new run makes a new key (a resumed run keeps its key); after starting a new run, open the new Presenter address from the terminal. An old presenter tab shows "Presenter key missing or out of date".
 

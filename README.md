@@ -126,32 +126,31 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 
 ## If it stops by accident
 
-Pressed Ctrl-C, closed the terminal, or the laptop restarted? Run the same command again. If there is an earlier run of the same question file, however long ago, it asks first:
+Pressed Ctrl-C, closed the terminal, or the laptop restarted? What happens next depends on the audience address.
+
+**With your own fixed address** (`--cloudflare-tunnel-config`, `--public-url`, or `--no-tunnel`): run the same command again. If there is an earlier run of the same question file, however long ago, it asks first:
 
 ```
 A run of this question file was active 3 min ago: runs/20261204-140512 (question 3, voting, 41 votes).
 Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? [r/n/q, Enter to resume]
 ```
 
-Press Enter and you are back where you were: same question, same round with its votes, same presenter link, same session code, same results folder. Press `n` to start a new run, or `q` to quit without starting anything.
+Press Enter and everything carries on as if it never stopped. The audience doesn't notice: open phone pages reconnect by themselves, votes already in are kept, and nobody can vote twice. You keep the same question, round, presenter link, session code and results folder. Press `n` for a fresh start (for a different talk, or after testing), or `q` to quit without starting anything.
 
-There is no time limit, so you can test days before the talk and still resume right before it. If you tested with the same file and want a clean start, press `n`. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`.
+There is no time limit, so you can test days before the talk and still resume right before it. The line above the question says when that run was last active. To continue a run other than the last one, name its folder: `--resume runs/20261204-140512`.
 
-After a resume, the terminal tells you whether the audience must rescan:
+**With the Quick Tunnel (no tunnel option):** every start is a new session, and nothing is asked. A Quick Tunnel gets a new address on every start, so the audience has to scan the new QR code either way. If you really want to continue the earlier run (its votes and position), start with `--resume runs/<folder>`; the terminal prints the folder. Phones that rescan count as new phones, so in the resumed round someone could answer twice.
 
-- **Quick Tunnel (default):** every start gets a new audience address, resume or not, so the terminal says "ask the audience to scan the QR code again". Phones on the old address can't reach the new run. A phone that rescans counts as a new phone, so in the resumed round someone could answer twice. Votes already in are kept.
-- **Same address as before** (`--public-url`, or `--no-tunnel` on the same Wi-Fi): the terminal says phones reconnect by themselves. Nobody rescans.
+If restarts worry you, use a Cloudflare named tunnel ([docs/tunnel-setup.md](docs/tunnel-setup.md) §2): then a restart costs a few seconds and nobody rescans.
 
 ### Resume or new session?
 
 - **Resume (Enter)** to continue the same talk after an accident.
 - **New (`n`)** for a different talk, or for a clean start after testing.
 
-Resuming a different talk mixes both talks: their results go into the same results folder, and with a fixed address (`--public-url`), a phone page left open from the old talk follows you into the new one. With the Quick Tunnel the old pages can't reach the new run.
+Resuming a different talk mixes both talks: their results go into the same results folder, and a phone page left open from the old talk follows you into the new one.
 
 Editing the question file between runs is fine: the prompt goes by the file's path, not its contents, and finds your place by question `id`. Don't reorder the options of the question you stopped on. Votes are stored by position, so they would count for the wrong options.
-
-To keep the Quick Tunnel address when simple-ars restarts, run the tunnel yourself in another terminal (`cloudflared tunnel --url http://127.0.0.1:8000`) and pass its address with `--public-url`. If simple-ars stops, that tunnel keeps running, and phones reconnect after you resume. A laptop restart still ends it.
 
 ## AI grouping cost
 
