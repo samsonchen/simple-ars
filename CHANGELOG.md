@@ -6,6 +6,14 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-03
+
+### Commits
+
+- Design for named mode and quiz (names, fastest guests, correct answers, scoreboard) (3b3ff30)
+- New --cloudflare-tunnel-config option: simple-ars runs your Cloudflare named tunnel itself, one command with a fixed address (427eae6)
+- Tunnel setup doc: separate example names for the tunnel, its config file and the address, and which name is which (8e1da89)
+
 ## 0.3.0 — 2026-12-03
 
 ### Commits
