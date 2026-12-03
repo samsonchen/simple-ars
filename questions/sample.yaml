@@ -1,9 +1,6 @@
-# simple_ars question file — SAMPLE (not final)
-#
-# Based on the audience questions in "Software's 1811" (NDHU CSIE seminar, 2026-12-04):
-#   - the 4 open-ended questions decided on 2026-12-01 (演講大綱-草稿.md, 互動與投票決定)
-#   - 3 extra multiple-choice polls taken from the ❓ discussion slides (11, 35, 37 in
-#     簡報計畫-Slides-Plan.md), so choice questions can be tested too. Remove any you won't use.
+# simple_ars sample question file. Copy it, edit it, and run your copy:
+#   cp questions/sample.yaml questions/my-talk.yaml
+#   uv run simple-ars questions/my-talk.yaml
 #
 # Rules (see docs/design-plan.md §5):
 #   - title: required. The run opens on a title page showing title, subtitle, a QR code
@@ -12,7 +9,7 @@
 #     QR code on every screen. Typing it (or scanning the QR code) joins; the phone then
 #     moves to whatever question the presenter is on. Leave it out and a random code is
 #     made up at each start, so set it if you print it on a handout or slide.
-#   - Questions have no code of their own (dropped 2026-12-02; an old one is ignored with a warning).
+#   - Questions have no code of their own.
 #   - List order = presentation order.
 #   - id: unique, lowercase letters/digits/hyphens.
 #   - type: choice (needs 2–8 options) or text (max 140 chars per answer).
@@ -24,26 +21,23 @@
 #                  "Other answers". Answers with the same idea count as one idea.
 #       a ranking: "most practical first"                → all answers numbered, none highlighted.
 #     The AI only orders the answers; it never adds, drops or rewords one. It uses Sonnet
-#     (Antigravity: gemini-4-hydrogen-medium), one call per question, usually 5–20 seconds.
+#     (Antigravity: gemini-4-hydrogen-medium), one call per round, usually 5–20 seconds.
 #     Leave it out and answers stay in the order they came in.
 #   - AI grouping keeps each answer's own language in the word cloud (never translated);
 #     AI theme labels follow `language` below (bilingual = "English / 中文").
-#   - The file is hot-reloaded on save; you stay on the current question.
 
-title: "Software's 1811"
-subtitle: "NDHU CSIE seminar · 2026-12-04"
+title: "AI and the Future of Work"
+subtitle: "Sample questions for simple_ars"
 code: "1810"            # session code, shown on every screen
 language: en            # fixed UI text on phones and presenter screen: en | zh-TW | bilingual
 
 questions:
-  # Slide 4 — opening
   - id: opening-most-complex
     type: text
     title: "What's the most complex thing you've done with AI?"
     subtitle: "One sentence."
     sort_answers: "most surprising first"               # a ranking
 
-  # Slide 11 — 1811 section, discussion (extra choice poll)
   - id: trucks-who-pays
     type: choice
     title: "When self-driving trucks reach your country, who should pay for the transition?"
@@ -54,15 +48,13 @@ questions:
       - "The driver"
       - "Shared by all three"
 
-  # Slide 14 — 1811 section, the AI dividend (open-ended per 12/01 decision)
   - id: ai-dividend
     type: text
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
-    hide_results: true          # reveal after Stop, then play animation C
+    hide_results: true          # only the response count shows until Stop
     sort_answers: "pick the 3 most convincing answers"  # a pick
 
-  # Slide 35 — invisible costs section, COMPAS discussion (extra choice poll)
   - id: compas-95
     type: choice
     title: "If a model is 95% accurate, would you let it decide who gets stopped by police?"
@@ -72,7 +64,6 @@ questions:
       - "No"
       - "Only with a human check"
 
-  # Slide 37 — invisible costs section, Zitron discussion (extra choice poll)
   - id: bubble-or-infrastructure
     type: choice
     title: "AI spending: bubble, or the price of building infrastructure?"
@@ -83,14 +74,12 @@ questions:
       - "Both"
       - "Not sure yet"
 
-  # Slide 45 — who writes the new rules
   - id: who-writes-rules
     type: text
     title: "In your country, who should write the rules for AI?"
     subtitle: "AI 的規則該由誰來寫？"
     sort_answers: "pick the 3 answers with the clearest reasons"   # a pick
 
-  # Slide 47 — closing
   - id: closing-forward-or-back
     type: text
     title: "Will AI push your future forward, or hold it back?"
