@@ -38,9 +38,23 @@ irm https://claude.ai/install.ps1 | iex             # Claude Code
 
 Close PowerShell and open a new one so it finds the new commands. Then check: `uv --version`, `cloudflared --version`, `claude --version`.
 
-**Linux:** uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`; cloudflared: [downloads](https://developers.cloudflare.com/tunnel/downloads/); Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`.
+**Linux** (Terminal; examples for Ubuntu/Debian, use `dnf` instead of `apt` on Fedora):
 
-Windows is supported but less tested than macOS; do a full run-through (section 8) on the laptop you will present from.
+```bash
+sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh     # uv
+curl -fsSL https://claude.ai/install.sh | bash      # Claude Code
+
+# cloudflared: one file in ~/.local/bin (on an ARM laptop use cloudflared-linux-arm64)
+mkdir -p ~/.local/bin
+curl -fL -o ~/.local/bin/cloudflared \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+chmod +x ~/.local/bin/cloudflared
+```
+
+Close the terminal and open a new one so it finds the new commands. Then check: `uv --version`, `cloudflared --version`, `claude --version`. If `cloudflared` is not found, add `~/.local/bin` to your `PATH`. Other ways to install cloudflared (apt/dnf repository, `.deb`, `.rpm`): [Cloudflare downloads](https://developers.cloudflare.com/tunnel/downloads/).
+
+Windows and Linux are supported but less tested than macOS; do a full run-through (section 8) on the laptop you will present from. On Linux, simple-ars does not keep the laptop awake: turn off automatic sleep and screen blanking in your system settings before the talk.
 
 ### Claude Code login
 

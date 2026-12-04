@@ -14,7 +14,7 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12+ for you)
-- `cloudflared`: macOS `brew install cloudflared`; Windows `winget install --id Cloudflare.cloudflared -e` (other platforms: https://developers.cloudflare.com/tunnel/downloads/)
+- `cloudflared`: macOS `brew install cloudflared`; Windows `winget install --id Cloudflare.cloudflared -e`; Linux: download the single binary (steps in [user manual §1](docs/user-manual.md#1-install-once)) or see https://developers.cloudflare.com/tunnel/downloads/
 - An AI CLI for grouping text answers (optional; polls work without it). Either:
   - [Claude Code](https://claude.com/claude-code) (default), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
   - or Google's [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`), logged in with Google; start with `--ai antigravity`. simple-ars locks its tools (it can't switch them off itself) and tests the lock at startup. Setup: [user manual §1](docs/user-manual.md#or-google-antigravity-cli-instead-of-claude).

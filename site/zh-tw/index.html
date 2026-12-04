@@ -61,10 +61,18 @@
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
 # 然後開一個新的 PowerShell 視窗</code></pre>
-        <p class="note">Linux：請看使用手冊的<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">安裝說明</a>（英文）。</p></li>
+        <div class="os">Linux <span>終端機；以下為 Ubuntu/Debian，Fedora 請把 apt 換成 dnf</span></div>
+<pre><code>sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+mkdir -p ~/.local/bin
+curl -fL -o ~/.local/bin/cloudflared \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+chmod +x ~/.local/bin/cloudflared
+# ARM 筆電請改用 cloudflared-linux-arm64；然後開一個新的終端機</code></pre>
+        <p class="note">Linux 的更多說明：<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">使用手冊</a>（英文）。</p></li>
       <li><b>安裝 AI 工具（選用）。</b>用來把文字題的回答分組成文字雲；只用選擇題可以不裝（見<a href="#no-ai">沒有 AI CLI 也能用</a>）。擇一安裝並登入一次；simple-ars 使用該登入，不會要求 API 金鑰。
         <div class="os">選項 A：Claude Code <span>預設</span></div>
-<pre><code># macOS
+<pre><code># macOS / Linux
 curl -fsSL https://claude.ai/install.sh | bash
 # Windows（PowerShell）
 irm https://claude.ai/install.ps1 | iex
@@ -72,7 +80,7 @@ irm https://claude.ai/install.ps1 | iex
 #（Windows：先開一個新的 PowerShell 視窗）
 claude    # 登入後離開</code></pre>
         <div class="os">選項 B：Google Antigravity CLI <span>使用你的 Google 帳號</span></div>
-<pre><code># macOS
+<pre><code># macOS / Linux
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 # Windows（PowerShell）
 irm https://antigravity.google/cli/install.ps1 | iex

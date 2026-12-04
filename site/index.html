@@ -61,10 +61,18 @@
 winget install --id Cloudflare.cloudflared -e
 winget install --id Git.Git -e
 # then open a new PowerShell window</code></pre>
-        <p class="note">Linux: see the <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">install section</a> of the user manual.</p></li>
+        <div class="os">Linux <span>Terminal; Ubuntu/Debian shown, use dnf on Fedora</span></div>
+<pre><code>sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+mkdir -p ~/.local/bin
+curl -fL -o ~/.local/bin/cloudflared \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+chmod +x ~/.local/bin/cloudflared
+# ARM laptop: use cloudflared-linux-arm64; then open a new terminal</code></pre>
+        <p class="note">More Linux details: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">user manual</a>.</p></li>
       <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple-ars uses that login and never asks for an API key.
         <div class="os">Option A: Claude Code <span>default</span></div>
-<pre><code># macOS
+<pre><code># macOS / Linux
 curl -fsSL https://claude.ai/install.sh | bash
 # Windows (PowerShell)
 irm https://claude.ai/install.ps1 | iex
@@ -72,7 +80,7 @@ irm https://claude.ai/install.ps1 | iex
 # (Windows: open a new PowerShell window first)
 claude    # log in, then quit</code></pre>
         <div class="os">Option B: Google Antigravity CLI <span>uses your Google account</span></div>
-<pre><code># macOS
+<pre><code># macOS / Linux
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 # Windows (PowerShell)
 irm https://antigravity.google/cli/install.ps1 | iex
