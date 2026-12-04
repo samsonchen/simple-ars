@@ -57,6 +57,6 @@ Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv ru
 
 ## Repo hygiene
 
-**Always commit changes when they are done, unless told not to** (Samson, 2026-12-03). One commit per finished change, with a plain-words subject (it becomes a changelog line). Pushing still needs to be asked for.
+**Always commit changes when they are done, unless told not to** (Samson, 2026-12-03). One commit per finished change, with a plain-words subject (it becomes a changelog line). **Never push** unless Samson says so; the only other push is the one `tools/release.py` does when Samson runs it (it pushes `main` with every unpushed commit as its last step).
 
 The current `.gitignore` is a Node template. When adding code, also ignore Python artifacts, `runs/`, and `questions/*.yaml` except `questions/sample.yaml` (design-plan §13).
