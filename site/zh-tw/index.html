@@ -199,10 +199,17 @@ Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? 
       <p>真正決定能撐多少人的是這幾件事：</p>
       <ul>
         <li><b>講者的筆電。</b>所有手機都由同一個程式回應。每支開著頁面的手機每 2 秒問一次「有沒有新狀態？」，100 支手機大約每秒 50 個 request，500 支大約每秒 250 個。大部分回覆是「沒有變」，負擔很小。筆電記得插電、不要闔上螢幕，剪片軟體先關掉。</li>
-        <li><b>筆電的網路。</b>所有手機的流量都經過它。會場有網路線就用網路線。</li>
+        <li><b>執行 simple-ars 那台電腦的網路。</b>所有手機的流量都經過它，請用你能找到最快的網路。會場的 Wi-Fi 常常是最慢的一環。</li>
         <li><b>Quick Tunnel。</b>免費，Cloudflare 對它沒有任何保證。同時最多只能有 200 個還沒收到回應的 HTTP request，超過的會直接被拒絕，不會排隊，手機就會看到錯誤。大場地請改用自己的 Cloudflare named tunnel（<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/tunnel-setup.md">tunnel 說明</a>）。</li>
         <li><b>文字雲。</b>每次 AI 呼叫都會讀目前所有的回答，回答上百筆時文字雲更新會變慢；字放不下時，最小的字會被省略。選擇題沒有這個問題：800 票的長條圖跟 80 票的看起來一樣。</li>
       </ul>
+      <p><b>不一定要在會場執行。</b>如果會場網路慢或不確定，可以在網路比較好的電腦上執行 simple-ars，例如家裡或辦公室的電腦，只把連結帶去會場：</p>
+      <ol>
+        <li>在那台電腦上用固定網址（<code>--cloudflare-tunnel-config</code>）並加上 <code>--no-browser</code> 啟動。Quick Tunnel 也可以，但它重新啟動時網址會變，你就得從那台電腦拿新的連結。</li>
+        <li>從終端機複製 <code>Presenter Remote</code> 和 <code>Audience</code> 兩個連結。那台電腦保持開機、插電、連網，程式不要關。</li>
+        <li>到了會場，在接投影機的筆電上打開 <code>Presenter Remote</code>，切成全螢幕。畫面上的 QR code 指向那台電腦，手機照常掃描加入。也可以把 <code>Audience</code> 連結或它的 QR code 放進簡報。</li>
+      </ol>
+      <p>這樣會場的筆電只負責顯示講者畫面，用的網路流量很少。<code>Presenter Remote</code> 連結只傳給自己：拿到的人都能控制畫面。結果存在執行 simple-ars 的那台電腦上；程式在那裡停了，也要在那裡重新啟動。</p>
       <p>真正的上限還沒有人量過。如果你在 300 人的場合用了，請<a href="https://github.com/samsonchen/simple-ars/issues">開一個 issue</a> 告訴我們結果。如果當掉了也請告訴我們，那份回報更有用。</p>
     </div>
   </section>

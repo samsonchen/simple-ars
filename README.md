@@ -180,9 +180,17 @@ If the call fails, it is tried once more; after that the list keeps the original
 What actually decides how many people it can handle:
 
 - **The presenter's laptop.** One Python process answers every phone. Each open phone page asks "anything new?" every 2 seconds, so 100 phones make about 50 requests a second and 500 phones about 250. Most replies are "nothing changed", which is cheap. Keep the laptop on power, keep the lid open, and close the video editor.
-- **The laptop's internet connection.** Every phone's traffic goes through it. Use a cable if the venue has one. The phones use their own connection (often mobile data).
+- **The internet connection of the computer running simple-ars.** Every phone's traffic goes through it, so give it the fastest connection you can. Venue Wi-Fi is often the slowest part. The phones use their own connection (often mobile data).
 - **The Quick Tunnel.** It's free, and Cloudflare promises nothing about it. A Quick Tunnel allows at most 200 HTTP requests waiting for a response at the same moment. Requests beyond that are refused (HTTP 429), not queued, so phones see errors. For a big room, set up your own Cloudflare named tunnel and start with `--cloudflare-tunnel-config` ([docs/tunnel-setup.md](docs/tunnel-setup.md)).
 - **The word cloud.** Each AI call reads all the answers so far, so with hundreds of answers each call takes longer and the cloud updates less often. The screen also has room for only so many words; when they don't all fit, the smallest ones are left out. Polls don't have this problem: a bar chart of 800 votes looks the same as one of 80.
+
+**You don't have to run it at the venue.** If the venue's network is slow or unknown, run simple-ars on a computer with a better connection, for example your home or office computer, and only take the links to the talk:
+
+1. On that computer, start it with a fixed address and without opening a browser: `uv run simple-ars questions/my-talk.yaml --cloudflare-tunnel-config ~/.cloudflared/my-ars-tunnel.yml --no-browser`. A Quick Tunnel also works, but if it restarts, its address changes and you would need the new links from that computer.
+2. Copy the `Presenter Remote` and `Audience` links from its terminal. Keep the computer on, plugged in and connected; leave the app running.
+3. At the venue, open `Presenter Remote` on the laptop connected to the projector and put it full screen. The QR code on that screen points to the other computer, so phones join as usual. You can also put the `Audience` link or its QR code in your slides.
+
+The venue laptop then only carries the presenter page, which needs very little bandwidth. Send the `Presenter Remote` link only to yourself: anyone who has it controls the screen. Results are saved on the computer running simple-ars, and if the app stops there, it has to be restarted there (in person or over remote access). More in the [user manual](docs/user-manual.md).
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.
 
