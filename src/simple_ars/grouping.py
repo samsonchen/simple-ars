@@ -267,6 +267,7 @@ class ClaudeRunner:
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 self.kill()
                 self.last["killed"] = True
+                await reap(self.proc)
                 raise
             finally:
                 proc, self.proc = self.proc, None
@@ -298,6 +299,16 @@ class ClaudeRunner:
                 p.kill()
             except ProcessLookupError:
                 pass
+
+
+async def reap(proc: asyncio.subprocess.Process | None, timeout: float = 5) -> None:
+    """Wait for a just-killed CLI to exit, so it is collected while its event loop still runs."""
+    if proc is None:
+        return
+    try:
+        await asyncio.wait_for(proc.wait(), timeout)
+    except BaseException:  # timeout, or cancelled again: nothing more to do
+        pass
 
 
 def claude_message(out: bytes, err: bytes) -> str:
@@ -557,3 +568,9 @@ class Grouper:
         kill = getattr(self.run, "kill", None)
         if kill:
             kill()
+
+    async def close(self, timeout: float = 5) -> None:
+        """stop(), then wait for the cancelled call to finish, so its CLI process is collected before exit."""
+        self.stop()
+        if self.task is not None:
+            await asyncio.wait({self.task}, timeout=timeout)

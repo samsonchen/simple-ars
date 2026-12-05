@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .grouping import SCHEMA, TIMEOUT, GroupingError
+from .grouping import SCHEMA, TIMEOUT, GroupingError, reap
 
 DEFAULT_MODEL = "gemini-4-hydrogen-low"
 SORT_MODEL = "gemini-4-hydrogen-medium"  # the sort call needs more judgment than grouping
@@ -129,6 +129,7 @@ class AgyRunner:
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 self.kill()
                 self.last["killed"] = True
+                await reap(self.proc)
                 raise
             finally:
                 proc, self.proc = self.proc, None

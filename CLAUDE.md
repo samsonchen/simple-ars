@@ -22,6 +22,7 @@ Python 3.12+ via `uv`, FastAPI + uvicorn (single worker), `pyyaml`, `segno` (QR 
 
 ```bash
 uv run simple-ars questions/<talk>.yaml [--port 8000] [--cloudflare-tunnel-config FILE | --public-url URL | --no-tunnel] [--resume <run-dir> | --resume-last | --new-session]
+uv run simple-ars-report [runs/<ts>] [--no-ai | --ai antigravity]   # PDF report of a run (also offered on Ctrl-C)
 uv run pytest                                   # unit + API tests
 uv run pytest tests/test_state.py::test_name    # single test
 uv run python tests/load_test.py                # 100 simulated phones through the public URL; pass = 0 errors, p95 < 500 ms
@@ -35,7 +36,7 @@ Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv ru
 ## Architecture (big picture)
 
 - **One process, all state in memory** behind one `asyncio.Lock`. It supervises two kinds of child processes: `cloudflared` (restarted with back-off; URL changes on restart → QR cache cleared, `v` bumped) and short-lived `claude -p` calls. Both must be killed on Ctrl-C.
-- **Persistence** per run in `runs/<YYYYMMDD-HHMMSS>/`: append-only `events.jsonl` (flushed every write), `state.json` rewritten atomically after every change (enables crash resume with same presenter key, tokens, session and votes), `sessions.csv`/`answers.csv` (UTF-8 with BOM) written on session end.
+- **Persistence** per run in `runs/<YYYYMMDD-HHMMSS>/`: append-only `events.jsonl` (flushed every write), `state.json` rewritten atomically after every change (enables crash resume with same presenter key, tokens, session and votes), `sessions.csv`/`answers.csv` (UTF-8 with BOM) written on session end. After Ctrl-C the terminal offers a PDF report (`report.py`, default no; `ars_report_<run>.pdf`, printed by a headless Chromium-family browser, HTML if none) with one AI summary call using the run's runner (Sonnet / agy sort model).
 - **Presenter state machine** per question: Idle → Voting → Stopped → (Clear) → Idle. Prev/Next allowed only in Idle/Stopped. Arriving at a question or Clear always creates a new **session**; votes are one per device **per session**. Every presenter action carries `session_id`; mismatch → `409 stale`, disallowed action → `409 not_allowed` (this makes double taps harmless). Server enforces all rules regardless of UI.
 - **Title page**: the run opens on it (`current_index == -1`, no session, `engine.current is None`). Only Next is allowed there, with `session_id: null`; Previous from Q1 returns to it. The file's top-level `code` is the one session code for the whole talk (`Engine.join_code`; made up at start if missing). It and one QR code (`/qr/home.svg` → `/join?code=…`) are shown on every screen. Questions have no codes (decisions.md Q6, 2026-12-02).
 - **Phones follow the presenter**: `/api/current` and the question-state `current` field say where the presenter is; whenever that is another question (any state), the phone page `location.replace`s itself there. There is no [Go to current question →] button any more. The QR code opens `/join?code=<session code>`, which sends the phone to the landing page, which moves to the current question.

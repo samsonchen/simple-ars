@@ -14,6 +14,7 @@ dependencies = [
 
 [project.scripts]
 simple-ars = "simple_ars.__main__:main"
+simple-ars-report = "simple_ars.report:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.27"]

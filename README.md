@@ -129,6 +129,18 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 - `answers.csv`: every text answer, with its AI term and theme
 - `ai_calls.jsonl`: every `claude -p` call in full: prompt, model output, what the server kept, time, cost, errors
 - `state.json`: current position, for crash recovery
+- `ars_report_<YYYYMMDD-HHMMSS>.pdf`: the PDF report, if you asked for one
+
+**PDF report.** When you press Ctrl-C, simple-ars asks `Make a PDF report of this run with an AI summary? [y/N]`. Enter means no. The report has every question's results, the AI themes, every text answer in the AI's order with its picks highlighted, and a short AI summary of the whole talk and of each question (one extra call with Sonnet, or Antigravity's sort model; marked in the report as AI-written). To make one later, or again:
+
+```bash
+uv run simple-ars-report runs/20261204-140544             # summary by the AI the run used
+uv run simple-ars-report                                  # the newest run under runs/
+uv run simple-ars-report runs/20261204-140544 --no-ai     # results only, no AI call
+uv run simple-ars-report runs/20261204-140544 --ai antigravity
+```
+
+The PDF is printed by Chrome, Edge, Chromium or Brave, without opening a window. If none is installed, the report is saved as HTML to open and print to PDF yourself; set `SIMPLE_ARS_BROWSER` to a browser's path to pick one.
 
 ## If it stops by accident
 

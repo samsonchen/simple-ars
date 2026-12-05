@@ -320,6 +320,32 @@ Each run has its own folder, `runs/<date-time>/`:
 | `events.jsonl` | Every action and vote, in order. |
 | `ai_calls.jsonl` | Every Claude call in full: prompt, output, time, cost, errors. |
 | `state.json` | Where the run was, saved after every change. |
+| `ars_report_<date-time>.pdf` | The PDF report, if you made one (below). |
+
+**PDF report.** When you press Ctrl-C, simple-ars asks:
+
+```
+Make a PDF report of this run with an AI summary? [y/N]
+```
+
+Enter means no. Type `y` for a report with:
+
+- the number of questions and responses, and an estimate of how many phones answered (simple-ars only sees phones that answer, so phones that only opened the page are not counted);
+- a short AI summary of the whole talk, and one for each question, marked as AI-written;
+- each poll's results as a bar chart, and each text question's themes and every answer, in the AI's order, with its picks highlighted.
+
+The summary is one more AI call over all the answers, with Sonnet (Antigravity: its sort model). It usually takes 10–30 seconds, and with Antigravity up to a minute, including the safety test. If it fails, the report is made without it. The call is saved in `ai_calls.jsonl` like the others. If AI grouping was unavailable during the talk, the question says `Make a PDF report of this run?` and the report has no summary.
+
+To make a report later, or again (for example after you have logged in to Claude):
+
+```bash
+uv run simple-ars-report runs/20261204-140544             # summary by the AI the run used
+uv run simple-ars-report                                  # the newest run under runs/
+uv run simple-ars-report runs/20261204-140544 --no-ai     # results only, no AI call
+uv run simple-ars-report runs/20261204-140544 --ai antigravity
+```
+
+It writes `runs/20261204-140544/ars_report_20261204-140544.pdf` (`--out FILE` to put it elsewhere). The PDF is printed by Chrome, Edge, Chromium or Brave without opening a window. If none is installed, you get the same report as an HTML file: open it in a browser and print it to PDF. To choose the browser, set `SIMPLE_ARS_BROWSER` to its path.
 
 ---
 

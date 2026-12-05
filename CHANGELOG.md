@@ -6,6 +6,8 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+- PDF report of a run, with an AI summary: offered when you press Ctrl-C (Enter skips it), or later with `uv run simple-ars-report runs/<folder>`.
+
 ## 0.8.0 — 2026-12-04
 
 ### Commits

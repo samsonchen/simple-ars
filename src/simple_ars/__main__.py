@@ -23,6 +23,7 @@ from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL, SORT_MODEL as AGY_S
 from .antigravity import AgyRunner, tools_locked
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
+from .report import offer_report
 from .state import Engine
 from .storage import RunStorage, latest_run, read_state
 from .tunnel import NamedTunnel, QuickTunnel, TunnelSetupError, preflight, read_named_config, wait_healthy
@@ -177,6 +178,10 @@ def main(argv: list[str] | None = None) -> None:
         engine.shutdown()
         storage.close()
         print("\nsimple-ars stopped. Results:", run_dir)
+    if code == 0:
+        # The same AI CLI as grouping, already checked at start (for agy: its tool lock too); none if it failed.
+        runner = getattr(app.state, "runner", None) if engine.ai_available else None
+        offer_report(run_dir, runner)
     sys.exit(code)
 
 
@@ -306,6 +311,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
         AgyRunner(model=args.ai_model) if args.ai == "antigravity" else ClaudeRunner()
     )
     grouper = Grouper(engine, app.state.lock, runner)
+    app.state.runner = runner  # reused for the report's AI summary after Ctrl-C
 
     def log_check(kind: str, ok: bool, why: str) -> None:
         last = runner.last or {}
@@ -412,11 +418,13 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     try:
         await task
     finally:
-        grouper.stop()  # kills a running `claude -p` / `agy -p`
+        await grouper.close()  # kills a running `claude -p` / `agy -p` and waits for it to exit
         if tunnel:
             await tunnel.stop()
         for t in side_tasks:
             t.cancel()
+        if side_tasks:  # e.g. the startup AI check, still waiting for its CLI
+            await asyncio.wait(side_tasks, timeout=5)
     return 0
 
 
