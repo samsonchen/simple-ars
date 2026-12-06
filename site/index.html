@@ -125,6 +125,7 @@ questions:
         <li><b>Grouping of similar answers.</b> Only identical answers merge, so "coding" and "寫程式" stay separate words.</li>
         <li><b>The themes list</b> beside the cloud.</li>
         <li><b>Sorting the revealed answers</b> (<code>sort_answers</code>): they stay in the order they came in.</li>
+        <li><b>The AI summary in the PDF report.</b> The report still has every result and answer.</li>
         <li><b>Automatic hiding of abusive answers.</b> Tip: add <code>hide_results: true</code> and check the answers before revealing them; click a word to hide it.</li>
       </ul>
     </div>
@@ -179,6 +180,13 @@ questions:
         <figcaption><b>Open text</b> <span class="type">text</span><br>A short answer, up to 140 characters, in any language.</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="report">
+    <h2>After the talk: PDF report</h2>
+    <p class="sub">Results are saved in <code>runs/&lt;date-time&gt;/</code> as CSV files that open in Excel. For something to read or share, ask for a PDF report.</p>
+    <p>When you press Ctrl-C, simple-ars asks <code>Make a PDF report of this run with an AI summary? [y/N]</code>. Enter skips it. Type <code>y</code> and you get <code>ars_report_&lt;date-time&gt;.pdf</code> in the run folder: every poll's results, every text answer with its themes and the AI's picks, and a short AI summary of the talk and of each question, marked as AI-written. It is written in your question file's <code>language</code> (English, Traditional Chinese, or both). To make one later, or again: <code>uv run simple-ars-report runs/&lt;folder&gt;</code> (add <code>--no-ai</code> to skip the summary).</p>
+    <p class="note">The PDF is printed by Chrome, Edge, Chromium or Brave without opening a window. Without one of them you get the same report as an HTML file to print yourself.</p>
   </section>
 
   <section id="restart">

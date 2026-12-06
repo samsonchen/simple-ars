@@ -125,6 +125,7 @@ questions:
         <li><b>相似回答不會合併。</b>只有完全相同的回答會合併，例如「寫程式」和「coding」會是兩個詞。</li>
         <li><b>沒有主題列表。</b></li>
         <li><b>不會排序公開的回答</b>（<code>sort_answers</code>）：回答維持收到的順序。</li>
+        <li><b>PDF 報告沒有 AI 摘要。</b>報告仍然有所有結果和回答。</li>
         <li><b>不會自動隱藏不當回答。</b>建議在題目加上 <code>hide_results: true</code>，先看過回答再公開；點一下文字雲裡的詞就能隱藏它。</li>
       </ul>
     </div>
@@ -179,6 +180,13 @@ questions:
         <figcaption><b>開放式回答</b> <span class="type">text</span><br>簡短回答，最多 140 字，中英文都可以。</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="report">
+    <h2>演講之後：PDF 報告</h2>
+    <p class="sub">結果存在 <code>runs/&lt;日期-時間&gt;/</code>，CSV 檔可以直接用 Excel 開啟。如果要閱讀或分享，可以產生 PDF 報告。</p>
+    <p>按下 Ctrl-C 時，simple-ars 會問 <code>Make a PDF report of this run with an AI summary? [y/N]</code>。直接按 Enter 就是不產生。輸入 <code>y</code>，執行資料夾裡就會多一份 <code>ars_report_&lt;日期-時間&gt;.pdf</code>：每個選擇題的結果、每則文字回答和它的主題、AI 選出的回答，以及 AI 寫的整場摘要和每題摘要（會標示是 AI 寫的）。報告使用題目檔的 <code>language</code> 設定（英文、繁體中文或雙語）。之後要產生或重新產生：<code>uv run simple-ars-report runs/&lt;資料夾&gt;</code>（加上 <code>--no-ai</code> 就不寫摘要）。</p>
+    <p class="note">PDF 由 Chrome、Edge、Chromium 或 Brave 在背景列印，不會開出視窗。如果都沒有安裝，會改存成 HTML 檔，請自己用瀏覽器列印成 PDF。</p>
   </section>
 
   <section id="restart">
