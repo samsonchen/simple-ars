@@ -191,15 +191,15 @@ and opens the presenter page in your browser. Put that page on the projector, fu
 
 **Running it on another computer.** You don't have to run simple-ars at the venue. Every phone's traffic goes through the computer running it, so that computer should have the fastest connection you can get, and venue Wi-Fi is often slow or unknown. You can run it on a computer with a better connection, for example your home or office computer, and only take the links to the talk:
 
-1. On that computer, start it with a fixed address and `--no-browser`, for example `uv run simple-ars questions/my-talk.yaml --cloudflare-tunnel-config ~/.cloudflared/my-ars-tunnel.yml --no-browser`.
-2. Copy the `Presenter Remote` and `Audience` links from its terminal. Keep the computer on, plugged in and connected, and leave the app running.
+1. On that computer, start simple-ars as usual and add `--no-browser`, for example `uv run simple-ars questions/my-talk.yaml --no-browser`.
+2. Copy the `Presenter Remote` and `Audience` links from its terminal. Open `Presenter Remote` on another device and send a test vote from your phone before you leave.
 3. At the venue, open `Presenter Remote` on the laptop connected to the projector and put it full screen. The QR code on that screen points to the other computer, so phones join as usual. You can also put the `Audience` link or its QR code in your slides.
 
 The phones then talk to the other computer, and the venue laptop only carries the presenter page, which needs very little bandwidth. Keep in mind:
 
+- Once you are at the venue, you probably can't restart simple-ars on the other computer. Set it up to keep running: plugged in, on a reliable connection, terminal left open, and nobody using or shutting down that computer. simple-ars keeps macOS and Windows awake by itself.
+- If you can, arrange a way to reach that computer during the talk: someone on site, or remote access. If the app stops, it has to be restarted there (press Enter to resume). If the tunnel restarts, the Quick Tunnel address changes and the new `Presenter Remote` link is printed only in that terminal.
 - Anyone with the `Presenter Remote` link controls the screen. Send it privately.
-- If the Quick Tunnel restarts, the address changes and your presenter page loses contact. The other computer's terminal prints the new `Presenter Remote` link. A stable address (`--cloudflare-tunnel-config`, or `--public-url` with your own tunnel) avoids this.
-- If the app stops there, someone has to restart it there (and press Enter to resume), in person or over remote access.
 - Claude Code must be logged in on that computer, and the results are saved there.
 
 Options:

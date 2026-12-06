@@ -198,11 +198,11 @@ What actually decides how many people it can handle:
 
 **You don't have to run it at the venue.** If the venue's network is slow or unknown, run simple-ars on a computer with a better connection, for example your home or office computer, and only take the links to the talk:
 
-1. On that computer, start it with a fixed address and without opening a browser: `uv run simple-ars questions/my-talk.yaml --cloudflare-tunnel-config ~/.cloudflared/my-ars-tunnel.yml --no-browser`. A Quick Tunnel also works, but if it restarts, its address changes and you would need the new links from that computer.
-2. Copy the `Presenter Remote` and `Audience` links from its terminal. Keep the computer on, plugged in and connected; leave the app running.
+1. On that computer, start simple-ars as usual and add `--no-browser`, for example `uv run simple-ars questions/my-talk.yaml --no-browser`.
+2. Copy the `Presenter Remote` and `Audience` links from its terminal. Open `Presenter Remote` on another device and send a test vote from your phone before you leave.
 3. At the venue, open `Presenter Remote` on the laptop connected to the projector and put it full screen. The QR code on that screen points to the other computer, so phones join as usual. You can also put the `Audience` link or its QR code in your slides.
 
-The venue laptop then only carries the presenter page, which needs very little bandwidth. Send the `Presenter Remote` link only to yourself: anyone who has it controls the screen. Results are saved on the computer running simple-ars, and if the app stops there, it has to be restarted there (in person or over remote access). More in the [user manual](docs/user-manual.md).
+The venue laptop then only carries the presenter page, which needs very little bandwidth. Once you are at the venue, you probably can't restart simple-ars on the other computer, so set it up to keep running: plugged in, on a reliable connection, terminal left open, and nobody using or shutting down that computer (simple-ars keeps macOS and Windows awake by itself). If you can, arrange a way to reach it: someone on site, or remote access. Send the `Presenter Remote` link only to yourself: anyone who has it controls the screen. Results are saved on the computer running simple-ars. More in the [user manual](docs/user-manual.md).
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.
 
