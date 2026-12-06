@@ -6,7 +6,18 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-06
+
 - PDF report of a run, with an AI summary: offered when you press Ctrl-C (Enter skips it), or later with `uv run simple-ars-report runs/<folder>`.
+
+### Commits
+
+- CLAUDE.md: commit every change, never push unless asked or by the release script (02463fa)
+- Linux install steps in the user manual, README and website (841d6a1)
+- Docs: use the fastest network you can, and how to run simple-ars at home or the office instead of the venue (2bf66af)
+- PDF report of a run with an AI summary: offered on Ctrl-C (Enter skips it), or later with simple-ars-report (42d968f)
+- PDF report follows the question file's language (en, zh-TW or bilingual); runs now save the language in state.json (19d9115)
+- Website: mention the PDF report (db29b8d)
 
 ## 0.8.0 — 2026-12-04
 
