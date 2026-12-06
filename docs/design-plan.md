@@ -366,7 +366,7 @@ Added 2026-12-03 (decisions.md Q32). For a text question with `sort_answers`, af
 ## 9. Persistence and crash recovery
 
 - `events.jsonl`, one JSON object per line, flushed on every write. Types: `run_started`, `file_reloaded`, `file_reload_failed`, `session_started`, `voting_started`, `vote`, `voting_stopped`, `session_ended` (with reason `clear | navigate | reload | shutdown`), `term_hidden`, `term_unhidden`, `grouping_result`, `grouping_failed`, `tunnel_url`.
-- `state.json` is rewritten atomically (write to a temp file, then rename) after every state change: `presenter_key`, `run_secret`, `question_file`, `current_index`, `current_question_id`, the full live session, `session_counter`.
+- `state.json` is rewritten atomically (write to a temp file, then rename) after every state change: `presenter_key`, `run_secret`, `question_file`, `language` and `title` (the file's, so a report made later without the file still uses the talk's language; 2026-12-06), `current_index`, `current_question_id`, the full live session, `session_counter`.
 - Resume: load `state.json`, re-validate the YAML, find the question by `current_question_id`, and restore the session as it was. Phones keep their cookies, so they can't vote twice.
 - On `session_ended`, append a row to `sessions.csv` (and rows to `answers.csv` for text). CSVs are UTF-8 with a BOM, so Excel opens Chinese correctly.
 

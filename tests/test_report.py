@@ -68,7 +68,7 @@ def test_load_run_reads_results_from_the_run_folder(run_dir):
 def test_load_run_without_the_question_file_still_works(run_dir, tmp_path):
     (tmp_path / "talk.yaml").unlink()
     run = report.load_run(run_dir)
-    assert run.title == run_dir.name
+    assert run.title == "Report talk"  # saved in state.json
     assert run.rounds[0].options == ["Option 1", "Option 2"] and run.rounds[0].title == "Pick one?"
 
 
@@ -188,3 +188,60 @@ def test_report_command_finds_the_newest_run(run_dir, monkeypatch):
 def test_report_command_rejects_ai_model_without_antigravity():
     with pytest.raises(SystemExit):
         report.parse_args(["runs/x", "--ai-model", "m"])
+
+
+def test_state_json_keeps_the_question_file_language(run_dir):
+    state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
+    assert state["language"] == "en" and state["title"] == "Report talk"
+    started = json.loads((run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert started["type"] == "run_started" and started["language"] == "en"
+
+
+def _set_language(run_dir, tmp_path, language):
+    (tmp_path / "talk.yaml").write_text(QUESTIONS.replace("language: en", f"language: {language}"), encoding="utf-8")
+    state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
+    state["language"] = language
+    (run_dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+
+def test_report_text_follows_zh_tw(run_dir, tmp_path):
+    _set_language(run_dir, tmp_path, "zh-TW")
+    run = report.load_run(run_dir)
+    doc = report.render_html(run, {"overall": "藍色勝出。", "questions": {}}, "Claude (sonnet)")
+    assert run.language == "zh-TW" and 'lang="zh-Hant-TW"' in doc
+    assert "AI 摘要" in doc and "每題回應數" in doc and "所有回答" in doc and "分鐘" in doc
+    assert "Responses per question" not in doc and "All answers" not in doc
+    assert "Traditional Chinese (Taiwan)" in report.build_summary_prompt(run)
+
+
+def test_report_text_follows_bilingual(run_dir, tmp_path):
+    _set_language(run_dir, tmp_path, "bilingual")
+    run = report.load_run(run_dir)
+    doc = report.render_html(run)
+    assert "Responses per question / 每題回應數" in doc
+    assert "different device IDs answered" in doc and "不同的裝置 ID" in doc and "<br>" in doc
+    assert "English, then the same text in Traditional Chinese" in report.build_summary_prompt(run)
+
+
+def test_language_saved_in_the_run_wins_when_the_question_file_is_gone(run_dir, tmp_path):
+    _set_language(run_dir, tmp_path, "zh-TW")
+    (tmp_path / "talk.yaml").unlink()
+    run = report.load_run(run_dir)
+    assert run.language == "zh-TW" and run.title == "Report talk"
+    assert run.rounds[0].options == ["選項 1", "選項 2"]
+
+
+def test_old_runs_without_a_saved_language_use_the_question_file(run_dir, tmp_path):
+    _set_language(run_dir, tmp_path, "zh-TW")
+    state = json.loads((run_dir / "state.json").read_text(encoding="utf-8"))
+    del state["language"]
+    (run_dir / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    assert report.load_run(run_dir).language == "zh-TW"
+    assert report.run_language({}, None, []) == "en"
+    assert report.run_language({"language": "fr"}, None, [{"type": "run_started", "language": "bilingual"}]) == "bilingual"
+
+
+def test_bilingual_meta_line_is_not_nested(run_dir, tmp_path):
+    _set_language(run_dir, tmp_path, "bilingual")
+    doc = report.render_html(report.load_run(run_dir))
+    assert "min / " not in doc and " min · " in doc and " 分鐘 · " in doc

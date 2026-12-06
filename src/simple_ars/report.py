@@ -75,11 +75,11 @@ Return:
    counts show. At most {question_max} characters each.
 
 Use only numbers that appear in the data. Do not invent answers. You may quote a short answer exactly as written.
-Write in {language_rule}. Plain sentences, no Markdown. Any Chinese is Traditional Chinese as used in Taiwan.
-Never use Simplified Chinese.
+Write in {language_rule}. Plain sentences, no Markdown. Any Chinese is Traditional Chinese as used in Taiwan,
+with full-width punctuation (，。、「」). Never use Simplified Chinese.
 """
 
-# Fixed report text: (English, 繁體中文). bilingual files use English.
+# Fixed report text: (English, 繁體中文), in the question file's `language`: en, zh-TW, or bilingual (both).
 TEXT = {
     "kicker": ("simple-ars · audience response report", "simple-ars · 即時投票報告"),
     "questions_asked": ("questions asked", "個題目"),
@@ -113,12 +113,38 @@ TEXT = {
     "hidden_ai": ("Hidden from the screen by the AI", "被 AI 從畫面上隱藏"),
     "hidden_presenter": ("Hidden from the screen by the presenter", "被講者從畫面上隱藏"),
     "no_answers": ("No responses.", "沒有回應。"),
+    "option": ("Option {n}", "選項 {n}"),
+    "minutes": ("{d} min", "{d} 分鐘"),
 }
+# Sentences: bilingual puts the Chinese on its own line instead of after " / ".
+LONG = {"phones_note", "ai_written", "voting_from", "picks", "no_answers", "meta"}
+LANGUAGES = ("en", "zh-TW", "bilingual")
+
+
+def pair(key: str, **kw: Any) -> tuple[str, str]:
+    """Both wordings, for a value that goes inside another tr() (it picks the matching one)."""
+    return TEXT[key][0].format(**kw), TEXT[key][1].format(**kw)
 
 
 def tr(key: str, language: str, **kw: Any) -> str:
-    en, zh = TEXT[key]
-    return (zh if language == "zh-TW" else en).format(**kw)
+    """kw values may be (English, 中文) pairs from pair(): each side of the text gets its own wording."""
+    en = TEXT[key][0].format(**{k: v[0] if isinstance(v, tuple) else v for k, v in kw.items()})
+    zh = TEXT[key][1].format(**{k: v[1] if isinstance(v, tuple) else v for k, v in kw.items()})
+    if language == "zh-TW":
+        return zh
+    if language == "bilingual":
+        return f"{en}\n{zh}" if key in LONG else f"{en} / {zh}"
+    return en
+
+
+def run_language(state: dict, qfile_language: str | None, events: list[dict]) -> str:
+    """The talk's language: saved in state.json (since 2026-12-06), else the question file's, else the run's
+    run_started event, else English."""
+    for lang in (state.get("language"), qfile_language,
+                 next((e.get("language") for e in events if e.get("type") == "run_started"), None)):
+        if lang in LANGUAGES:
+            return lang
+    return "en"
 
 
 # ---- reading a run ---------------------------------------------------------
@@ -228,6 +254,7 @@ def load_run(run_dir: str | Path) -> Run:
             stops.append(e["at"])
         elif t == "vote":
             votes.append(e)
+    language = run_language(state, qfile.language if qfile else None, events)
     for c in _read_jsonl(d / "ai_calls.jsonl"):
         if c.get("kind") == "startup_check" and c.get("ok"):
             ai = c.get("ai")
@@ -255,7 +282,7 @@ def load_run(run_dir: str | Path) -> Run:
             if q is not None and len(q.options) == len(r.counts):
                 r.options = list(q.options)
             else:
-                r.options = [f"Option {i + 1}" for i in range(len(r.counts))]
+                r.options = [tr("option", language, n=i + 1) for i in range(len(r.counts))]
         else:
             r.terms = [{"label": t.get("label", ""), "count": int(t.get("count", 0)), "hidden": bool(t.get("hidden"))}
                        for t in results.get("terms") or []]
@@ -268,13 +295,13 @@ def load_run(run_dir: str | Path) -> Run:
         rounds.append(r)
     for r in rounds:  # label repeats: "Q3 (round 2)"
         if asked[r.question_id] > 1:
-            r.label = f"{r.label} ({tr('round', qfile.language if qfile else 'en', n=nth[r.session_id])})"
+            r.label = f"{r.label} ({tr('round', language, n=nth[r.session_id])})"
 
     return Run(
         dir=d,
-        title=qfile.title if qfile else d.name,
+        title=qfile.title if qfile else state.get("title") or d.name,
         subtitle=qfile.subtitle if qfile else "",
-        language=qfile.language if qfile else "en",
+        language=language,
         rounds=rounds,
         responses=len(votes),
         device_ids=len({v["device_id"] for v in votes if v.get("device_id")}),
@@ -389,7 +416,9 @@ def _record(run_dir: Path, runner: Any, prompt: str, model: str | None, seconds:
 
 # ---- HTML ------------------------------------------------------------------
 
-E = html.escape
+def E(s: Any) -> str:
+    """Escape for HTML; a line break (bilingual sentences) becomes <br>."""
+    return html.escape(str(s)).replace("\n", "<br>")
 
 CSS = """
 @page { size: A4; margin: 16mm 15mm; }
@@ -509,7 +538,7 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
         dur = ""
         if start and stop:
             secs = int((stop - start).total_seconds())
-            dur = f"{secs // 60}:{secs % 60:02d} min"
+            dur = pair("minutes", d=f"{secs // 60}:{secs % 60:02d}")
         h.append(f'<p class="meta">{E(tr("meta", lang, n=r.total, dur=dur or "-", at=_hm(r.started_at)))}</p>')
         if per.get(qid):
             h.append(_summary_block(per[qid], by))
@@ -547,7 +576,7 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
         h.append("</section>")
         parts.append("".join(h))
 
-    html_lang = "zh-Hant-TW" if lang == "zh-TW" else "en"
+    html_lang = "zh-Hant-TW" if lang == "zh-TW" else "en"  # bilingual: English first
     return (f'<!DOCTYPE html><html lang="{html_lang}"><head><meta charset="utf-8">'
             f"<title>{E(run.title)}</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>")
 

@@ -206,7 +206,8 @@ class Engine:
 
     def start(self) -> None:
         """Begin a fresh run on the title page."""
-        self.sink.event("run_started", question_file=self.question_file, questions=len(self.qfile.questions))
+        self.sink.event("run_started", question_file=self.question_file, questions=len(self.qfile.questions),
+                        language=self.qfile.language)
         self._changed()
 
     def resume(self, snap: dict) -> str:
@@ -543,6 +544,8 @@ class Engine:
             "presenter_key": self.presenter_key,
             "run_secret": self.run_secret.hex(),
             "question_file": self.question_file,
+            "language": self.qfile.language,  # so a report made later uses the talk's language (report.py)
+            "title": self.qfile.title,
             "generated_code": self.generated_code,
             "current_index": self.current_index,
             "current_question_id": self.current.id if self.current else None,
