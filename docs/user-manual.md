@@ -54,7 +54,7 @@ chmod +x ~/.local/bin/cloudflared
 
 Close the terminal and open a new one so it finds the new commands. Then check: `uv --version`, `cloudflared --version`, `claude --version`. If `cloudflared` is not found, add `~/.local/bin` to your `PATH`. Other ways to install cloudflared (apt/dnf repository, `.deb`, `.rpm`): [Cloudflare downloads](https://developers.cloudflare.com/tunnel/downloads/).
 
-Linux has been tested with the Quick Tunnel and Claude Code (on an ARM64 machine); the PDF report has not been tried there yet. Windows is supported but less tested than macOS. On any of them, do a full run-through (section 8) on the computer you will present from. On Linux, simple-ars does not keep the laptop awake: turn off automatic sleep and screen blanking in your system settings before the talk.
+Linux has been tested with the Quick Tunnel and Claude Code (on an ARM64 machine); the PDF report needs Chromium there (section 6), otherwise you get HTML. Windows is supported but less tested than macOS. On any of them, do a full run-through (section 8) on the computer you will present from. On Linux, simple-ars does not keep the laptop awake: turn off automatic sleep and screen blanking in your system settings before the talk.
 
 ### Claude Code login
 
@@ -347,7 +347,7 @@ uv run simple-ars-report runs/20261204-140544 --no-ai     # results only, no AI 
 uv run simple-ars-report runs/20261204-140544 --ai antigravity
 ```
 
-It writes `runs/20261204-140544/ars_report_20261204-140544.pdf` (`--out FILE` to put it elsewhere). The PDF is printed by Chrome, Edge, Chromium or Brave without opening a window. If none is installed, you get the same report as an HTML file: open it in a browser and print it to PDF. To choose the browser, set `SIMPLE_ARS_BROWSER` to its path.
+It writes `runs/20261204-140544/ars_report_20261204-140544.pdf` (`--out FILE` to put it elsewhere). The PDF is printed by Chrome, Edge, Chromium or Brave without opening a window. If none is installed, you get the same report as an HTML file: open it in a browser and print it to PDF. To choose the browser, set `SIMPLE_ARS_BROWSER` to its path. Linux usually comes with Firefox only, which can't print the PDF: install Chromium (`sudo apt install chromium-browser` or `sudo snap install chromium`). Google Chrome has no ARM64 Linux build, so use Chromium on ARM computers.
 
 ---
 
