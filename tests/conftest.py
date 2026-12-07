@@ -54,3 +54,19 @@ def engine_sorting(qfile, sink):
     e.start()
     e.action("next", None)
     return e
+
+
+NAMED = SAMPLE.replace("language: en\n", "language: en\naudience: named\n") + """  - id: board
+    type: scoreboard
+    title: Top guests
+"""
+
+
+@pytest.fixture
+def engine_named(sink):
+    """A named run (guest names, scoreboard as the 4th item), standing on q1."""
+    e = Engine(parse_questions(NAMED)[0], run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    return e

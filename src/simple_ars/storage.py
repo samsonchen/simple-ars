@@ -50,6 +50,16 @@ class RunStorage:
                 w.writerow(header)
             w.writerows(rows)
 
+    def write_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None:
+        """Replace the whole file (names.csv, scores.csv), atomically."""
+        path = self.dir / name
+        tmp = path.with_suffix(".csv.tmp")
+        with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(header)
+            w.writerows(rows)
+        os.replace(tmp, path)
+
     def forget_session_rows(self, session_id: int) -> None:
         """Drop one round's rows from sessions.csv and answers.csv. Used when a resumed run reopens a round
         that Ctrl-C had closed with reason "shutdown": it gets its real row when it ends again."""
@@ -98,6 +108,7 @@ class NullStorage:
         self.events: list[dict] = []
         self.snapshot: dict | None = None
         self.csv: dict[str, list[list[Any]]] = {}
+        self.files: dict[str, list[list[Any]]] = {}
         self.ai_calls: list[dict] = []
 
     def event(self, type_: str, **data: Any) -> None:
@@ -111,6 +122,9 @@ class NullStorage:
 
     def append_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None:
         self.csv.setdefault(name, []).extend(rows)
+
+    def write_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None:
+        self.files[name] = [header, *rows]
 
     def close(self) -> None:
         pass

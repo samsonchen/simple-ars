@@ -11,7 +11,7 @@ from simple_ars.questions import parse_questions
 from simple_ars.state import Engine, make_token
 from simple_ars.storage import NullStorage, RunStorage, latest_run
 
-from conftest import SAMPLE
+from conftest import NAMED, SAMPLE
 
 
 def act(e, action):
@@ -110,7 +110,7 @@ def test_shutdown_rows_of_the_resumed_round_are_removed(tmp_path, qfile):
         rows = list(csv.reader(f))
     assert [r[0] for r in rows] == ["session_id", "1"]
     with open(tmp_path / "answers.csv", encoding="utf-8-sig", newline="") as f:
-        assert [r[0] for r in csv.reader(f)] == ["session_id"]
+        assert [r[0] for r in csv.reader(f)] == ["session_id", "1"]  # round 1 (a poll) is kept
     assert open(tmp_path / "sessions.csv", "rb").read(3) == b"\xef\xbb\xbf"  # still opens in Excel
     st.close()
 
@@ -258,3 +258,14 @@ def test_resume_last_flag_picks_last_run_without_asking(tmp_path, monkeypatch, c
     for extra in (["--no-tunnel"], []):
         args = parse_args(["q.yaml", "--runs-dir", str(tmp_path), "--resume-last", *extra])
         assert m.choose_resume_dir(args, qf) == newest
+
+
+def test_players_survive_resume(engine_named):
+    e = engine_named
+    e.set_name("d1", "Amy"); e.set_name("d2", "Bo")
+    e.names_checked([("d1", "Amy", "ok", ""), ("d2", "Bo", "rejected", "rude")], 1.0)
+    act(e, "start"); vote(e, "d1", option=0); act(e, "stop")
+    e2, _ = restart(e, text=NAMED)
+    assert [(g.name, g.number, g.check) for g in e2.players.guests.values()] == [("Amy", 1, "ok"), ("Bo", 2, "rejected")]
+    assert set(e2.players.records["q1"]["entries"]) == {"d1"}
+    assert e2.display("d2") == "Guest 2"

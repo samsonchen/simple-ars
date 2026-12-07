@@ -245,3 +245,13 @@ def test_bilingual_meta_line_is_not_nested(run_dir, tmp_path):
     _set_language(run_dir, tmp_path, "bilingual")
     doc = report.render_html(report.load_run(run_dir))
     assert "min / " not in doc and " min · " in doc and " 分鐘 · " in doc
+
+
+def test_report_ignores_choice_rows_in_answers_csv(run_dir):
+    import csv
+    with open(run_dir / "answers.csv", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert {r["answer"] for r in rows if r["question_id"] == "pick"} == {"Blue"}  # the engine wrote choice rows
+    poll, text = report.load_run(run_dir).rounds
+    assert poll.counts == [0, 2] and poll.answers == []
+    assert text.total == 3 and len(text.answers) == 3

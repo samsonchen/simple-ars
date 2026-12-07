@@ -15,7 +15,9 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from .cloud import raw_term, raw_terms
-from .grouping import term_lines
+from .grouping import MAX_FAILURES, term_lines
+from .i18n import ui_strings
+from .players import NAME_MAX, Players, seconds_between
 from .questions import Question, QuestionFile
 from .storage import now_iso
 
@@ -28,6 +30,7 @@ class Sink(Protocol):
     def event(self, type_: str, **data: Any) -> None: ...
     def save_state(self, snapshot: dict) -> None: ...
     def append_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None: ...
+    def write_csv(self, name: str, header: list[str], rows: list[list[Any]]) -> None: ...
     def ai_call(self, record: dict) -> None: ...
 
 
@@ -43,7 +46,7 @@ class ActionError(Exception):
 
 
 class VoteError(Exception):
-    """Vote refused. code: not_open | stale_session | already_voted | invalid | rate_limited."""
+    """Vote or name refused. code: not_open | stale_session | already_voted | invalid | rate_limited | name_required | not_named."""
 
     def __init__(self, code: str):
         self.code = code
@@ -167,6 +170,8 @@ class Engine:
         self.ai_available: bool | None = None
         self.ai_busy = False
         self.reload_error: str | None = None
+        self.players = Players()
+        self._ranking: tuple[int, list[dict]] | None = None
         self.device_limiter = RateLimiter(10, 60.0)
         self.ip_limiter = RateLimiter(60, 1.0)
         self._tokens: dict[str, str] = {}
@@ -192,6 +197,15 @@ class Engine:
     def join_code(self) -> str:
         """The one session code for the whole talk: the file's `code`, or the one made up at start."""
         return self.qfile.code or self.generated_code
+
+    @property
+    def named(self) -> bool:
+        return self.qfile.named
+
+    @property
+    def names_unchecked(self) -> bool:
+        """Names are shown without the AI check: no AI at all, or it failed MAX_FAILURES calls in a row."""
+        return self.named and (self.ai_available is False or self.players.check_failures >= MAX_FAILURES)
 
     @property
     def on_title(self) -> bool:
@@ -221,6 +235,7 @@ class Engine:
         """
         self.session_counter = int(snap.get("session_counter") or 0)
         self.resumed_url = snap.get("public_url")
+        self.players = Players.from_dict(snap.get("players"))
         qid = snap.get("current_question_id")
         i = self.qfile.index_of(qid) if qid else None
         self.current_index = TITLE if i is None else i
@@ -286,15 +301,45 @@ class Engine:
             [[s.id, s.question_id, q.type if q else "", q.title if q else "", s.started_at, s.stopped_at or "",
               reason, len(s.votes), detail]],
         )
-        if q is not None and q.type == "text":
+        if q is not None and q.type == "choice":
+            rows = [[s.id, s.question_id, v.at, v.device_id, q.options[v.option], "", "", "", "",
+                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), v.option + 1]
+                    for v in s.votes.values() if v.option is not None and 0 <= v.option < len(q.options)]
+        elif q is not None and q.type == "text":
+            rows = [[s.id, s.question_id, v.at, v.device_id, v.text, a["term"], a["theme"],
+                     "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else "",
+                     "" if a["rank"] is None else a["rank"],
+                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), ""]
+                    for v, a in zip(self._text_votes(s), self.answers(s))]
+        else:
+            rows = []
+        if rows:
             self.sink.append_csv(
                 "answers.csv",
-                ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden", "rank"],
-                [[s.id, s.question_id, v.at, v.device_id, v.text, a["term"], a["theme"],
-                  "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else "",
-                  "" if a["rank"] is None else a["rank"]]
-                 for v, a in zip(self._text_votes(s), self.answers(s))],
+                ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden", "rank",
+                 "name", "seconds", "option"],
+                rows,
             )
+
+    def _typed_name(self, device_id: str) -> str:
+        g = self.players.guests.get(device_id)
+        return g.name if g else ""
+
+    def _write_names(self) -> None:
+        rows = []
+        for g in self.players.guests.values():
+            last = len(g.history) - 1
+            for i, h in enumerate(g.history):
+                rows.append([g.device_id, g.number, h["name"], h["check"], g.reason if i == last else "",
+                             h["at"], "yes" if i == last else ""])
+        self.sink.write_csv("names.csv", ["device_id", "guest_number", "name", "check", "reason", "set_at", "current"], rows)
+
+    def _write_scores(self) -> None:
+        if not self.named:
+            return
+        rows = [[r["place"], self._typed_name(r["device_id"]), r["device_id"], r["points"], r["answered"], r["seconds"]]
+                for r in self.ranking()]
+        self.sink.write_csv("scores.csv", ["place", "name", "device_id", "points", "answered", "total_seconds"], rows)
 
     def _changed(self) -> None:
         self.v += 1
@@ -320,6 +365,9 @@ class Engine:
         """Log the live session as ended. state.json is left as it was, so a restart can resume it."""
         if self.session is not None:
             self._end_session("shutdown")
+        if self.named:
+            self._write_names()
+            self._write_scores()
         self.sink.event("run_stopped")
 
     # ---- presenter actions ----------------------------------------------
@@ -340,7 +388,7 @@ class Engine:
         if session_id != s.id:
             raise ActionError("stale")
         if action == "start":
-            if s.state != "idle":
+            if s.state != "idle" or (self.current is not None and self.current.type == "scoreboard"):
                 raise ActionError("not_allowed")
             s.state = "voting"
             s.started_at = now_iso()
@@ -351,9 +399,12 @@ class Engine:
             s.state = "stopped"
             s.stopped_at = now_iso()
             self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes))
+            if self.players.record_round(s):
+                self.sink.event("round_recorded", session_id=s.id, question_id=s.question_id, entries=len(s.votes))
         elif action == "clear":
             if s.state != "stopped":
                 raise ActionError("not_allowed")
+            self.players.drop_record(s.question_id)
             self._end_session("clear")
             self._new_session()
         elif action in ("next", "prev"):
@@ -368,6 +419,9 @@ class Engine:
                 self.sink.event("back_to_title_page")
             else:
                 self._new_session()
+                if self.current.type == "scoreboard":
+                    self._changed()  # so the ranking is fresh when it is written
+                    self._write_scores()
         elif action in ("hide_term", "unhide_term"):
             if s.state == "idle" or self.current is None or self.current.type != "text" or not isinstance(term, str) or not term:
                 raise ActionError("not_allowed")
@@ -413,6 +467,8 @@ class Engine:
             raise VoteError("stale_session")
         if s.state != "voting":
             raise VoteError("not_open")
+        if self.named and device_id not in self.players.guests:
+            raise VoteError("name_required")
         if not self.device_limiter.allow(device_id) or (ip and not self.ip_limiter.allow(ip)):
             raise VoteError("rate_limited")
         if q.type == "choice":
@@ -433,6 +489,52 @@ class Engine:
             "vote", session_id=s.id, question_id=q.id, device_id=device_id, ip=ip, option=vote.option, text=vote.text
         )
         self._changed()
+
+    def set_name(self, device_id: str, raw: Any) -> str:
+        if not self.named:
+            raise VoteError("not_named")
+        name = clean_text(raw) if isinstance(raw, str) else ""
+        if not 1 <= len(name) <= NAME_MAX:
+            raise VoteError("invalid")
+        if not self.device_limiter.allow(device_id):
+            raise VoteError("rate_limited")
+        guest = self.players.set_name(device_id, name, now_iso())
+        self.sink.event("name_set", device_id=device_id, name=name, number=guest.number)
+        self._changed()
+        return name
+
+    def names_checked(self, results: list[tuple[str, str, str, str]], seconds: float) -> None:
+        for device_id, name, check, reason in results:
+            self.players.set_check(device_id, name, check, reason)
+        self.players.check_failures = 0
+        self.sink.event("names_checked", results=[{"device_id": d, "name": n, "check": c, "reason": r}
+                                                  for d, n, c, r in results], seconds=seconds)
+        self._changed()
+
+    def name_check_failed(self, reason: str) -> None:
+        self.players.check_failures += 1
+        self.sink.event("names_check_failed", reason=reason, failures=self.players.check_failures)
+        self._changed()
+
+    def display(self, device_id: str) -> str:
+        """The name to show for a guest: their name once checked, else "Guest N". "" if they have no name."""
+        shown = self.players.shown_name(device_id, self.names_unchecked)
+        if shown is not None:
+            return shown
+        guest = self.players.guests.get(device_id)
+        if guest is None:
+            return ""
+        return ui_strings(self.qfile.language)["guest_n"][0].replace("{n}", str(guest.number))
+
+    def ranking(self) -> list[dict]:
+        if self._ranking is None or self._ranking[0] != self.v:
+            ids = {q.id for q in self.qfile.questions if q.type != "scoreboard"}
+            rows = self.players.ranking(ids)
+            for place, row in enumerate(rows, 1):
+                row["place"] = place
+                row["name"] = self.display(row["device_id"])
+            self._ranking = (self.v, rows)
+        return self._ranking[1]
 
     # ---- results ---------------------------------------------------------
 
@@ -498,7 +600,7 @@ class Engine:
             term, theme = term_of.get(aid, (raw_term(v.text or ""), ""))
             moderated = reason is not None
             rank = rank_of.get(aid)
-            out.append({"id": aid, "rank": rank, "picked": rank is not None and rank <= picked,
+            out.append({"id": aid, "device_id": v.device_id, "rank": rank, "picked": rank is not None and rank <= picked,
                         "text": v.text, "at": v.at, "term": "" if moderated else term, "theme": "" if moderated else theme,
                         "moderated": moderated, "reason": reason or "",
                         "hidden": moderated or term in s.hidden_terms})
@@ -552,4 +654,5 @@ class Engine:
             "session_counter": self.session_counter,
             "public_url": self.public_url,
             "session": self.session.to_dict() if self.session else None,
+            "players": self.players.to_dict(),
         }

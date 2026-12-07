@@ -18,6 +18,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "enter_code": ("Enter the 4-digit code", "輸入 4 位數代碼"),
     "unknown_code": ("That code is not right. Check the screen.", "代碼不對，請看投影畫面上的代碼"),
     "no_current": ("No question is open yet.", "目前還沒有題目"),
+    "guest_n": ("Guest {n}", "來賓 {n}"),
     "text_placeholder": ("Type your answer", "輸入你的回答"),
     "reconnecting": ("Reconnecting…", "重新連線中…"),
     "sending_retry": ("Connection is slow. Your answer will be sent automatically.", "連線不穩，回答會自動送出"),

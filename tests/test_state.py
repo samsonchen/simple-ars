@@ -177,8 +177,8 @@ def test_events_and_state_written(engine, sink):
     act(engine, "next")
     types = [e["type"] for e in sink.events]
     assert types == ["run_started", "left_title_page", "session_started", "voting_started", "vote", "voting_stopped",
-                     "session_ended", "session_started"]
-    assert sink.events[6]["reason"] == "navigate" and sink.events[6]["results"] == {"counts": [1, 0, 0]}
+                     "round_recorded", "session_ended", "session_started"]
+    assert sink.events[7]["reason"] == "navigate" and sink.events[7]["results"] == {"counts": [1, 0, 0]}
     assert sink.snapshot["current_question_id"] == "q2"
     row = sink.csv["sessions.csv"][0]
     assert row[1] == "q1" and row[7] == 1 and "A: 1" in row[8]
@@ -341,3 +341,146 @@ def test_answers_csv_rank_blank_without_sort(engine, sink):
     stop_with_answers(engine, ["x"])
     act(engine, "clear")
     assert sink.csv["answers.csv"][0][8] == ""
+
+
+# ---- named mode: names, records, scoreboard, CSVs ----
+
+def named_round(e, *who):
+    """Start the current round, let each (device, option) vote, stop."""
+    act(e, "start")
+    for device, option in who:
+        e.vote(e.current, device_id=device, session_id=e.session.id, option=option)
+    act(e, "stop")
+
+
+def test_set_name_only_in_named_runs(engine, engine_named):
+    with pytest.raises(VoteError) as err:
+        engine.set_name("d1", "Amy")
+    assert err.value.code == "not_named"
+    assert engine_named.set_name("d1", "  Amy  ") == "Amy"
+    for bad in ("", "   ", "x" * 21, 5):
+        with pytest.raises(VoteError) as err:
+            engine_named.set_name("d2", bad)
+        assert err.value.code == "invalid"
+    assert engine_named.sink.events[-1]["type"] == "name_set"
+
+
+def test_vote_needs_a_name(engine_named):
+    e = engine_named
+    act(e, "start")
+    with pytest.raises(VoteError) as err:
+        e.vote(e.current, device_id="d1", session_id=e.session.id, option=0)
+    assert err.value.code == "name_required"
+    e.set_name("d1", "Amy")
+    e.vote(e.current, device_id="d1", session_id=e.session.id, option=0)
+
+
+def test_record_once_unless_cleared(engine_named):
+    e = engine_named
+    e.set_name("d1", "Amy"); e.set_name("d2", "Bo")
+    named_round(e, ("d1", 0))
+    assert set(e.players.records["q1"]["entries"]) == {"d1"}
+    act(e, "next"); act(e, "prev")  # round 2 of q1
+    named_round(e, ("d2", 1))
+    assert set(e.players.records["q1"]["entries"]) == {"d1"}
+    act(e, "clear")
+    assert "q1" not in e.players.records
+    named_round(e, ("d2", 1))
+    assert set(e.players.records["q1"]["entries"]) == {"d2"}
+
+
+def test_records_are_kept_in_anonymous_runs_too(engine):
+    act(engine, "start")
+    engine.vote(engine.current, device_id="d1", session_id=engine.session.id, option=0)
+    act(engine, "stop")
+    assert set(engine.players.records["q1"]["entries"]) == {"d1"}
+
+
+def test_scoreboard_has_no_voting(engine_named):
+    e = engine_named
+    for _ in range(3):
+        act(e, "next")
+    assert e.current.type == "scoreboard"
+    with pytest.raises(ActionError) as err:
+        act(e, "start")
+    assert err.value.code == "not_allowed"
+    act(e, "prev"); act(e, "next")
+
+
+def test_scores_csv_written_on_scoreboard_and_shutdown(engine_named, sink):
+    e = engine_named
+    e.set_name("d1", "Amy")
+    named_round(e, ("d1", 0))
+    for _ in range(3):
+        act(e, "next")
+    assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "total_seconds"]
+    assert sink.files["scores.csv"][1][:2] == [1, "Amy"]
+    del sink.files["scores.csv"]
+    e.shutdown()
+    assert sink.files["scores.csv"][1][:2] == [1, "Amy"]
+
+
+def test_anonymous_run_writes_no_names_or_scores(engine, sink):
+    engine.shutdown()
+    assert sink.files == {}
+
+
+def test_answers_csv_choice_rows_have_name_seconds_option(engine_named, sink):
+    e = engine_named
+    e.set_name("d1", "Amy")
+    named_round(e, ("d1", 1))
+    act(e, "next")
+    row = sink.csv["answers.csv"][0]
+    assert row[:2] == [1, "q1"] and row[3:5] == ["d1", "B"]
+    assert row[5:9] == ["", "", "", ""]
+    assert row[9] == "Amy" and isinstance(row[10], float) and row[11] == 2
+
+
+def test_answers_csv_anonymous_has_blank_name(engine, sink):
+    act(engine, "next")
+    act(engine, "start")
+    engine.vote(engine.current, device_id="d1", session_id=engine.session.id, text="cheap")
+    act(engine, "stop"); act(engine, "clear")
+    row = sink.csv["answers.csv"][0]
+    assert row[4] == "cheap" and row[9] == "" and isinstance(row[10], float) and row[11] == ""
+
+
+def test_names_csv_has_history(engine_named, sink):
+    e = engine_named
+    e.set_name("d1", "Amy"); e.set_name("d1", "Amelia")
+    e.shutdown()
+    header, *rows = sink.files["names.csv"]
+    assert header == ["device_id", "guest_number", "name", "check", "reason", "set_at", "current"]
+    assert [(r[2], r[6]) for r in rows] == [("Amy", ""), ("Amelia", "yes")]
+
+
+def test_display_falls_back_to_guest_number(engine_named):
+    e = engine_named
+    e.set_name("d1", "Amy")
+    assert e.display("d1") == "Guest 1" and e.display("nobody") == ""
+    e.ai_available = False
+    assert e.names_unchecked and e.display("d1") == "Amy"
+    e.ai_available = True
+    e.names_checked([("d1", "Amy", "ok", "")], 1.0)
+    assert e.display("d1") == "Amy"
+
+
+def test_names_check_failures_make_names_unchecked(engine_named):
+    e = engine_named
+    e.ai_available = True
+    for _ in range(3):
+        e.name_check_failed("timeout")
+    assert e.names_unchecked
+    e.names_checked([], 1.0)
+    assert not e.names_unchecked
+
+
+def test_ranking_cached_per_version(engine_named):
+    e = engine_named
+    e.set_name("d1", "Amy")
+    named_round(e, ("d1", 0))
+    first = e.ranking()
+    assert e.ranking() is first
+    assert (first[0]["place"], first[0]["name"]) == (1, "Guest 1")
+    e.bump()
+    assert e.ranking() is not first
