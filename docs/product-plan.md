@@ -168,7 +168,7 @@ Each question, while the presenter is on it, is in one of three states:
 |---|---|
 | Scale | 100 phones polling every 2s plus 1 presenter screen polling every 1s, with p95 response under 500 ms through the tunnel. |
 | Latency | A vote appears on the presenter screen within 2 seconds. |
-| Platforms | Server: macOS (the presenter's laptop). Windows 10/11 and Linux are supported (install steps in the user manual) but less tested. Audience: iOS Safari, Android Chrome, the LINE in-app browser, and the Instagram/Facebook in-app browsers. |
+| Platforms | Server: macOS (the presenter's laptop). Linux is tested (Quick Tunnel and Claude Code, on ARM64). Windows 10/11 is supported but less tested. Install steps for all three are in the user manual. Audience: iOS Safari, Android Chrome, the LINE in-app browser, and the Instagram/Facebook in-app browsers. |
 | Dependencies | Python 3.12+ via `uv`, `cloudflared`, Claude Code CLI. No Node build step. Front-end libraries and fonts are vendored, with no CDN at runtime. |
 | Cost | Free. |
 | Security | The presenter controls need a random key. Audience input is escaped everywhere. Answers sent to the AI are treated as data, not instructions. |

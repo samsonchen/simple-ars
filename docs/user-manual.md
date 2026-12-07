@@ -45,7 +45,7 @@ sudo apt install git curl
 curl -LsSf https://astral.sh/uv/install.sh | sh     # uv
 curl -fsSL https://claude.ai/install.sh | bash      # Claude Code
 
-# cloudflared: one file in ~/.local/bin (on an ARM laptop use cloudflared-linux-arm64)
+# cloudflared: one file in ~/.local/bin (if `uname -m` prints aarch64, use cloudflared-linux-arm64)
 mkdir -p ~/.local/bin
 curl -fL -o ~/.local/bin/cloudflared \
   https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
@@ -54,7 +54,7 @@ chmod +x ~/.local/bin/cloudflared
 
 Close the terminal and open a new one so it finds the new commands. Then check: `uv --version`, `cloudflared --version`, `claude --version`. If `cloudflared` is not found, add `~/.local/bin` to your `PATH`. Other ways to install cloudflared (apt/dnf repository, `.deb`, `.rpm`): [Cloudflare downloads](https://developers.cloudflare.com/tunnel/downloads/).
 
-Windows and Linux are supported but less tested than macOS; do a full run-through (section 8) on the laptop you will present from. On Linux, simple-ars does not keep the laptop awake: turn off automatic sleep and screen blanking in your system settings before the talk.
+Linux has been tested with the Quick Tunnel and Claude Code (on an ARM64 machine); the PDF report has not been tried there yet. Windows is supported but less tested than macOS. On any of them, do a full run-through (section 8) on the computer you will present from. On Linux, simple-ars does not keep the laptop awake: turn off automatic sleep and screen blanking in your system settings before the talk.
 
 ### Claude Code login
 
@@ -390,7 +390,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 
 | Problem | Fix |
 |---|---|
-| "cloudflared not found" | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. Or start with `--no-tunnel` for same-Wi-Fi only. |
+| "cloudflared not found" | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. Linux: download `cloudflared-linux-amd64` (or `cloudflared-linux-arm64` if `uname -m` prints `aarch64`) from https://github.com/cloudflare/cloudflared/releases/latest into `~/.local/bin` and `chmod +x` it. Or start with `--no-tunnel` for same-Wi-Fi only. |
 | Error about `~/.cloudflared/config.yaml` | Quick Tunnels won't start while that file exists. Rename it while presenting. |
 | "Tunnel attempt 1 failed (… status 429 …); retrying" | Cloudflare limits how many Quick Tunnels one network can create in a short time. The app retries up to 5 times. If it still fails, wait a few minutes before starting again, or connect the laptop to your phone's hotspot. Avoid restarting the app many times in a row before a talk. |
 | Tunnel never becomes ready | The venue network may block it. Connect the laptop to your phone's hotspot, or use your own tunnel (`--cloudflare-tunnel-config` or `--public-url`). |

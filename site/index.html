@@ -68,7 +68,7 @@ mkdir -p ~/.local/bin
 curl -fL -o ~/.local/bin/cloudflared \
   https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
 chmod +x ~/.local/bin/cloudflared
-# ARM laptop: use cloudflared-linux-arm64; then open a new terminal</code></pre>
+# if uname -m prints aarch64, use cloudflared-linux-arm64; then open a new terminal</code></pre>
         <p class="note">More Linux details: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">user manual</a>.</p></li>
       <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple-ars uses that login and never asks for an API key.
         <div class="os">Option A: Claude Code <span>default</span></div>

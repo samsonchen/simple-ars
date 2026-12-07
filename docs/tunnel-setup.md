@@ -19,7 +19,7 @@ winget install --id Cloudflare.cloudflared -e   # Windows (then open a new termi
 cloudflared --version                           # check it runs
 ```
 
-Linux and other downloads: https://developers.cloudflare.com/tunnel/downloads/
+Linux: the install steps are in the [user manual §1](user-manual.md#1-install-once) (one file in `~/.local/bin`; use the `arm64` file if `uname -m` prints `aarch64`). Other downloads: https://developers.cloudflare.com/tunnel/downloads/
 
 No Cloudflare account and no login are needed.
 
@@ -135,7 +135,7 @@ The server listens on all interfaces, and the QR codes point to `http://<LAN IP>
 
 | Symptom | Fix |
 |---|---|
-| `cloudflared: command not found` | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. |
+| `cloudflared: command not found` | macOS: `brew install cloudflared`. Windows: `winget install --id Cloudflare.cloudflared -e`, then open a new terminal. Linux: download `cloudflared-linux-amd64` (or `cloudflared-linux-arm64` if `uname -m` prints `aarch64`) from https://github.com/cloudflare/cloudflared/releases/latest into `~/.local/bin` and `chmod +x` it. |
 | Quick Tunnel error mentioning `config.yaml` | Rename `~/.cloudflared/config.yaml` while presenting |
 | Phones get 502/530 | The tunnel is reconnecting. Wait 10s, and watch the presenter status line. If the URL changed, people must rescan. |
 | Phones get 429 | More than 200 HTTP requests were waiting for a response at once. Not expected under 100 phones; use a named tunnel for bigger rooms. |

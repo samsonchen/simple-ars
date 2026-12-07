@@ -84,7 +84,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 
    Press Ctrl-C to stop. Results are saved when it stops.
    ```
-   On macOS, also open the presenter URL in the default browser.
+   Then open the presenter URL in the default browser (unless `--no-browser`).
 
 ## 4. State model
 
