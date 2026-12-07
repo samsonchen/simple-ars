@@ -1,0 +1,192 @@
+from datetime import datetime, timedelta
+
+from simple_ars.players import Players
+from simple_ars.state import Session, Vote
+
+
+def make_session(question_id="q1", offsets=None, session_id=1):
+    """A stopped session started now; offsets maps device_id -> (seconds after start, option)."""
+    t0 = datetime.fromisoformat("2026-12-07T22:41:03.000+08:00")
+
+    def iso(d):
+        return d.isoformat(timespec="milliseconds")
+
+    s = Session(id=session_id, question_id=question_id, state="stopped",
+                started_at=iso(t0), stopped_at=iso(t0 + timedelta(seconds=60)))
+    for dev, (sec, option) in (offsets or {}).items():
+        s.votes[dev] = Vote(device_id=dev, at=iso(t0 + timedelta(seconds=sec)), option=option)
+    return s
+
+
+def test_set_name_numbers_guests_and_starts_pending():
+    p = Players()
+    g = p.set_name("d1", "Amy", "t1")
+    p.set_name("d2", "Ben", "t2")
+    assert (g.number, g.check, p.guests["d2"].number) == (1, "pending", 2)
+
+
+def test_same_name_again_keeps_check():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_check("d1", "Amy", "ok")
+    g = p.set_name("d1", "Amy", "t2")
+    assert g.check == "ok"
+    assert len(g.history) == 1
+
+
+def test_rename_resets_check_and_keeps_history():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_check("d1", "Amy", "ok")
+    g = p.set_name("d1", "Amy B", "t2")
+    assert [h["name"] for h in g.history] == ["Amy", "Amy B"]
+    assert g.check == "pending"
+    assert (g.first_set_at, g.last_set_at) == ("t1", "t2")
+
+
+def test_set_check_ignored_after_rename():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_name("d1", "Zed", "t2")
+    assert p.set_check("d1", "Amy", "ok") is False
+    assert p.guests["d1"].check == "pending"
+    assert p.set_check("d1", "Zed", "rejected", "rude") is True
+    g = p.guests["d1"]
+    assert (g.check, g.reason, g.history[-1]["check"]) == ("rejected", "rude", "rejected")
+
+
+def test_pending_oldest_first_and_limit():
+    p = Players()
+    p.set_name("d1", "A", "t3")
+    p.set_name("d2", "B", "t1")
+    p.set_name("d3", "C", "t2")
+    p.set_check("d3", "C", "ok")
+    assert [g.device_id for g in p.pending()] == ["d2", "d1"]
+    assert [g.device_id for g in p.pending(limit=1)] == ["d2"]
+
+
+def test_shown_name_rules():
+    p = Players()
+    assert p.shown_name("nobody", True) is None
+    p.set_name("d1", "Amy", "t1")
+    assert p.shown_name("d1", False) is None
+    p.set_check("d1", "Amy", "ok")
+    assert p.shown_name("d1", False) == "Amy"
+    p.set_name("d2", "Ben", "t2")
+    assert p.shown_name("d2", True) == "Ben"
+    p.set_check("d2", "Ben", "rejected")
+    assert p.shown_name("d2", False) is None
+    assert p.shown_name("d2", True) is None
+
+
+def test_display_unchecked_mode():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_name("d2", "Ben", "t2")
+    p.set_name("d3", "Cat", "t3")
+    p.set_check("d1", "Amy", "ok")
+    p.set_check("d3", "Cat", "rejected")
+    assert p.lobby(unchecked=False) == ["Amy"]
+    assert p.lobby(unchecked=True) == ["Amy", "Ben"]
+
+
+def test_lobby_limit_keeps_last():
+    p = Players()
+    for i in range(5):
+        p.set_name(f"d{i}", f"N{i}", f"t{i}")
+        p.set_check(f"d{i}", f"N{i}", "ok")
+    assert p.lobby(unchecked=False, limit=2) == ["N3", "N4"]
+
+
+def test_duplicate_names_numbered():
+    p = Players()
+    for dev, name in (("d1", "Amy"), ("d2", "amy"), ("d3", "Ben")):
+        p.set_name(dev, name, "t")
+        p.set_check(dev, name, "ok")
+    assert [p.shown_name(d, False) for d in ("d1", "d2", "d3")] == ["Amy", "amy (2)", "Ben"]
+    p.set_name("d1", "Cy", "t2")
+    p.set_check("d1", "Cy", "ok")
+    assert p.shown_name("d2", False) == "amy"
+
+
+def test_rename_applies_everywhere():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_check("d1", "Amy", "ok")
+    p.record_round(make_session(offsets={"d1": (2.0, 0)}))
+    before = p.ranking({"q1"})
+    p.set_name("d1", "Amy B", "t2")
+    p.set_check("d1", "Amy B", "ok")
+    assert p.ranking({"q1"}) == before
+    assert p.shown_name("d1", False) == "Amy B"
+
+
+def test_record_round_seconds_and_once():
+    p = Players()
+    s = make_session(offsets={"d1": (2.1, 0), "d2": (3.0, None)})
+    assert p.record_round(s) is True
+    rec = p.records["q1"]
+    assert rec["entries"] == {"d1": {"option": 0, "seconds": 2.1},
+                              "d2": {"option": None, "seconds": 3.0}}
+    assert rec["session_id"] == 1
+    assert p.record_round(make_session(offsets={"d3": (1.0, 0)}, session_id=2)) is False
+    assert "d3" not in p.records["q1"]["entries"]
+
+
+def test_record_round_needs_started_at():
+    p = Players()
+    s = make_session()
+    s.started_at = None
+    assert p.record_round(s) is False
+    assert p.records == {}
+
+
+def test_drop_record():
+    p = Players()
+    p.record_round(make_session())
+    p.drop_record("q1")
+    p.drop_record("q1")
+    assert p.records == {}
+
+
+def test_ranking_answered_then_time():
+    p = Players()
+    p.record_round(make_session("q1", {"d1": (2.0, 0), "d2": (1.0, 0), "d3": (4.0, 0)}))
+    p.record_round(make_session("q2", {"d1": (3.0, 0), "d2": (3.0, 0)}))
+    rows = p.ranking({"q1", "q2"})
+    assert [r["device_id"] for r in rows] == ["d2", "d1", "d3"]
+    assert [r["points"] for r in rows] == [2, 2, 1]
+    assert [r["seconds"] for r in rows] == [4.0, 5.0, 4.0]
+    assert rows[0]["answered"] == 2 and rows[0]["correct"] == 0
+
+
+def test_ranking_ignores_questions_not_in_file():
+    p = Players()
+    p.record_round(make_session("gone", {"d1": (1.0, 0)}))
+    p.record_round(make_session("q1", {"d2": (1.0, 0)}))
+    assert [r["device_id"] for r in p.ranking({"q1"})] == ["d2"]
+
+
+def test_fastest_top_n():
+    p = Players()
+    offs = {f"d{i}": (float(i + 1), i % 2) for i in range(7)}
+    s = make_session(offsets=offs)
+    rows = p.fastest(s)
+    assert rows == [("d0", 1.0), ("d1", 2.0), ("d2", 3.0), ("d3", 4.0), ("d4", 5.0)]
+    assert p.fastest(s, option=1) == [("d1", 2.0), ("d3", 4.0), ("d5", 6.0)]
+
+
+def test_round_trip():
+    p = Players()
+    p.set_name("d1", "Amy", "t1")
+    p.set_check("d1", "Amy", "ok")
+    p.set_name("d2", "Ben", "t2")
+    p.record_round(make_session(offsets={"d1": (1.5, 0)}))
+    p.check_failures = 2
+    q = Players.from_dict(p.to_dict())
+    assert q.guests == p.guests
+    assert q.records == p.records
+    assert q.guests["d2"].check == "pending"
+    assert q.check_failures == 0
+    empty = Players.from_dict(None)
+    assert empty.guests == {} and empty.records == {}
