@@ -5,14 +5,15 @@ simple-ars runs live polls and word clouds for a talk of up to about 100 people.
 - **Multiple-choice polls** show live bar charts on the projector.
 - **Open-text questions** show a word cloud. Answers that mean the same thing are grouped by Claude, in English or Chinese.
 
-Results appear only on the projector, never on phones.
+Results appear only on the projector, never on phones. The one exception is a quiz question (a choice question with an `answer:`): after Stop, each phone shows that guest's own result, never counts or other people's answers.
 
 **Pick a sample** to copy and edit:
 
 | Use | File | What it shows |
 |---|---|---|
 | A talk or lecture | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. |
-| A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. |
+| A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. Choice questions have a correct answer. |
+| A quiz for a class or training | `questions/sample-quiz.yaml` | Anonymous. Each choice question has a correct answer; each phone shows its own result after Stop. |
 
 ---
 
@@ -164,6 +165,7 @@ questions:
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
 | `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
+| `answer` | no | Choice questions only. The correct option: its number (`2` is the second option) or its exact text. Makes the question a quiz question; see "Quiz questions" in §4. |
 | `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
 
 Rules:
@@ -172,7 +174,7 @@ Rules:
 - Questions don't have their own code. An old file with a `code` on a question still loads; that code is ignored and the app prints a warning.
 - Text answers can be up to 140 characters.
 
-If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml` and `questions/sample-party.yaml` are.
+If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml`, `questions/sample-party.yaml` and `questions/sample-quiz.yaml` are.
 
 ---
 
@@ -288,6 +290,25 @@ Each question has three states. Only the buttons allowed in that state are shown
 - Without an AI CLI, the answers stay in the order they came in.
 - `answers.csv` gets the order in its `rank` column.
 
+### Quiz questions
+
+Add `answer:` to a choice question and it has a correct answer. Start from `questions/sample-quiz.yaml` (anonymous, a short training check), or use `answer:` in a party file.
+
+```yaml
+  - id: lift
+    type: choice
+    title: "During a fire, which way do you leave?"
+    options: ["The lift", "The stairs"]
+    answer: 2          # the second option; or answer: "The stairs"
+```
+
+- **The answer.** A number counts from 1. A text must be exactly one option's text. `answer:` on a text question or a scoreboard is an error ("answer is only for choice questions"), and so is a number outside 1 to the number of options.
+- **While voting.** The projector shows only the response count and "results after Stop", like `hide_results`, so nobody can see which option leads.
+- **After Stop Vote.** The correct option's bar is green, labeled "Correct · 正確". In a named file the "Fastest" panel reads "Fastest correct · 最快答對" and lists only guests who answered correctly.
+- **On phones.** After Stop, each phone shows only its own result: "Correct! 3.1 s", "Not this time. The answer was: …", or "You didn't answer this one. The answer was: …". In a named file it adds "You're #2 · 3 points". Phones never show counts, bars or other guests' names.
+- **Points.** If any question in the file has an `answer:`, points are correct answers only. Ties go to the lower total time over the correct answers, then to the guest who answered more. Text questions and choice questions without `answer:` never score. A file with no `answer:` keeps the old rule: one point per answered question. The scoreboard works as described under "Party games" below, but anonymous quiz files have no scoreboard; the result is on each phone and in the files.
+- **Files.** `answers.csv` has a trailing `correct` column (`yes` or `no`; blank for questions without an answer). `scores.csv` has a `correct` column after `answered`.
+
 ### Party games: named mode
 
 Put `audience: named` at the top of the file (under `language`) and the app becomes a party game. Start from `questions/sample-party.yaml`: a short wedding game with three choice questions, a text question, a halftime scoreboard and a final one.
@@ -307,8 +328,8 @@ questions:
 - **Title page.** It lists the guests who have joined ("12 guests", up to 30 names, the newest fading in), so people see their name appear.
 - **After Stop Vote.** A "Fastest" panel shows the 5 fastest guests, from 5th to 1st, with 1st larger; the QR code gets smaller but stays. Time is measured by the server from Start Vote to the guest's answer. [Show answers] on a text question shows the name beside each answer.
 - **Scoreboard.** An item with `type: scoreboard` (a `title`, an optional `subtitle`, nothing else) shows the top 10 when you arrive on it: places 10 to 4 appear together, then 3, 2 and 1 one at a time, with 1st larger. Put one halfway and one at the end. Scoreboards are allowed only when `audience: named`. Phones show a short waiting message.
-- **Points.** One point for each question a guest answered. Ties go to the lower total time. A question counts once: the first round you stop. If you press Clear and run it again, the new round counts instead; going back to a question without Clear gives no new points. [Clear Vote] removes that question's score, so the next stopped round counts (if you leave without stopping a new round, that question scores nobody).
-- **Files.** In `runs/<date-time>/` on your laptop only: `answers.csv` gets the guest's name in its `name` column, `names.csv` lists every name typed with its check result, and `scores.csv` is the scoreboard. Phones never see results or other guests' names.
+- **Points.** One point for each question a guest answered (in a file with `answer:`, one point for each correct answer; see "Quiz questions"). Ties go to the lower total time. A question counts once: the first round you stop. If you press Clear and run it again, the new round counts instead; going back to a question without Clear gives no new points. [Clear Vote] removes that question's score, so the next stopped round counts (if you leave without stopping a new round, that question scores nobody).
+- **Files.** In `runs/<date-time>/` on your laptop only: `answers.csv` gets the guest's name in its `name` column, `names.csv` lists every name typed with its check result, and `scores.csv` is the scoreboard. Phones never see counts or other guests' names, only their own quiz result.
 
 ### Status line
 
@@ -347,9 +368,9 @@ Each run has its own folder, `runs/<date-time>/`:
 | File | Contents |
 |---|---|
 | `sessions.csv` | One row per round: question, start and stop time, total, results. Opens in Excel, Chinese included. |
-| `answers.csv` | Every answer, choice and text, with its grouped word, theme, whether it was hidden, and its `rank` when the question has `sort_answers`. The last columns are `name` (blank in anonymous runs), `seconds` (time from Start Vote to the answer) and `option` (the option number of a choice question). |
+| `answers.csv` | Every answer, choice and text, with its grouped word, theme, whether it was hidden, and its `rank` when the question has `sort_answers`. The last columns are `name` (blank in anonymous runs), `seconds` (time from Start Vote to the answer), `option` (the option number of a choice question) and `correct` (`yes` or `no` for a question with an `answer:`, otherwise blank). |
 | `names.csv` | Named runs: one row per name typed (`device_id`, `guest_number`, `name`, `check`, `reason`, `set_at`, `current`). |
-| `scores.csv` | Named runs with a scoreboard: `place`, `name`, `device_id`, `points`, `answered`, `total_seconds`. Written when a scoreboard is shown and when the run ends. |
+| `scores.csv` | Named runs with a scoreboard: `place`, `name`, `device_id`, `points`, `answered`, `correct`, `total_seconds`. Written when a scoreboard is shown and when the run ends. |
 | `events.jsonl` | Every action and vote, in order. |
 | `ai_calls.jsonl` | Every Claude call in full: prompt, output, time, cost, errors. |
 | `state.json` | Where the run was, saved after every change. |

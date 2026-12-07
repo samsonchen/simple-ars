@@ -158,7 +158,19 @@ def test_party_sample_loads():
 
     qf, warnings = load_questions("questions/sample-party.yaml")
     assert qf.named
+    assert qf.has_quiz
     assert any(q.type == "scoreboard" for q in qf.questions)
+    assert warnings == []
+
+
+def test_quiz_sample_loads():
+    from simple_ars.questions import load_questions
+
+    qf, warnings = load_questions("questions/sample-quiz.yaml")
+    assert qf.has_quiz
+    assert not qf.named
+    assert not any(q.type == "scoreboard" for q in qf.questions)
+    assert all(q.answer is not None for q in qf.questions)
     assert warnings == []
 
 

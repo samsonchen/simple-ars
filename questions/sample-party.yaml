@@ -1,5 +1,6 @@
 # simple_ars sample for a party game (a wedding, a team night). `audience: named` makes guests
-# type a name before they answer; the `scoreboard` items show the standings with a countdown.
+# type a name before they answer; the `scoreboard` items show the standings with a countdown;
+# `answer:` on a choice question makes it a quiz: points count correct answers only.
 # Copy it, edit it, run your copy: cp questions/sample-party.yaml questions/my-party.yaml
 #   uv run simple-ars questions/my-party.yaml
 
@@ -19,6 +20,7 @@ questions:
       - "At work"
       - "Through friends"
       - "On a trip"
+    answer: 3           # the number of the correct option (first = 1)
 
   - id: said-it-first
     type: choice
@@ -28,6 +30,7 @@ questions:
       - "Amy"
       - "Ben"
       - "At the same time"
+    answer: "Ben"       # or write the correct option's text exactly
 
   - id: halftime
     type: scoreboard
@@ -43,6 +46,7 @@ questions:
       - "Italy"
       - "Iceland"
       - "Staying home"
+    answer: 1
 
   - id: wish
     type: text

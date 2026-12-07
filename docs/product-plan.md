@@ -29,8 +29,8 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 
 - More than about 100 concurrent participants.
 - Accounts, authentication of the audience, or strong anti-fraud. One vote per phone is enforced by cookie only. See §5.4.
-- Showing results on audience phones.
-- Quizzes, scores, leaderboards, Q&A upvoting, surveys, slide integration, or keyboard and clicker control.
+- Showing results on audience phones (except a guest's own result on a quiz question, added 2026-12-08; see decisions.md Q35).
+- Q&A upvoting, Q&A upvoting, surveys, slide integration, or keyboard and clicker control.
 - Editing questions from the web UI. The YAML file is the only source of truth.
 - Hosting on AWS, Supabase, or any other cloud service.
 
@@ -66,7 +66,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 - A4. When voting opens (my page updates by itself), I pick one option or type up to 140 characters, then press **[Send]**.
 - A5. After sending, I see "Vote received". I can't vote again on this question until the presenter clears it or comes back to it later.
 - A6. When the presenter moves to another question, my page moves to it by itself and waits for voting to open. (Changed 2026-12-02; this was a [Go to current question →] button.)
-- A7. I never see results on my phone.
+- A7. I never see results on my phone, except my own result on a quiz question (a choice question with a correct answer) after Stop: right or wrong, the right answer and my time. Never counts or other people's answers.
 - A8. If my browser blocks cookies and storage, I see a short message saying I need to allow cookies to vote.
 
 ### Question author

@@ -6,6 +6,7 @@ A small self-hosted audience response system for talks, classes and meetups of u
 
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
+- **Quizzes.** Put `answer:` on a choice question and it has a correct answer: the projector marks it after Stop, and each phone shows its own result. For a class or a training check; also works in party games.
 - **Party games** (`audience: named`). Guests type a name; the projector shows who joined, the fastest guests after each question, and scoreboards that count down to first place. For a wedding, a year-end party or a team night.
 
 **How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
@@ -44,7 +45,8 @@ There is a sample question file for each kind of event. Each one starts with a s
 | Use | File | What it shows |
 |---|---|---|
 | A talk, class or meetup | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. Nobody gives a name. |
-| A party game (wedding, year-end party, team night) | `questions/sample-party.yaml` | Guests type a name; the title page lists who joined, the fastest guests appear after each question, and scoreboards count down to first place. |
+| A party game (wedding, year-end party, team night) | `questions/sample-party.yaml` | Guests type a name; the title page lists who joined, the fastest guests appear after each question, and scoreboards count down to first place. Choice questions have a correct answer. |
+| A quiz for a class or a training session | `questions/sample-quiz.yaml` | Anonymous. Each choice question has a correct answer; after Stop, each phone shows its own result. |
 
 Run it:
 
@@ -52,6 +54,7 @@ Run it:
 uv run simple-ars questions/sample.yaml                    # text answers grouped by Claude Code (default)
 uv run simple-ars questions/sample.yaml --ai antigravity   # or by Google Antigravity (agy)
 uv run simple-ars questions/sample-party.yaml              # the party game
+uv run simple-ars questions/sample-quiz.yaml               # the quiz
 ```
 
 For your own event, copy the sample that fits and run your copy, for example `cp questions/sample-party.yaml questions/my-party.yaml`, then `uv run simple-ars questions/my-party.yaml`. Your copies in `questions/` are not committed to git.
@@ -119,6 +122,7 @@ questions:
     title: "Bubble, or the price of building infrastructure?"
     subtitle: "泡沫，還是建設基礎設施的成本？"
     options: ["Bubble", "Infrastructure", "Both", "Not sure"]
+    answer: 2           # optional, choice only: the correct option (1 = first), or its exact text. Makes it a quiz
   - id: ai-dividend
     type: text
     title: "Who should get the AI dividend, and why?"
@@ -128,7 +132,9 @@ questions:
 
 `sort_answers` (text questions only) is an instruction for the AI: a pick ("pick the 3 most innovative answers") or a ranking ("most practical first"). After Stop, [Show answers] lists the answers numbered in that order, picks highlighted, with a short line saying what the order means. The AI only orders them; it never adds, drops or rewrites an answer. It uses Sonnet with Claude (`gemini-4-hydrogen-medium` with Antigravity), one call per round ([AI sorting cost](#ai-sorting-cost)).
 
-`audience: named` is for party games. Guests type a name on their phone before they answer (1 to 20 characters, they can change it any time). The title page lists who has joined; after Stop, the fastest 5 guests appear one by one from 5th to 1st; [Show answers] shows who wrote what; and an item `type: scoreboard` (a `title`, optional `subtitle`, no options) shows the top 10 with a countdown. Scoreboards are allowed only in named files. Points = questions answered, ties to the lower total time. Each name is checked by the same AI CLI as the word cloud (Claude Code or Antigravity); a name that fails shows as "Guest 7" on the projector. Names are kept only in `runs/` on your laptop. Try `questions/sample-party.yaml`.
+`audience: named` is for party games. Guests type a name on their phone before they answer (1 to 20 characters, they can change it any time). The title page lists who has joined; after Stop, the fastest 5 guests appear one by one from 5th to 1st; [Show answers] shows who wrote what; and an item `type: scoreboard` (a `title`, optional `subtitle`, no options) shows the top 10 with a countdown. Scoreboards are allowed only in named files. Points = questions answered, ties to the lower total time (when a question has an `answer:`, see below, points = correct answers). Each name is checked by the same AI CLI as the word cloud (Claude Code or Antigravity); a name that fails shows as "Guest 7" on the projector. Names are kept only in `runs/` on your laptop. Try `questions/sample-party.yaml`.
+
+`answer:` (choice questions only) makes a question a quiz question. Write the number of the correct option (`answer: 2` is the second option) or the option's exact text. While voting, the projector shows only the count; after Stop, the correct option is marked green. Each phone then shows its own result only ("Correct! 3.1 s", or "Not this time. The answer was: …"; in a named file also "You're #2 · 3 points"). Phones still never show counts, bars or other guests' names. If a file has any `answer:`, points count correct answers only, ties go to the lower total time over the correct answers, and text questions and choice questions without `answer:` score nothing. Try `questions/sample-quiz.yaml`.
 
 List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 
@@ -138,8 +144,8 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 
 - `events.jsonl`: every session, vote and action
 - `sessions.csv`: one row per finished round (opens in Excel, Chinese included)
-- `answers.csv`: every answer of every round, choice and text, with its AI term and theme; the last columns are `name` (blank in anonymous runs), `seconds` (Start Vote to the answer) and `option` (the option number of a choice question)
-- `names.csv` (named runs): every name typed, with the AI check result; `scores.csv`: the scoreboard (place, name, points, answered, total seconds). Both are written when the run ends, `scores.csv` also each time a scoreboard is shown
+- `answers.csv`: every answer of every round, choice and text, with its AI term and theme; the last columns are `name` (blank in anonymous runs), `seconds` (Start Vote to the answer), `option` (the option number of a choice question) and `correct` (yes or no in a quiz, otherwise blank)
+- `names.csv` (named runs): every name typed, with the AI check result; `scores.csv`: the scoreboard (place, name, points, answered, correct, total seconds). Both are written when the run ends, `scores.csv` also each time a scoreboard is shown
 - `ai_calls.jsonl`: every `claude -p` call in full: prompt, model output, what the server kept, time, cost, errors
 - `state.json`: current position, for crash recovery
 - `ars_report_<YYYYMMDD-HHMMSS>.pdf`: the PDF report, if you asked for one

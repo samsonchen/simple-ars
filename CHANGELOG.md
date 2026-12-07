@@ -6,6 +6,8 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+- Quizzes: add `answer:` to a choice question (the option's number, or its exact text). The projector hides the bars while voting and marks the correct option after Stop, each phone shows its own result, points count correct answers only, and `answers.csv` and `scores.csv` get a `correct` column. Try `questions/sample-quiz.yaml`.
+
 ## 1.0.0 — 2026-12-07
 
 - Party games: add `audience: named` to a question file and guests type a name on their phone. The title page lists who has joined, the fastest guests appear after each question, `type: scoreboard` items show a top-10 countdown, names are checked by the AI, and `answers.csv` gets `name`, `seconds` and `option` columns plus new `names.csv` and `scores.csv`. Try `questions/sample-party.yaml`.

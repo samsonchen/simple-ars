@@ -1,0 +1,62 @@
+# simple_ars sample for an anonymous quiz (a class, a staff training check). No `audience:` line, so
+# nobody gives a name; `answer:` on a choice question makes it a quiz: scores count correct answers only.
+# Copy it, edit it, run your copy: cp questions/sample-quiz.yaml questions/my-quiz.yaml
+#   uv run simple-ars questions/my-quiz.yaml
+
+title: "Safety Training Check"
+subtitle: "安全訓練小測驗"
+code: "0610"            # session code, shown on every screen
+language: bilingual     # en | zh-TW | bilingual
+
+questions:
+  - id: fire-first
+    type: choice
+    title: "A small fire starts in the office. What do you do first?"
+    subtitle: "辦公室發生小火警，第一步要做什麼？"
+    options:
+      - "Raise the alarm"
+      - "Finish saving your work"
+      - "Open all the windows"
+      - "Look for the cause"
+    answer: 1           # the number of the correct option (first = 1)
+
+  - id: extinguisher
+    type: choice
+    title: "Which extinguisher is safe on an electrical fire?"
+    subtitle: "電器起火時，哪一種滅火器可以安全使用？"
+    options:
+      - "Water"
+      - "CO2"
+      - "Foam"
+    answer: "CO2"       # or write the correct option's text exactly
+
+  - id: meeting-point
+    type: choice
+    title: "After leaving the building, where do you go?"
+    subtitle: "離開大樓後，要去哪裡集合？"
+    options:
+      - "Back to your desk"
+      - "The car park"
+      - "The assembly point"
+      - "Home"
+    answer: 3
+
+  - id: lift
+    type: choice
+    title: "During a fire, which way do you leave?"
+    subtitle: "發生火災時，要走哪裡離開？"
+    options:
+      - "The lift"
+      - "The stairs"
+    answer: 2
+
+  - id: drill
+    type: choice
+    title: "How often is the fire drill held?"
+    subtitle: "消防演習多久舉行一次？"
+    options:
+      - "Every month"
+      - "Every six months"
+      - "Every year"
+      - "Never"
+    answer: 2

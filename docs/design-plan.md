@@ -91,7 +91,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type (choice|text|scoreboard), title, subtitle?, options?, hide_results, sort_answers?
+Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|voting|stopped,
@@ -156,6 +156,7 @@ questions:
     title: "Who should get the AI dividend, and why?"
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
     hide_results: false                # optional, default false
+    answer: 2                          # optional, choice only: 1-based option number or exact option text (quiz, §5.2)
     sort_answers: "pick the 3 most innovative answers"   # optional, text only, 1–200 chars (§8.8)
     cloud_language: bilingual          # optional, text only; default = language
   - id: bubble
@@ -175,6 +176,7 @@ questions:
 - `type: choice` requires 2–8 non-empty `options`. `type: text` must not have `options`.
 - `title` is 1–200 characters. `subtitle` is 0–200. Options are 1–80 characters each.
 - `audience` is `anonymous` or `named`; any other value is an error, like `language`. `type: scoreboard` is allowed only when `audience: named`, and takes no `options`, `hide_results` or `sort_answers`.
+- `answer` (choice only) is an integer from 1 to the number of options, or a string equal to one option's exact text; it is stored as a 0-based index. Anything else is an error ("answer must be 1–N or one of the options"); on a text question or a scoreboard, "answer is only for choice questions". A file with any `answer` is a quiz (`QuestionFile.has_quiz`).
 - Unknown keys produce a warning, not an error, so a future file still loads on an older build.
 - Error messages name the question `id` (or index) and the field.
 
@@ -387,6 +389,7 @@ Added 2026-12-03 (decisions.md Q32). For a text question with `sort_answers`, af
 - Resume: load `state.json`, re-validate the YAML, find the question by `current_question_id`, and restore the session as it was. Phones keep their cookies, so they can't vote twice.
 - Named files add the events `name_set`, `names_checked` and `names_check_failed`. Every run (named or not) logs `round_recorded` when a question's first round is stopped.
 - Name check (`namecheck.py`): pending names are sent in batches through the grouping runner (same AI CLI, no tools, one call in flight, at least 5 s between starts, 30 s timeout) as JSON data with server ids `n1`, `n2`, …. The model lists only the names it rejects, each with a reason; unknown ids and malformed entries are dropped, and every other name in the batch is accepted. The standard is decisions.md Q13. After 3 failed calls in a row, or when the AI is unavailable at start, the names are shown unchecked and the presenter status line warns "Names are not being checked". Logged in `ai_calls.jsonl` with `"kind": "names"`.
+- Quiz scoring (a file with any `answer`): points = correct answers only; ties go to the lower total seconds over the correct answers, then to more answered. Text questions and choice questions without `answer` never score. Files without `answer` use the rule below. `answers.csv` has a trailing `correct` column (`yes`/`no`, blank for non-quiz questions), `scores.csv` a `correct` column after `answered`.
 - Scoring: a question counts once, from its first stopped round (Clear removes it, so the next stopped round counts; going back without Clear adds nothing). Points = questions answered; ties go to the lower total seconds. Seconds = the vote's time minus the round's `started_at`, both measured by the server.
 - On `session_ended`, append a row to `sessions.csv` (and rows to `answers.csv`: one row per answer of a choice or text round, with the trailing columns `name` (blank in anonymous runs), `seconds` and `option` (1-based, choice rows only)). Named runs also write, at shutdown, `names.csv` (`device_id, guest_number, name, check, reason, set_at, current`, one row per name typed) and `scores.csv` (`place, name, device_id, points, answered, total_seconds`; also refreshed whenever a scoreboard is shown). CSVs are UTF-8 with a BOM, so Excel opens Chinese correctly. All of it stays in `runs/<ts>/` on the laptop.
 
@@ -439,7 +442,7 @@ All screens follow [§11](#11-visual-design-course-deck). The presenter screen i
 ```
 
 - **The QR code is always on screen, in every state.** In Voting and Stopped it moves to a fixed right-hand column (about 280px wide, QR about 240px, still easy to scan from the back of the room), with the join URL and code under it. Results use the remaining width (about 840px).
-- `hide_results: true`: only "42 responses" in large type, plus "Results will show when voting stops".
+- `hide_results: true`, or a quiz question (`answer`): only "42 responses" in large type, plus "Results will show when voting stops". After Stop, a quiz question marks the correct option's bar green with "Correct · 正確"; in named files the Fastest panel reads "Fastest correct · 最快答對" and lists only correct guests.
 - Text question: in the results area, cloud on the left (about 560×400), themes list on the right (about 260px wide, theme label + count, sorted by count, `mono` numbers). A small "Grouping…" caption while a call is in flight.
 - No Previous or Next buttons are rendered at all.
 
@@ -470,7 +473,7 @@ Clicking a cloud word (Voting or Stopped) hides it immediately. A small "Hidden:
 
 - After **Send**, the button disables right away. A temporary failure (no signal, no response within 10s, a Cloudflare 429/5xx page, or `rate_limited`) keeps the answer on screen, shows "Connection is slow. Your answer will be sent automatically.", and sends it again by itself (2s, 4s, 8s, then every 10s) until it gets through or the round moves on. The audience never has to tap again. A vote that arrived before a lost response comes back as `already_voted`, so it is never counted twice. Only `invalid` re-enables the button with "Couldn't send — try again" (changed 2026-12-03, Samson).
 - Every request from the phone gives up after 10s. After 2 failed polls in a row the page shows "Reconnecting…" under the question; the next good poll removes it.
-- There is never a results view.
+- There is no results view: no counts, bars or other guests' names. The one exception is a quiz question (`answer`), Samson 2026-12-03 (decisions.md Q35): once stopped, the phone's question state carries `you` (`{answered, correct, seconds, answer}`, plus `place` and `points` in named files), and the page shows only that guest's own result: "Correct! 3.1 s", "Not this time. The answer was: …" or "You didn't answer this one. The answer was: …", and in named files "You're #2 · 3 points".
 - **Named files:** a name box comes first ("Your name", note "Your name will be shown on the screen", [Join]). After that the phone shows "You: Amy" with a "change" link, and the usual question page. A refused name shows "Please choose another name". On a scoreboard item the phone shows a short waiting message. Phones never show other guests' names.
 - Polling: every 2s while visible. Stop when `document.hidden`, and resume on `visibilitychange` with an immediate refresh.
 - **Out-of-date page:** if the phone slept or lost signal across a Clear or Prev/Next, its first poll on waking shows the current round. If it sends a vote before that poll, the server replies `409 stale_session`. The page then refreshes its state, shows "This round has changed", and shows the current round, with the vote form again if that round is open and the phone hasn't voted in it.
@@ -565,7 +568,7 @@ Manrope has no CJK glyphs, so Chinese falls back to PingFang TC (macOS/iOS) or N
 - Rate limit votes: 10 per device per minute, and 60 per IP per second, as a sanity cap against scripts (not a vote rule).
 - Request body limit: 2 KB on vote endpoints.
 - No HTML from users is ever rendered: `textContent` only, and the cloud library is given plain strings.
-- `runs/` and any `questions/*.yaml` the user adds are gitignored. Only the two samples, `questions/sample.yaml` and `questions/sample-party.yaml`, are committed.
+- `runs/` and any `questions/*.yaml` the user adds are gitignored. Only the three samples, `questions/sample.yaml`, `questions/sample-party.yaml` and `questions/sample-quiz.yaml`, are committed.
 - No secrets are committed. There are none to commit: no API keys are used.
 
 ## 14. Testing
