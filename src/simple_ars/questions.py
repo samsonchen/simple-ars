@@ -9,11 +9,12 @@ from pathlib import Path
 import yaml
 
 LANGUAGES = ("en", "zh-TW", "bilingual")
-TYPES = ("choice", "text")
+AUDIENCES = ("anonymous", "named")
+TYPES = ("choice", "text", "scoreboard")
 ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
-TOP_KEYS = {"title", "subtitle", "code", "language", "questions"}
+TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions"}
 QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
@@ -53,6 +54,11 @@ class QuestionFile:
     questions: tuple[Question, ...]
     subtitle: str = ""        # shown on the title page
     code: str | None = None   # session code, shown on every screen; None → the engine makes one up at start
+    audience: str = "anonymous"  # "named" = guests give a name (party games)
+
+    @property
+    def named(self) -> bool:
+        return self.audience == "named"
 
     def index_of(self, question_id: str) -> int | None:
         for i, q in enumerate(self.questions):
@@ -121,6 +127,11 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
         errors.append(f"language: must be one of {', '.join(LANGUAGES)} (got {language!r})")
         language = "bilingual"
 
+    audience = data.get("audience", "anonymous")
+    if audience not in AUDIENCES:
+        errors.append(f"audience: must be one of {', '.join(AUDIENCES)} (got {audience!r})")
+        audience = "anonymous"
+
     raw_questions = data.get("questions")
     if not isinstance(raw_questions, list) or not raw_questions:
         errors.append("questions: must be a list with 1 to 200 items")
@@ -154,7 +165,7 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
 
         qtype = raw.get("type")
         if qtype not in TYPES:
-            errors.append(f"{label}: type must be 'choice' or 'text' (got {qtype!r})")
+            errors.append(f"{label}: type must be 'choice', 'text' or 'scoreboard' (got {qtype!r})")
 
         qtitle = raw.get("title")
         if not isinstance(qtitle, str) or not 1 <= len(qtitle.strip()) <= 200:
@@ -186,8 +197,15 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
         elif qtype == "text" and options is not None:
             errors.append(f"{label}: text questions must not have options")
 
+        if qtype == "scoreboard":
+            if options is not None:
+                errors.append(f"{label}: scoreboard items have no options")
+            if "hide_results" in raw:
+                errors.append(f"{label}: scoreboard items have no hide_results")
         hide = raw.get("hide_results", False)
-        if not isinstance(hide, bool):
+        if qtype == "scoreboard":
+            hide = False
+        elif not isinstance(hide, bool):
             errors.append(f"{label}: hide_results must be true or false")
             hide = False
 
@@ -213,12 +231,14 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             )
         )
 
+    if audience != "named" and any(q.type == "scoreboard" for q in questions):
+        errors.append("scoreboard items need `audience: named` at the top of the file")
     if old_codes:
         warnings.append(QUESTION_CODE_RETIRED.format(where=", ".join(old_codes)))
     if errors:
         raise QuestionFileError(errors)
     qf = QuestionFile(
         title=title.strip(), language=language, questions=tuple(questions),
-        subtitle=file_subtitle.strip(), code=session_code,
+        subtitle=file_subtitle.strip(), code=session_code, audience=audience,
     )
     return qf, warnings

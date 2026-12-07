@@ -111,3 +111,42 @@ def test_sort_answers_defaults_to_empty():
 )
 def test_sort_answers_errors(extra, needle):
     assert needle in errs("title: X\nquestions:\n  - id: t\n    title: T\n" + extra)
+
+
+BASE_FILE = "title: X\nquestions:\n  - {id: a, type: text, title: T}\n"
+NAMED_FILE = "title: X\naudience: named\nquestions:\n  - {id: a, type: text, title: T}\n"
+
+
+def test_audience_named():
+    qf, _ = parse_questions(NAMED_FILE)
+    assert qf.named and qf.audience == "named"
+
+
+def test_audience_default_anonymous():
+    qf, _ = parse_questions(BASE_FILE)
+    assert qf.named is False and qf.audience == "anonymous"
+
+
+def test_audience_invalid():
+    assert "audience: must be one of anonymous, named" in errs(BASE_FILE.replace("questions:", "audience: secret\nquestions:"))
+
+
+def test_scoreboard_item_in_named_file():
+    qf, _ = parse_questions(NAMED_FILE + "  - id: halftime\n    type: scoreboard\n    title: Top guests so far\n")
+    assert qf.questions[-1].type == "scoreboard" and qf.questions[-1].options == ()
+
+
+@pytest.mark.parametrize(
+    "extra, needle",
+    [
+        ("options: [A, B]", "scoreboard items have no options"),
+        ("hide_results: true", "scoreboard items have no hide_results"),
+        ("sort_answers: x", "sort_answers is only for text questions"),
+    ],
+)
+def test_scoreboard_errors(extra, needle):
+    assert needle in errs(NAMED_FILE + f"  - {{id: s, type: scoreboard, title: T, {extra}}}\n")
+
+
+def test_scoreboard_needs_named_file():
+    assert "scoreboard items need `audience: named`" in errs(BASE_FILE + "  - {id: s, type: scoreboard, title: T}\n")
