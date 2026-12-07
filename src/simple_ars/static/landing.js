@@ -22,7 +22,7 @@ code.addEventListener("input", () => {
 
 
 // Name box (named runs): label, input, button, notice, error line.
-function nameBox(onSaved, btnKey, preset = "") {
+function nameBox(onSaved, btnKey, preset = "", rejected = false) {
   const box = document.createElement("form");
   box.className = "namebox";
   const lbl = say(document.createElement("label"), "your_name");
@@ -36,6 +36,7 @@ function nameBox(onSaved, btnKey, preset = "") {
   const err = document.createElement("div");
   err.className = "note"; err.hidden = true;
   box.append(lbl, inp, btn, info, err);
+  if (rejected) { err.hidden = false; say(err, "choose_another"); } // the AI turned the name down
   box.onsubmit = async (e) => {
     e.preventDefault();
     const name = inp.value.trim();
@@ -67,7 +68,7 @@ async function loadMeta() {
     $("form").hidden = true; // session code accepted: nothing more to type
     if (m.named && (!m.me || m.me.rejected)) {
       // Named run: ask for a name first; start following the presenter only after it is saved.
-      const box = nameBox(() => { box.remove(); showJoined(); tick(); }, "join_btn");
+      const box = nameBox(() => { box.remove(); showJoined(); tick(); }, "join_btn", "", !!(m.me && m.me.rejected));
       $("joined").before(box);
       return true;
     }

@@ -150,7 +150,7 @@ function renderMe(named, me, showBox) {
   area.textContent = "";
   if (!named) return;
   if (showBox) {
-    area.append(nameBox(() => { editingName = false; etag = null; viewKey = null; meKey = null; poll(); }, "save_name", me && !me.rejected ? me.name : ""));
+    area.append(nameBox(() => { editingName = false; etag = null; viewKey = null; meKey = null; poll(); }, "save_name", me && !me.rejected ? me.name : "", !!(me && me.rejected)));
     return;
   }
   const line = el("div", "me-line");
@@ -162,7 +162,7 @@ function renderMe(named, me, showBox) {
   area.append(line);
 }
 
-function nameBox(onSaved, btnKey, preset = "") {
+function nameBox(onSaved, btnKey, preset = "", rejected = false) {
   const box = el("form", "namebox");
   const lbl = say(el("label", "lbl"), "your_name");
   lbl.htmlFor = "nm";
@@ -174,6 +174,7 @@ function nameBox(onSaved, btnKey, preset = "") {
   const err = el("div", "note");
   err.hidden = true;
   box.append(lbl, inp, btn, info, err);
+  if (rejected) { err.hidden = false; say(err, "choose_another"); } // the AI turned the name down
   box.onsubmit = async (e) => {
     e.preventDefault();
     const name = inp.value.trim();
