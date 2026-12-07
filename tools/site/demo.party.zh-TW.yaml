@@ -1,0 +1,18 @@
+# Demo party game used only to take the party screenshots on the website (tools/site/screens.py).
+title: "新人小遊戲"
+subtitle: "答得越快，越有機會登上排行榜"
+code: "0520"
+language: zh-TW
+audience: named
+questions:
+  - id: how-we-met
+    type: choice
+    title: "新郎新娘是在哪裡認識的？"
+    options: ["大學", "公司", "朋友介紹", "旅行途中"]
+  - id: said-it-first
+    type: choice
+    title: "誰先說出「我愛你」？"
+    options: ["新娘", "新郎", "同時說"]
+  - id: halftime
+    type: scoreboard
+    title: "中場排行榜"

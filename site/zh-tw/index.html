@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>simple-ars — 免費、開源，在你的筆電上執行的即時投票系統</title>
-<meta name="description" content="免費、開源（MIT 授權）、自己架設的即時回饋系統：選擇題投票與 AI 分組的文字雲，在你的筆電上執行，聽眾用手機參與。">
+<meta name="description" content="免費、開源（MIT 授權）、自己架設的即時回饋系統：選擇題投票、AI 分組的文字雲，以及有名字和排行榜的派對遊戲，在你的筆電上執行，聽眾用手機參與。">
 <link rel="alternate" hreflang="en" href="../">
 <link rel="alternate" hreflang="zh-Hant-TW" href="./">
 <link rel="stylesheet" href="../style.css">
@@ -17,6 +17,7 @@
       <a class="sec" href="#start">快速開始</a>
       <a class="sec" href="#presenter">講者畫面</a>
       <a class="sec" href="#audience">聽眾畫面</a>
+      <a class="sec" href="#party">派對遊戲</a>
       <a href="https://github.com/samsonchen/simple-ars">GitHub</a>
     </nav>
     <a class="lang" href="../" hreflang="en" lang="en">English</a>
@@ -27,7 +28,7 @@
   <div class="hero">
     <p class="badge"><b>免費</b> · <b>開源</b> · MIT 授權</p>
     <h1>演講現場的即時投票與文字雲，在你的筆電上就能執行。</h1>
-    <p class="lead">simple-ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會（<a href="#bigger">人更多也可以</a>）。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
+    <p class="lead">simple-ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會（<a href="#bigger">人更多也可以</a>），也可以玩<a href="#party">派對遊戲</a>，例如婚禮上的新人問答。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
     <div class="cta">
       <a class="btn primary" href="#start">快速開始</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars">GitHub 原始碼</a>
@@ -43,6 +44,7 @@
       <li><b>選擇題投票</b>2 到 8 個選項，投影畫面即時顯示長條圖。</li>
       <li><b>開放式文字雲</b>意思相同的回答，不論中文或英文，都會由 AI（Claude，或透過 Antigravity 使用 Google 的 Gemini）合併成一個圈起來的詞，旁邊列出較大的主題。</li>
       <li><b>在你的筆電上執行</b>手機透過免費的 Cloudflare Quick Tunnel 連進來。結果存成 CSV 檔。</li>
+      <li><b>派對遊戲</b>來賓輸入自己的名字。投影畫面會列出誰已加入、每題最快作答的來賓，還有一路倒數到第一名的排行榜。</li>
       <li><b>手機跟著你走</b>你切到下一題時，所有手機會自動跟著切換，等你按「開始投票」。</li>
       <li class="free"><b>免費、開源</b>MIT 授權：可以免費使用、修改與分享。沒有付費方案。文字雲分組使用你自己的 Claude Code 或 Antigravity 登入；simple-ars 不會要求 API 金鑰。</li>
     </ul>
@@ -98,7 +100,7 @@ uv run simple-ars questions/sample.yaml
 # 或使用 Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
         <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
-      <li><b>寫自己的題目。</b>複製範例、修改內容，再用同樣的方式執行你的檔案。
+      <li><b>寫自己的題目。</b>挑一個合適的範例，複製、修改後，再用同樣的方式執行你的檔案：演講或課堂用 <code>questions/sample.yaml</code>，<a href="#party">派對遊戲</a>用 <code>questions/sample-party.yaml</code>。
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         題目檔長這樣：
@@ -180,6 +182,46 @@ questions:
         <figcaption><b>開放式回答</b> <span class="type">text</span><br>簡短回答，最多 140 字，中英文都可以。</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="party">
+    <h2>派對遊戲</h2>
+    <p class="sub">婚禮、尾牙或團隊聚會都適用：來賓用自己的名字參加，答得最快的人會登上排行榜。</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-party-lobby.png" width="1920" height="1080" loading="lazy"
+             alt="新人小遊戲的標題頁，在 QR code 與場次代碼旁列出 15 位來賓的名字。">
+        <figcaption><b>誰來了。</b>來賓加入時，名字會出現在標題頁上。</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-party-fastest.png" width="1920" height="1080" loading="lazy"
+             alt="結束投票後的長條圖，旁邊是較小的 QR code 與最快作答的五位來賓及秒數。">
+        <figcaption><b>最快的來賓。</b>結束投票後，最快的五位從第 5 名到第 1 名依序出現。</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="../img/zh-TW/presenter-party-scoreboard.png" width="1920" height="1080" loading="lazy"
+             alt="中場排行榜：前 10 名來賓的分數與總時間，第一名特別標示。">
+        <figcaption><b>排行榜。</b>放在題目清單中任何位置；會一路倒數揭曉到第一名。</figcaption>
+      </figure>
+      <figure class="phone-cell">
+        <div class="phone"><img src="../img/zh-TW/phone-party-name.png" width="780" height="1360" loading="lazy" alt="手機要求輸入名字，下方是「加入」按鈕與說明：你的名字會顯示在投影畫面上。"></div>
+        <figcaption><b>手機上。</b>來賓輸入一次名字，之後隨時可以修改。</figcaption>
+      </figure>
+    </div>
+    <p>在題目檔加上 <code>audience: named</code>，並在想顯示名次的地方加入 <code>type: scoreboard</code>。分數是來賓作答的題數；同分時，總時間較短的排前面。每個名字都會由文字雲用的同一個 AI 檢查，不雅的名字不會出現在投影畫面上。名字只存在你筆電上的 <code>runs/</code> 資料夾。可以先用 <code>questions/sample-party.yaml</code> 試試看：</p>
+<pre><code>title: "新人小遊戲"
+code: "0520"
+language: zh-TW
+audience: named           # 來賓作答前先輸入名字
+questions:
+  - id: how-we-met
+    type: choice
+    title: "新郎新娘是在哪裡認識的？"
+    options: ["大學", "公司", "朋友介紹", "旅行途中"]
+  - id: halftime
+    type: scoreboard      # 目前的前 10 名
+    title: "中場排行榜"</code></pre>
+    <p class="note">沒有加 <code>audience: named</code> 就一切照舊：不會要求輸入名字，回答維持匿名。</p>
   </section>
 
   <section id="report">

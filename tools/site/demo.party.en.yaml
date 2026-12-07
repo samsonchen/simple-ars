@@ -1,0 +1,18 @@
+# Demo party game used only to take the party screenshots on the website (tools/site/screens.py).
+title: "Amy and Ben's Wedding Game"
+subtitle: "Answer fast: the quickest guests make the scoreboard"
+code: "0520"
+language: en
+audience: named
+questions:
+  - id: how-we-met
+    type: choice
+    title: "Where did Amy and Ben first meet?"
+    options: ["At university", "At work", "Through friends", "On a trip"]
+  - id: said-it-first
+    type: choice
+    title: "Who said \"I love you\" first?"
+    options: ["Amy", "Ben", "At the same time"]
+  - id: halftime
+    type: scoreboard
+    title: "Halftime standings"

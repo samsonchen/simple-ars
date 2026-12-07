@@ -82,6 +82,8 @@ figcaption b { color: var(--ink); }
 .hero .shot { border-radius: 14px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 24px; }
 @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+.phone-cell { display: flex; flex-direction: column; align-items: center; }
+.phone-cell .phone { width: 46%; min-width: 180px; }
 
 .phones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 24px; }
 @media (max-width: 760px) { .phones { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }

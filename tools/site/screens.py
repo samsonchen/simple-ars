@@ -6,6 +6,7 @@ simulated phones vote over HTTP.
 
     uv run --with playwright python tools/site/screens.py            # en and zh-TW
     uv run --with playwright python tools/site/screens.py zh-TW      # one language
+    uv run --with playwright python tools/site/screens.py --party    # only the party screenshots
 
 Needs network for `claude -p` (run outside the Claude Code sandbox) and a Playwright
 Chromium (`uv run --with playwright playwright install chromium`).
@@ -67,12 +68,12 @@ async def vote(client: httpx.AsyncClient, token: str, session_id: int, **body) -
     await asyncio.sleep(0.03)  # stay under the per-IP rate limit
 
 
-async def run(lang: str) -> None:
-    out = ROOT / "site" / "img" / lang
-    out.mkdir(parents=True, exist_ok=True)
-    qfile, _ = load_questions(str(Path(__file__).parent / f"demo.{lang}.yaml"))
+async def start_app(demo: str):
+    """Start the real app in-process on PORT with a demo question file and real `claude -p`."""
+    path = str(Path(__file__).parent / demo)
+    qfile, _ = load_questions(path)
     engine = Engine(qfile, run_secret=secrets.token_bytes(32), presenter_key=secrets.token_urlsafe(18),
-                    sink=RunStorage(Path(tempfile.mkdtemp()) / "run"), question_file=str(Path(__file__).parent / f"demo.{lang}.yaml"))
+                    sink=RunStorage(Path(tempfile.mkdtemp()) / "run"), question_file=path)
     engine.public_url = PUBLIC
     engine.tunnel_status = "ready"
     engine.start()
@@ -89,16 +90,31 @@ async def run(lang: str) -> None:
     engine.ai_available = True
     grouper = Grouper(engine, app.state.lock, runner)
     group_task = asyncio.create_task(grouper.loop())
-
-    key = engine.presenter_key
     client = httpx.AsyncClient(base_url=BASE)
 
     async def act(action: str) -> None:
         sid = engine.session.id if engine.session else None
         r = await client.post("/api/presenter/action", json={"action": action, "session_id": sid},
-                              headers={"X-ARS-Key": key})
+                              headers={"X-ARS-Key": engine.presenter_key})
         r.raise_for_status()
         await asyncio.sleep(1.8)  # presenter polls every 1s, phones every 2s
+
+    async def stop() -> None:
+        await client.aclose()
+        grouper.stop()
+        group_task.cancel()
+        server.should_exit = True
+        await serve
+        engine.shutdown()
+
+    return engine, grouper, client, act, stop
+
+
+async def run(lang: str) -> None:
+    out = ROOT / "site" / "img" / lang
+    out.mkdir(parents=True, exist_ok=True)
+    engine, grouper, client, act, stop = await start_app(f"demo.{lang}.yaml")
+    key = engine.presenter_key
 
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
@@ -160,18 +176,97 @@ async def run(lang: str) -> None:
 
         await browser.close()
 
-    await client.aclose()
-    grouper.stop()
-    group_task.cancel()
-    server.should_exit = True
-    await serve
-    engine.shutdown()
+    await stop()
+
+
+GUESTS = {
+    "en": ["Grace", "Kevin", "Mei-Ling", "Tom", "Amy", "Daniel", "Sophie", "Ben's mom", "Jason", "Amy",
+           "Uncle Joe", "Priya", "Wei", "Hannah"],
+    "zh-TW": ["阿凱", "小美", "陳伯伯", "Grace", "怡君", "志明", "春嬌", "新郎的媽媽", "Jason", "小美",
+              "阿嬤", "佩珊", "大雄", "Kevin"],
+}
+MY_NAME = {"en": "Lucy", "zh-TW": "小芳"}
+
+
+async def run_party(lang: str) -> None:
+    """Named mode: the phone's name box, the lobby wall, the fastest-guests podium and a scoreboard."""
+    out = ROOT / "site" / "img" / lang
+    out.mkdir(parents=True, exist_ok=True)
+    engine, grouper, client, act, stop = await start_app(f"demo.party.{lang}.yaml")
+    key = engine.presenter_key
+    guests: list[str] = []
+    for name in GUESTS[lang]:
+        d = device()
+        r = await client.post("/api/name", json={"name": name}, headers={"X-ARS-Device": d})
+        client.cookies.clear()
+        r.raise_for_status()
+        guests.append(d)
+        await asyncio.sleep(0.05)
+    for _ in range(120):  # the AI name check, in one batch
+        await asyncio.sleep(0.5)
+        if not engine.players.pending():
+            break
+
+    async def answer(token: str, order: list[int], options: int) -> None:
+        # Guests answer one after another, so the podium shows different times.
+        for n, i in enumerate(order):
+            r = await client.post(f"/api/q/{token}/vote", json={"session_id": engine.session.id,
+                                  "option": (i * 7 + n) % options}, headers={"X-ARS-Device": guests[i]})
+            client.cookies.clear()
+            r.raise_for_status()
+            await asyncio.sleep(0.25 + 0.15 * (n % 4))
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch()
+        pres = await browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        phone_ctx = await browser.new_context(viewport={"width": 390, "height": 680}, device_scale_factor=2,
+                                              is_mobile=True, has_touch=True)
+        phone = await phone_ctx.new_page()
+
+        async def shot(page, name: str, wait: int = 600) -> None:
+            await page.wait_for_timeout(wait)
+            await page.screenshot(path=str(out / f"{name}.png"))
+            print(f"  {lang}/{name}.png")
+
+        await phone.goto(f"{BASE}/join?code={engine.join_code}")
+        await phone.wait_for_timeout(1200)
+        await phone.locator(".namebox input").fill(MY_NAME[lang])
+        await shot(phone, "phone-party-name")
+        await phone.locator(".namebox button").click()
+        for _ in range(120):
+            await asyncio.sleep(0.5)
+            if not engine.players.pending():
+                break
+
+        await pres.goto(f"{BASE}/present?key={key}")
+        await shot(pres, "presenter-party-lobby", 2500)
+
+        await act("next")
+        await act("start")
+        await answer(engine.token_for(engine.current.id), [3, 7, 0, 11, 5, 9, 1, 12, 4, 13, 2, 8], 4)
+        await act("stop")
+        await shot(pres, "presenter-party-fastest", 3500)  # the podium builds up from 5th to 1st
+
+        await act("next")
+        await act("start")
+        await answer(engine.token_for(engine.current.id), [7, 3, 11, 0, 9, 5, 12, 1, 13, 6, 10], 3)
+        await act("stop")
+        await act("next")  # halftime scoreboard
+        await shot(pres, "presenter-party-scoreboard", 4000)  # after the countdown to 1st place
+
+        await browser.close()
+
+    await stop()
 
 
 async def main() -> None:
-    for lang in sys.argv[1:] or ["en", "zh-TW"]:
+    args = sys.argv[1:]
+    party_only = "--party" in args
+    for lang in [a for a in args if a != "--party"] or ["en", "zh-TW"]:
         print(lang)
-        await run(lang)
+        if not party_only:
+            await run(lang)
+        await run_party(lang)
 
 
 if __name__ == "__main__":

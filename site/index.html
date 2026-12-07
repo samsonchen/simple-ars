@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>simple-ars — Free, open-source audience response from your laptop</title>
-<meta name="description" content="A free, open-source (MIT), self-hosted audience response system: live multiple-choice polls and AI-grouped word clouds, run from your laptop and joined by phones.">
+<meta name="description" content="A free, open-source (MIT), self-hosted audience response system: live multiple-choice polls, AI-grouped word clouds and party games with guest names and scoreboards, run from your laptop and joined by phones.">
 <link rel="alternate" hreflang="zh-Hant-TW" href="zh-tw/">
 <link rel="alternate" hreflang="en" href="./">
 <link rel="stylesheet" href="style.css">
@@ -17,6 +17,7 @@
       <a class="sec" href="#start">Quick start</a>
       <a class="sec" href="#presenter">Presenter</a>
       <a class="sec" href="#audience">Audience</a>
+      <a class="sec" href="#party">Party games</a>
       <a href="https://github.com/samsonchen/simple-ars">GitHub</a>
     </nav>
     <a class="lang" href="zh-tw/" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
@@ -27,7 +28,7 @@
   <div class="hero">
     <p class="badge"><b>Free</b> · <b>Open source</b> · MIT License</p>
     <h1>Live polls and word clouds for your talk, run from your laptop.</h1>
-    <p class="lead">simple-ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>). Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
+    <p class="lead">simple-ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>), and for <a href="#party">party games</a> such as a wedding quiz. Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Quick start</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars">Source on GitHub</a>
@@ -43,6 +44,7 @@
       <li><b>Multiple-choice polls</b>2–8 options, live bar chart on the projector.</li>
       <li><b>Open-text word clouds</b>Answers that mean the same thing, in English or Chinese, are grouped by AI (Claude, or Google's Gemini through Antigravity) into one circled term, with broader themes listed beside the cloud.</li>
       <li><b>Runs on your laptop</b>Phones reach it through a free Cloudflare Quick Tunnel. Results are saved as CSV files.</li>
+      <li><b>Party games</b>Guests type a name. The projector shows who joined, the fastest guests after each question, and a scoreboard that counts down to first place.</li>
       <li><b>Phones follow you</b>When you move to the next question, every phone moves with you and waits for Start Vote.</li>
       <li class="free"><b>Free and open source</b>MIT License: use it, change it and share it at no cost. No paid plan. Word-cloud grouping runs through your own Claude Code or Antigravity login; simple-ars never asks for an API key.</li>
     </ul>
@@ -98,7 +100,7 @@ uv run simple-ars questions/sample.yaml
 # or with Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
         <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
-      <li><b>Write your own questions.</b> Copy the sample, edit it, and run your file the same way.
+      <li><b>Write your own questions.</b> Pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>.
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         A question file looks like this:
@@ -180,6 +182,46 @@ questions:
         <figcaption><b>Open text</b> <span class="type">text</span><br>A short answer, up to 140 characters, in any language.</figcaption>
       </figure>
     </div>
+  </section>
+
+  <section id="party">
+    <h2>Party games</h2>
+    <p class="sub">For a wedding, a year-end party or a team night: guests play under their own names, and the fastest make the scoreboard.</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="img/en/presenter-party-lobby.png" width="1920" height="1080" loading="lazy"
+             alt="Title page of a wedding game listing 15 guests by name under the QR code and session code.">
+        <figcaption><b>Who's here.</b> Names appear on the title page as guests join.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/en/presenter-party-fastest.png" width="1920" height="1080" loading="lazy"
+             alt="Poll results after Stop, with a Fastest list of five guests and their times beside a smaller QR code.">
+        <figcaption><b>Fastest guests.</b> After Stop, the five fastest appear one by one, from 5th to 1st.</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="img/en/presenter-party-scoreboard.png" width="1920" height="1080" loading="lazy"
+             alt="Halftime scoreboard with the top 10 guests, their points and total time, first place highlighted.">
+        <figcaption><b>Scoreboard.</b> Put one in the question list wherever you like; it counts down to first place.</figcaption>
+      </figure>
+      <figure class="phone-cell">
+        <div class="phone"><img src="img/en/phone-party-name.png" width="780" height="1360" loading="lazy" alt="Phone asking for the guest's name, with a Join button and the note: Your name will be shown on the screen."></div>
+        <figcaption><b>On the phone.</b> Guests type a name once and can change it any time.</figcaption>
+      </figure>
+    </div>
+    <p>Add <code>audience: named</code> to the question file, and <code>type: scoreboard</code> items where you want the standings. Points are the questions a guest answered; ties go to the faster total time. Each name is checked by the same AI as the word cloud, so a rude name never reaches the projector. Names stay in <code>runs/</code> on your laptop. Try it with <code>questions/sample-party.yaml</code>:</p>
+<pre><code>title: "Amy and Ben's Wedding Game"
+code: "0520"
+language: en
+audience: named           # guests type a name before they answer
+questions:
+  - id: how-we-met
+    type: choice
+    title: "Where did Amy and Ben first meet?"
+    options: ["At university", "At work", "Through friends", "On a trip"]
+  - id: halftime
+    type: scoreboard      # the top 10 guests so far
+    title: "Halftime standings"</code></pre>
+    <p class="note">Without <code>audience: named</code> nothing changes: no names are asked for and answers stay anonymous.</p>
   </section>
 
   <section id="report">
