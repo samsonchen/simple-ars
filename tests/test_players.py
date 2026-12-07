@@ -218,3 +218,13 @@ def test_quiz_ranking_uses_current_answer_key():
     assert first[0]["device_id"] == "d3"
     changed = p.ranking({"q1", "q2"}, {"q1": 0})
     assert [r["device_id"] for r in changed][0] == "d4" and changed[0]["points"] == 1
+
+
+def test_quiz_ranking_text_and_unkeyed_questions_never_correct():
+    p = Players()
+    p.record_round(make_session("q1", {"d1": (2.0, 1)}))
+    p.record_round(make_session("txt", {"d1": (3.0, None)}))
+    p.record_round(make_session("nokey", {"d1": (4.0, 0)}))
+    rows = p.ranking({"q1", "txt", "nokey"}, {"q1": 1})
+    assert rows[0]["points"] == 1 and rows[0]["correct"] == 1
+    assert rows[0]["answered"] == 3 and rows[0]["seconds"] == 2.0

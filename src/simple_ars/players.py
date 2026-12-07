@@ -116,7 +116,7 @@ class Players:
                 if not answers:
                     row["points"] += 1
                     row["seconds"] = round(row["seconds"] + entry["seconds"], 3)
-                elif entry["option"] == answers.get(qid):
+                elif qid in answers and entry["option"] == answers[qid]:
                     row["correct"] += 1
                     row["points"] += 1
                     row["seconds"] = round(row["seconds"] + entry["seconds"], 3)
