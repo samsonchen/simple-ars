@@ -439,6 +439,28 @@ def test_name_call_survives_navigation(engine_named):
     assert engine_named.players.guests["d1"].check == "rejected"
 
 
+def test_cancelled_grouping_call_does_not_leave_grouping_on_during_a_names_call(engine_named):
+    fake = FakeClaude(delay=0.05)
+    g = make(engine_named, fake)
+    on_text_question(engine_named)
+    engine_named.set_name("d1", "Bo")
+    answer(engine_named, "d1", "one")
+
+    async def go():
+        await g.step()
+        assert g.task is not None and g.task_session is not None
+        assert engine_named.ai_busy is True
+        engine_named.set_name("d2", "Amy")
+        act(engine_named, "stop")
+        act(engine_named, "next")
+        g.last_start = -1e9
+        await g.step()  # cancels the grouping call, starts the names call
+        assert g.task is not None and g.task_session is None
+        assert engine_named.ai_busy is False
+        await g.task
+    asyncio.run(go())
+
+
 def test_rename_during_call_is_not_overwritten(engine_named):
     fake = FakeClaude(delay=0.05)
     g = make(engine_named, fake)

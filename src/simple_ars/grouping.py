@@ -429,6 +429,8 @@ class Grouper:
             elif self.task_session is not None and (e.session is None or e.session.id != self.task_session):
                 self.task.cancel()  # presenter moved on; free the slot for the new session
                 self.task = None
+                e.ai_busy = False
+                e.bump()
                 self.log(f"round {self.task_session}: call cancelled (presenter moved on)")
             else:
                 return
