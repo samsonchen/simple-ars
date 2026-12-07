@@ -204,7 +204,7 @@ def create_app(engine: Engine) -> FastAPI:
             device = new_device = new_device_id()
         async with lock:
             try:
-                name = engine.set_name(device, data.get("name"))
+                name = engine.set_name(device, data.get("name"), ip=client_ip(request))
                 body: dict = {"ok": True, "name": name}
                 if new_device:
                     body["device"] = new_device

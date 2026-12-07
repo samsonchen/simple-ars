@@ -484,3 +484,11 @@ def test_ranking_cached_per_version(engine_named):
     assert (first[0]["place"], first[0]["name"]) == (1, "Guest 1")
     e.bump()
     assert e.ranking() is not first
+
+
+def test_set_name_is_rate_limited_per_ip(engine_named):
+    with pytest.raises(VoteError) as err:
+        for i in range(200):
+            engine_named.set_name(f"dev{i}", "Amy", ip="1.2.3.4")
+    assert err.value.code == "rate_limited"
+    engine_named.set_name("other", "Bo", ip="5.6.7.8")  # another address is fine

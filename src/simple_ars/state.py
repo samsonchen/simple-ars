@@ -490,13 +490,13 @@ class Engine:
         )
         self._changed()
 
-    def set_name(self, device_id: str, raw: Any) -> str:
+    def set_name(self, device_id: str, raw: Any, *, ip: str | None = None) -> str:
         if not self.named:
             raise VoteError("not_named")
         name = clean_text(raw) if isinstance(raw, str) else ""
         if not 1 <= len(name) <= NAME_MAX:
             raise VoteError("invalid")
-        if not self.device_limiter.allow(device_id):
+        if not self.device_limiter.allow(device_id) or (ip and not self.ip_limiter.allow(ip)):
             raise VoteError("rate_limited")
         guest = self.players.set_name(device_id, name, now_iso())
         self.sink.event("name_set", device_id=device_id, name=name, number=guest.number)
