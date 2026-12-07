@@ -415,3 +415,16 @@ def test_presenter_answers_anonymous_name_empty(app, engine):
     c.post(f"/api/q/{t}/vote", json={"session_id": sid, "text": "hi"})
     r = presenter(app).get(f"/api/presenter/answers?session_id={sid}").json()
     assert r["answers"][0]["name"] == "" and "device_id" not in r["answers"][0]
+
+
+def test_audience_pages_stay_small():
+    from pathlib import Path
+
+    from simple_ars import i18n
+
+    static = Path(__file__).resolve().parent.parent / "src" / "simple_ars" / "static"
+    total = sum((static / n).stat().st_size for n in
+                ("landing.html", "landing.js", "audience.html", "audience.js", "audience.css"))
+    assert total < 50_000
+    for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first"):
+        assert key in i18n.STRINGS, key

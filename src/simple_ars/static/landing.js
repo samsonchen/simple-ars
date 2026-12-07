@@ -2,11 +2,16 @@
 // as soon as the presenter is on one; on the title page it waits here.
 const $ = (id) => document.getElementById(id);
 let UI = {};
-function say(node, key) {
-  const ls = UI[key] || [key];
+const DID = "ars_did"; // same key as audience.js (kept inline: one JS module per page)
+const getDevice = () => { try { return localStorage.getItem(DID); } catch { return null; } };
+const saveDevice = (id) => { try { localStorage.setItem(DID, id); } catch {} };
+const fill = (ls, vars = {}) => ls.map((l) => l.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)));
+function say(node, key, vars) {
+  const ls = fill(UI[key] || [key], vars);
   node.textContent = "";
   node.append(document.createTextNode(ls[0]));
   if (ls[1]) { const s = document.createElement("span"); s.className = "sub"; s.textContent = ls[1]; node.append(s); }
+  return node;
 }
 
 const code = $("code"), form = $("form");
@@ -16,8 +21,43 @@ code.addEventListener("input", () => {
 });
 
 
+// Name box (named runs): label, input, button, notice, error line.
+function nameBox(onSaved, btnKey, preset = "") {
+  const box = document.createElement("form");
+  box.className = "namebox";
+  const lbl = say(document.createElement("label"), "your_name");
+  lbl.className = "lbl"; lbl.htmlFor = "nm";
+  const inp = document.createElement("input");
+  inp.id = "nm"; inp.type = "text"; inp.maxLength = 20; inp.autocomplete = "nickname"; inp.value = preset;
+  const btn = say(document.createElement("button"), btnKey);
+  btn.type = "submit"; btn.className = "btn";
+  const info = say(document.createElement("div"), "name_shown");
+  info.className = "hint";
+  const err = document.createElement("div");
+  err.className = "note"; err.hidden = true;
+  box.append(lbl, inp, btn, info, err);
+  box.onsubmit = async (e) => {
+    e.preventDefault();
+    const name = inp.value.trim();
+    if (!name || btn.disabled) return;
+    btn.disabled = true; err.hidden = true;
+    let r = null, d = {};
+    try {
+      const h = { "Content-Type": "application/json" };
+      const dv = getDevice(); if (dv) h["X-ARS-Device"] = dv;
+      r = await fetch("/api/name", { method: "POST", headers: h, credentials: "same-origin", body: JSON.stringify({ name }) });
+      d = await r.json().catch(() => ({}));
+    } catch {}
+    btn.disabled = false;
+    if (r && r.ok) { if (d.device) saveDevice(d.device); onSaved(); return; }
+    err.hidden = false;
+    say(err, d.error === "invalid" ? "choose_another" : "send_failed");
+  };
+  return box;
+}
+
 async function loadMeta() {
-  const r = await fetch("/api/meta", { cache: "no-store" });
+  const r = await fetch("/api/meta", { cache: "no-store", credentials: "same-origin", headers: getDevice() ? { "X-ARS-Device": getDevice() } : {} });
   const m = await r.json();
   UI = m.ui || {};
   $("title").textContent = m.title || "";
@@ -25,14 +65,21 @@ async function loadMeta() {
   say($("lbl"), "enter_code");
   if (new URLSearchParams(location.search).get("joined") === "1") {
     $("form").hidden = true; // session code accepted: nothing more to type
-    $("joined").hidden = false;
-    say($("joined"), "joined");
+    if (m.named && (!m.me || m.me.rejected)) {
+      // Named run: ask for a name first; start following the presenter only after it is saved.
+      const box = nameBox(() => { box.remove(); showJoined(); tick(); }, "join_btn");
+      $("joined").before(box);
+      return true;
+    }
+    showJoined();
   }
   if (new URLSearchParams(location.search).get("err") === "unknown_code") {
     $("err").hidden = false;
     say($("err"), "unknown_code");
   }
+  return false;
 }
+function showJoined() { $("joined").hidden = false; say($("joined"), "joined"); }
 
 async function pollCurrent() {
   try {
@@ -52,4 +99,4 @@ function tick() {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(timer); timer = null; } else tick(); });
 
-loadMeta().catch(() => {}).finally(tick);
+loadMeta().catch(() => false).then((needName) => { if (!needName) tick(); });

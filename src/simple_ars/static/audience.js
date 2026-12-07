@@ -12,8 +12,9 @@ function headers(extra = {}) {
   return h;
 }
 let UI = {};
-function say(node, key) {
-  const ls = UI[key] || [key];
+const fill = (ls, vars = {}) => ls.map((l) => l.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)));
+function say(node, key, vars) {
+  const ls = fill(UI[key] || [key], vars);
   node.textContent = "";
   node.append(document.createTextNode(ls[0]));
   if (ls[1]) { const s = document.createElement("span"); s.className = "sub"; s.textContent = ls[1]; node.append(s); }
@@ -62,7 +63,7 @@ const $ = (id) => document.getElementById(id);
 const content = $("content"), note = $("note");
 
 let S = null, etag = null, viewKey = null, sending = false, selected = null, haveUI = false, lastSession, pendingNote = null;
-let noteKey = null, failedPolls = 0;
+let noteKey = null, failedPolls = 0, editingName = false, needName = false, meKey = null;
 
 // Problems that fix themselves are handled here, without asking the audience to do anything:
 // after 2 failed polls in a row a small "Reconnecting…" note shows, and it goes away on the next good poll.
@@ -114,14 +115,21 @@ function render() {
   const sub = $("subtitle");
   sub.hidden = !q.subtitle;
   sub.textContent = q.subtitle || "";
-
+  const named = !!S.named && q.type !== "scoreboard";
+  const me = S.me || null;
+  needName = named && (!me || me.rejected);
+  const showBox = named && (needName || editingName);
 
   // Rebuild only when the view really changes, so typing and selection survive polls.
-  const k = [S.status, S.session_id, S.has_voted, q.type, q.options.join("\u0001")].join("|");
+  // The name area has its own key, so a half-typed name survives the start of a new round.
+  const mk = [named, me && me.name, me && me.rejected, showBox].join("|");
+  if (mk !== meKey) { meKey = mk; renderMe(named, me, showBox); }
+  const k = [S.status, S.session_id, S.has_voted, q.type, q.options.join("\u0001"), needName].join("|");
   if (k === viewKey) return;
   if (S.session_id !== lastSession) { lastSession = S.session_id; selected = null; setNote(pendingNote); pendingNote = null; }
   viewKey = k;
 
+  if (q.type === "scoreboard") return showOnly("waiting"); // nothing to answer on a scoreboard
   if (S.status === "voting" && !S.has_voted) return renderForm(q);
   if (S.status === "voting" && S.has_voted) return showOnly("voted", "ok");
   if (S.status === "stopped") return showOnly("closed");
@@ -134,6 +142,57 @@ function render() {
     content.append(list);
   }
   content.append(say(el("div", "msg"), "waiting"));
+}
+
+// Named runs: "You: Amy · change", or the name box when there is no usable name (or "change" was tapped).
+function renderMe(named, me, showBox) {
+  const area = $("me");
+  area.textContent = "";
+  if (!named) return;
+  if (showBox) {
+    area.append(nameBox(() => { editingName = false; etag = null; viewKey = null; meKey = null; poll(); }, "save_name", me && !me.rejected ? me.name : ""));
+    return;
+  }
+  const line = el("div", "me-line");
+  line.append(say(el("span"), "you_are", { name: me.name }), " \u00b7 ");
+  const ch = say(el("button"), "change");
+  ch.type = "button";
+  ch.onclick = () => { editingName = true; meKey = null; render(); };
+  line.append(ch);
+  area.append(line);
+}
+
+function nameBox(onSaved, btnKey, preset = "") {
+  const box = el("form", "namebox");
+  const lbl = say(el("label", "lbl"), "your_name");
+  lbl.htmlFor = "nm";
+  const inp = el("input");
+  inp.id = "nm"; inp.type = "text"; inp.maxLength = 20; inp.autocomplete = "nickname"; inp.value = preset;
+  const btn = say(el("button", "btn"), btnKey);
+  btn.type = "submit";
+  const info = say(el("div", "hint"), "name_shown");
+  const err = el("div", "note");
+  err.hidden = true;
+  box.append(lbl, inp, btn, info, err);
+  box.onsubmit = async (e) => {
+    e.preventDefault();
+    const name = inp.value.trim();
+    if (!name || btn.disabled) return;
+    btn.disabled = true; err.hidden = true;
+    let r = null, d = {};
+    try {
+      r = await fetchT("/api/name", {
+        method: "POST", headers: headers({ "Content-Type": "application/json" }),
+        credentials: "same-origin", body: JSON.stringify({ name }),
+      });
+      d = await r.json().catch(() => ({}));
+    } catch {}
+    btn.disabled = false;
+    if (r && r.ok) { if (d.device) saveDevice(d.device); onSaved(); return; }
+    err.hidden = false;
+    say(err, d.error === "invalid" ? "choose_another" : "send_failed");
+  };
+  return box;
 }
 
 function renderForm(q) {
@@ -151,7 +210,8 @@ function renderForm(q) {
       list.append(b);
       return b;
     });
-    send.disabled = selected === null;
+    send.disabled = selected === null || needName;
+    if (needName) btns.forEach((b) => { b.disabled = true; });
     send.onclick = () => submit({ option: selected }, send);
     content.append(list, send);
   } else {
@@ -164,13 +224,15 @@ function renderForm(q) {
       const n = ta.value.trim().length;
       counter.textContent = `${n}/140`;
       counter.classList.toggle("over", n > 140);
-      send.disabled = n === 0 || n > 140;
+      send.disabled = n === 0 || n > 140 || needName;
     };
+    ta.disabled = needName;
     ta.oninput = upd;
     upd();
     send.onclick = () => submit({ text: ta.value }, send);
     content.append(ta, counter, send);
   }
+  if (needName) content.append(say(el("div", "msg warn"), "name_first"));
 }
 
 // Send the answer. A temporary failure (no signal, timeout, Cloudflare 429/5xx, our rate limit) keeps the
@@ -196,6 +258,7 @@ async function submit(payload, btn) {
     } catch {}
     if (r && r.ok) { selected = null; break; }
     if (data.error === "stale_session") { pendingNote = "round_changed"; break; } // shown when the new round renders
+    if (data.error === "name_required") break; // the refreshed state has me = null: the name box shows
     if (data.error === "already_voted" || data.error === "not_open") break; // the refreshed state shows the right view
     if (data.error === "no_device") { note = "cookies_needed"; refreshView = false; break; }
     if (data.error === "invalid") { note = "send_failed"; refreshView = false; break; }
@@ -207,7 +270,7 @@ async function submit(payload, btn) {
   }
   sending = false;
   if (noteKey === "sending_retry") setNote(null);
-  if (refreshView) { etag = null; viewKey = null; await poll(); }
+  if (refreshView) { etag = null; viewKey = null; meKey = null; await poll(); }
   else btn.disabled = false; // keep the typed answer / selection
   if (note) setNote(note);
 }
