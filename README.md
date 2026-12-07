@@ -2,10 +2,11 @@
 
 **Website, with screenshots and a quick start: https://samsonchen.github.io/simple-ars/** ([中文](https://samsonchen.github.io/simple-ars/zh-tw/))
 
-A small self-hosted audience response system for talks and meetups of up to about 100 people ([more is fine](#more-than-100-people)):
+A small self-hosted audience response system for talks, classes and meetups of up to about 100 people ([more is fine](#more-than-100-people)), and for party games:
 
 - **Multiple-choice polls** with live bar charts.
 - **Open-text word clouds.** Answers that mean the same thing, in English or Chinese, are grouped by `claude -p` into words for the cloud and broader themes for the side list. Abusive answers are hidden from the projector (you can still see them under [Show answers] → Hidden).
+- **Party games** (`audience: named`). Guests type a name; the projector shows who joined, the fastest guests after each question, and scoreboards that count down to first place. For a wedding, a year-end party or a team night.
 
 **How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -38,22 +39,24 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
-Run the sample question file:
+There is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits:
+
+| Use | File | What it shows |
+|---|---|---|
+| A talk, class or meetup | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. Nobody gives a name. |
+| A party game (wedding, year-end party, team night) | `questions/sample-party.yaml` | Guests type a name; the title page lists who joined, the fastest guests appear after each question, and scoreboards count down to first place. |
+
+Run it:
 
 ```bash
 uv run simple-ars questions/sample.yaml                    # text answers grouped by Claude Code (default)
 uv run simple-ars questions/sample.yaml --ai antigravity   # or by Google Antigravity (agy)
+uv run simple-ars questions/sample-party.yaml              # the party game
 ```
 
-Pick the sample that fits, copy it, and run your copy (for example `cp questions/sample.yaml questions/my-talk.yaml`, then `uv run simple-ars questions/my-talk.yaml`):
+For your own event, copy the sample that fits and run your copy, for example `cp questions/sample-party.yaml questions/my-party.yaml`, then `uv run simple-ars questions/my-party.yaml`. Your copies in `questions/` are not committed to git.
 
-| Use | File | What it shows |
-|---|---|---|
-| A talk or lecture | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. |
-| A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. |
-
-
-It prints a presenter URL and opens it in your browser:
+Running a file prints a presenter URL and opens it in your browser:
 
 ```
 simple-ars 0.2.0 (2026-12-03) ready
