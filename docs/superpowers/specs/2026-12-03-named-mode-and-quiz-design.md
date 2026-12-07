@@ -202,9 +202,17 @@ If the run has at least one question with an `answer`, points = correct answers 
 
 Built after the NDHU talk on 2026-12-04, not before (Samson, 2026-12-03). 0.3.0 stays as it is for that talk.
 
+## Party extras (added 2026-12-07, Samson)
+
+Named mode is for parties, so it must be fun. These three are presenter-screen only: no icons, no sound, no new buttons.
+
+- **Lobby name wall:** in named runs the title page shows "{n} guests" and the names of the guests who joined (only names that may be shown: checked `ok`, or unchecked when the name check is off), newest last, at most 30. A name that appears since the last poll fades in.
+- **Podium-style fastest panel:** after Stop, the fastest names appear one at a time from 5th to 1st, with 1st place larger. To make room, the QR code in the right-hand column is smaller while it shows (it stays visible).
+- **Scoreboard countdown reveal:** on arriving at a scoreboard item, places 10 to 4 appear together, then 3, 2 and 1 one at a time about 0.8 s apart, with 1st place larger. It runs once per arrival. Later changes (a guest renames) update the rows without replaying it.
+
 ## Releases
 
-Each step ends with tests passing, one commit per finished change (plain-words subjects), and a minor release with `tools/release.py minor` when Samson says so: step 1 → 0.4.0, step 2 → 0.5.0.
+Each step ends with tests passing, one commit per finished change (plain-words subjects), and a minor release with `tools/release.py minor` when Samson says so: step 1 → 0.10.0, step 2 → 0.11.0 (0.9.0 was released before this work started).
 
 ## Left to the builder
 
