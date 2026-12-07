@@ -70,3 +70,27 @@ def engine_named(sink):
     e.start()
     e.action("next", None)
     return e
+
+
+QUIZ = SAMPLE.replace("    options: [A, B, C]\n", "    options: [A, B, C]\n    answer: 2\n")
+
+
+@pytest.fixture
+def engine_quiz(sink):
+    """An anonymous quiz: q1 has `answer: 2` (1-based: option B)."""
+    e = Engine(parse_questions(QUIZ)[0], run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    return e
+
+
+@pytest.fixture
+def engine_quiz_named(sink):
+    """The same quiz in a named run."""
+    e = Engine(parse_questions(QUIZ.replace("language: en\n", "language: en\naudience: named\n"))[0],
+               run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    return e

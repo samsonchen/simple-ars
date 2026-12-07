@@ -413,7 +413,8 @@ def test_scores_csv_written_on_scoreboard_and_shutdown(engine_named, sink):
     named_round(e, ("d1", 0))
     for _ in range(3):
         act(e, "next")
-    assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "total_seconds"]
+    assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "correct",
+                                         "total_seconds"]
     assert sink.files["scores.csv"][1][:2] == [1, "Amy"]
     del sink.files["scores.csv"]
     e.shutdown()
@@ -492,3 +493,67 @@ def test_set_name_is_rate_limited_per_ip(engine_named):
             engine_named.set_name(f"dev{i}", "Amy", ip="1.2.3.4")
     assert err.value.code == "rate_limited"
     engine_named.set_name("other", "Bo", ip="5.6.7.8")  # another address is fine
+
+
+def test_quiz_result_only_after_stop(engine_quiz):
+    e = engine_quiz
+    act(e, "start")
+    e.vote(e.current, device_id="d1", session_id=e.session.id, option=1)
+    assert e.quiz_result(e.current, "d1") is None
+    act(e, "stop")
+    r = e.quiz_result(e.current, "d1")
+    assert r["answered"] is True and r["correct"] is True and r["answer"] == "B"
+    assert isinstance(r["seconds"], float)
+    assert "place" not in r and "points" not in r
+
+
+def test_quiz_result_none_without_answer_key(engine):
+    named_round(engine, ("d1", 1))
+    assert engine.quiz_result(engine.current, "d1") is None
+
+
+def test_quiz_result_not_answered(engine_quiz):
+    e = engine_quiz
+    named_round(e, ("d1", 1))
+    r = e.quiz_result(e.current, "d2")
+    assert r["answered"] is False and r["correct"] is False and r["answer"] == "B"
+    assert r["seconds"] is None
+    act(e, "clear")
+    named_round(e, ("d3", 0))
+    assert e.quiz_result(e.current, "d3")["correct"] is False
+    assert e.quiz_result(e.current, "d1")["answered"] is False  # this session only
+
+
+def test_quiz_result_place_points_named_only(engine_quiz, engine_quiz_named):
+    named_round(engine_quiz, ("d1", 1))
+    assert "place" not in engine_quiz.quiz_result(engine_quiz.current, "d1")
+    e = engine_quiz_named
+    e.set_name("d1", "Amy")
+    e.set_name("d2", "Bo")
+    named_round(e, ("d1", 1), ("d2", 0))
+    assert e.quiz_result(e.current, "d1")["place"] == 1 and e.quiz_result(e.current, "d1")["points"] == 1
+    assert e.quiz_result(e.current, "d2")["place"] == 2 and e.quiz_result(e.current, "d2")["points"] == 0
+    r = e.quiz_result(e.current, "d9")
+    assert "place" not in r and "points" not in r
+
+
+def test_answers_csv_correct_column(engine_quiz, sink):
+    e = engine_quiz
+    named_round(e, ("d1", 1), ("d2", 0))
+    act(e, "next")
+    act(e, "start")
+    e.vote(e.current, device_id="d1", session_id=e.session.id, text="hi")
+    act(e, "stop"); act(e, "clear")
+    rows = sink.csv["answers.csv"]
+    by_dev = {(r[1], r[3]): r for r in rows}
+    assert by_dev[("q1", "d1")][12] == "yes" and by_dev[("q1", "d2")][12] == "no"
+    assert by_dev[("q2", "d1")][12] == ""
+
+
+def test_scores_csv_has_correct_column(engine_quiz_named, sink):
+    e = engine_quiz_named
+    e.set_name("d1", "Amy")
+    named_round(e, ("d1", 1))
+    e.shutdown()
+    assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "correct", "total_seconds"]
+    assert sink.files["scores.csv"][1][3:6] == [1, 1, 1]

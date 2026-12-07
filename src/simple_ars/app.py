@@ -339,7 +339,7 @@ def presenter_payload(engine: Engine) -> dict:
             session["results"] = engine.results(s, q)
         if engine.named and s.state == "stopped" and q.type in ("choice", "text"):
             session["fastest"] = [{"name": engine.display(d), "seconds": sec}
-                                  for d, sec in engine.players.fastest(s, 5)]
+                                  for d, sec in engine.players.fastest(s, 5, option=q.answer)]
     extra: dict = {}
     if q.type == "scoreboard":
         extra["scoreboard"] = [{"place": r["place"], "name": r["name"], "points": r["points"], "seconds": r["seconds"]}

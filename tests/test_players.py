@@ -190,3 +190,31 @@ def test_round_trip():
     assert q.check_failures == 0
     empty = Players.from_dict(None)
     assert empty.guests == {} and empty.records == {}
+
+
+def quiz_players():
+    p = Players()
+    p.record_round(make_session("q1", {"d1": (3.0, 2), "d2": (2.0, 2), "d3": (1.0, 2), "d4": (1.0, 0)}))
+    p.record_round(make_session("q2", {"d1": (3.0, 1), "d2": (3.0, 1), "d4": (1.0, 0)}))
+    return p
+
+
+def test_quiz_ranking_correct_then_time_then_answered():
+    # d1: 2 correct 6.0s; d2: 2 correct 5.0s; d3: 1 correct; d4: answered more but 0 correct
+    p = Players()
+    p.record_round(make_session("q1", {"d1": (3.0, 2), "d2": (2.0, 2), "d3": (1.0, 2), "d4": (1.0, 0)}))
+    p.record_round(make_session("q2", {"d1": (3.0, 1), "d2": (3.0, 1), "d4": (1.0, 0), "d3": (9.0, 0)}))
+    rows = p.ranking({"q1", "q2"}, {"q1": 2, "q2": 1})
+    assert [r["device_id"] for r in rows] == ["d2", "d1", "d3", "d4"]
+    assert [r["points"] for r in rows] == [2, 2, 1, 0]
+    assert [r["correct"] for r in rows] == [2, 2, 1, 0]
+    assert [r["answered"] for r in rows] == [2, 2, 2, 2]
+    assert [r["seconds"] for r in rows] == [5.0, 6.0, 1.0, 0.0]
+
+
+def test_quiz_ranking_uses_current_answer_key():
+    p = quiz_players()
+    first = p.ranking({"q1", "q2"}, {"q1": 2})
+    assert first[0]["device_id"] == "d3"
+    changed = p.ranking({"q1", "q2"}, {"q1": 0})
+    assert [r["device_id"] for r in changed][0] == "d4" and changed[0]["points"] == 1

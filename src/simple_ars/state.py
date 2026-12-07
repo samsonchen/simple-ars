@@ -303,13 +303,14 @@ class Engine:
         )
         if q is not None and q.type == "choice":
             rows = [[s.id, s.question_id, v.at, v.device_id, q.options[v.option], "", "", "", "",
-                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), v.option + 1]
+                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), v.option + 1,
+                     "" if q.answer is None else "yes" if v.option == q.answer else "no"]
                     for v in s.votes.values() if v.option is not None and 0 <= v.option < len(q.options)]
         elif q is not None and q.type == "text":
             rows = [[s.id, s.question_id, v.at, v.device_id, v.text, a["term"], a["theme"],
                      "ai: " + a["reason"] if a["moderated"] else "yes" if a["hidden"] else "",
                      "" if a["rank"] is None else a["rank"],
-                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), ""]
+                     self._typed_name(v.device_id), seconds_between(s.started_at, v.at), "", ""]
                     for v, a in zip(self._text_votes(s), self.answers(s))]
         else:
             rows = []
@@ -317,7 +318,7 @@ class Engine:
             self.sink.append_csv(
                 "answers.csv",
                 ["session_id", "question_id", "at", "device_id", "answer", "term", "theme", "hidden", "rank",
-                 "name", "seconds", "option"],
+                 "name", "seconds", "option", "correct"],
                 rows,
             )
 
@@ -337,9 +338,11 @@ class Engine:
     def _write_scores(self) -> None:
         if not self.named:
             return
-        rows = [[r["place"], self._typed_name(r["device_id"]), r["device_id"], r["points"], r["answered"], r["seconds"]]
+        rows = [[r["place"], self._typed_name(r["device_id"]), r["device_id"], r["points"], r["answered"], r["correct"],
+                 r["seconds"]]
                 for r in self.ranking()]
-        self.sink.write_csv("scores.csv", ["place", "name", "device_id", "points", "answered", "total_seconds"], rows)
+        self.sink.write_csv("scores.csv", ["place", "name", "device_id", "points", "answered", "correct",
+                                         "total_seconds"], rows)
 
     def _changed(self) -> None:
         self.v += 1
@@ -529,12 +532,31 @@ class Engine:
     def ranking(self) -> list[dict]:
         if self._ranking is None or self._ranking[0] != self.v:
             ids = {q.id for q in self.qfile.questions if q.type != "scoreboard"}
-            rows = self.players.ranking(ids)
+            answers = ({q.id: q.answer for q in self.qfile.questions if q.answer is not None}
+                       if self.qfile.has_quiz else None)
+            rows = self.players.ranking(ids, answers)
             for place, row in enumerate(rows, 1):
                 row["place"] = place
                 row["name"] = self.display(row["device_id"])
             self._ranking = (self.v, rows)
         return self._ranking[1]
+
+    def quiz_result(self, q: Question, device_id: str) -> dict | None:
+        """This device's result for a quiz question, once the round is stopped; else None."""
+        s = self.session
+        if q.answer is None or s is None or s.question_id != q.id or s.state != "stopped":
+            return None
+        v = s.votes.get(device_id)
+        answered = v is not None and v.option is not None
+        result = {"answered": answered, "correct": answered and v.option == q.answer,
+                  "seconds": seconds_between(s.started_at, v.at) if answered and s.started_at else None,
+                  "answer": q.options[q.answer]}
+        if self.named:
+            row = next((r for r in self.ranking() if r["device_id"] == device_id), None)
+            if row is not None:
+                result["place"] = row["place"]
+                result["points"] = row["points"]
+        return result
 
     # ---- results ---------------------------------------------------------
 

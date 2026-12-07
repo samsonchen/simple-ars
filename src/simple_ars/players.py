@@ -102,7 +102,9 @@ class Players:
         self.records.pop(question_id, None)
 
     def ranking(self, question_ids: set[str], answers: dict[str, int] | None = None) -> list[dict]:
-        """Rows sorted best first. Without `answers`: one point per question answered, ties by total time."""
+        """Rows sorted best first. Without `answers`: one point per question answered, ties by total time.
+        With `answers` ({question id: correct option}): one point per correct answer, ties by the total time
+        of the correct answers, then by questions answered."""
         rows: dict[str, dict] = {}
         for qid, rec in self.records.items():
             if qid not in question_ids:
@@ -111,9 +113,14 @@ class Players:
                 row = rows.setdefault(device_id, {"device_id": device_id, "points": 0, "answered": 0,
                                                   "correct": 0, "seconds": 0.0})
                 row["answered"] += 1
-                row["points"] += 1
-                row["seconds"] = round(row["seconds"] + entry["seconds"], 3)
-        return sorted(rows.values(), key=lambda r: (-r["points"], r["seconds"], r["device_id"]))
+                if not answers:
+                    row["points"] += 1
+                    row["seconds"] = round(row["seconds"] + entry["seconds"], 3)
+                elif entry["option"] == answers.get(qid):
+                    row["correct"] += 1
+                    row["points"] += 1
+                    row["seconds"] = round(row["seconds"] + entry["seconds"], 3)
+        return sorted(rows.values(), key=lambda r: (-r["points"], r["seconds"], -r["answered"], r["device_id"]))
 
     def fastest(self, s: Session, n: int = 5, option: int | None = None) -> list[tuple[str, float]]:
         """The n fastest votes of this round (optionally only for one option), fastest first."""
