@@ -428,3 +428,79 @@ def test_audience_pages_stay_small():
     assert total < 50_000
     for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first"):
         assert key in i18n.STRINGS, key
+
+
+# ---- quiz -----------------------------------------------------------------
+
+
+@pytest.fixture
+def client_quiz(engine_quiz):
+    return create_app(engine_quiz)
+
+
+@pytest.fixture
+def client_quiz_named(engine_quiz_named):
+    return create_app(engine_quiz_named)
+
+
+def _quiz_vote(app, engine, option, name=None):
+    c = phone(app)
+    if name:
+        c.post("/api/name", json={"name": name})
+    t = tok(engine, "q1")
+    c.get(f"/api/q/{t}/state")  # the phone page loads first and gets its device cookie
+    assert c.post(f"/api/q/{t}/vote", json={"session_id": engine.session.id, "option": option}).status_code == 200
+    return c
+
+
+def test_no_answer_or_you_while_voting(client_quiz, engine_quiz):
+    e = engine_quiz
+    _start(e)
+    c = _quiz_vote(client_quiz, e, 1)
+    assert "you" not in c.get(f"/api/q/{tok(e, 'q1')}/state").json()
+    st = presenter(client_quiz).get("/api/presenter/state").json()
+    assert st["question"]["quiz"] is True
+    assert "answer" not in st["question"]
+    assert "results" not in st["session"]
+
+
+def test_you_after_stop(client_quiz, engine_quiz):
+    e = engine_quiz
+    _start(e)
+    right = _quiz_vote(client_quiz, e, 1)
+    wrong = _quiz_vote(client_quiz, e, 0)
+    e.action("stop", e.session.id)
+    t = tok(e, "q1")
+    you = right.get(f"/api/q/{t}/state").json()["you"]
+    assert you["answered"] is True and you["correct"] is True and you["answer"] == "B"
+    assert wrong.get(f"/api/q/{t}/state").json()["you"]["correct"] is False
+    nobody = phone(client_quiz).get(f"/api/q/{t}/state").json()["you"]
+    assert nobody["answered"] is False and nobody["answer"] == "B"
+    # a shared cache must not hand one phone's result to another
+    assert right.get(f"/api/q/{t}/state").json()["you"]["correct"] is True
+
+
+def test_presenter_answer_after_stop(client_quiz_named, engine_quiz_named):
+    e = engine_quiz_named
+    _start(e)
+    _quiz_vote(client_quiz_named, e, 1, "Right")
+    _quiz_vote(client_quiz_named, e, 0, "Wrong")
+    e.action("stop", e.session.id)
+    st = presenter(client_quiz_named).get("/api/presenter/state").json()
+    assert st["question"]["answer"] == 1
+    assert "results" in st["session"]
+    assert len(st["session"]["fastest"]) == 1  # only the correct guest
+
+
+def test_choice_without_answer_unchanged(app, engine):
+    _start(engine)
+    c = phone(app)
+    t = tok(engine, "q1")
+    c.get(f"/api/q/{t}/state")
+    c.post(f"/api/q/{t}/vote", json={"session_id": engine.session.id, "option": 0})
+    assert "you" not in c.get(f"/api/q/{t}/state").json()
+    st = presenter(app).get("/api/presenter/state").json()
+    assert st["question"]["quiz"] is False and "answer" not in st["question"]
+    assert "results" in st["session"]
+    engine.action("stop", engine.session.id)
+    assert "you" not in c.get(f"/api/q/{t}/state").json()

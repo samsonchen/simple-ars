@@ -141,6 +141,9 @@ def create_app(engine: Engine) -> FastAPI:
             "named": engine.named,
             "me": me(engine, device),
         }
+        you = engine.quiz_result(q, device)
+        if you is not None:
+            body["you"] = you
         if engine.current is None or engine.current.id != q.id:
             body["current"] = current_info(engine)
         if new_device:
@@ -332,10 +335,11 @@ def presenter_payload(engine: Engine) -> dict:
         }
     token = engine.token_for(q.id)
     session: dict | None = None
+    quiz = q.answer is not None
     if s is not None:
         session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms),
                    "ai_failed": s.ai_failures >= MAX_FAILURES, "sort": engine.sort_status(s, q)}
-        if not (q.hide_results and s.state == "voting"):
+        if not ((q.hide_results or quiz) and s.state == "voting"):
             session["results"] = engine.results(s, q)
         if engine.named and s.state == "stopped" and q.type in ("choice", "text"):
             session["fastest"] = [{"name": engine.display(d), "seconds": sec}
@@ -356,6 +360,8 @@ def presenter_payload(engine: Engine) -> dict:
             "options": list(q.options),
             "hide_results": q.hide_results,
             "token": token,
+            "quiz": quiz,
+            **({"answer": q.answer} if quiz and s is not None and s.state == "stopped" else {}),
         },
         "session": session,
     }
