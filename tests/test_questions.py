@@ -142,6 +142,7 @@ def test_scoreboard_item_in_named_file():
         ("options: [A, B]", "scoreboard items have no options"),
         ("hide_results: true", "scoreboard items have no hide_results"),
         ("sort_answers: x", "sort_answers is only for text questions"),
+        ("answer: 1", "answer is only for choice questions"),
     ],
 )
 def test_scoreboard_errors(extra, needle):
@@ -180,3 +181,38 @@ def test_every_sample_says_what_it_is_for():
     assert files
     for f in files:
         assert f.read_text(encoding="utf-8").startswith("#"), f
+
+
+QUIZ_OPTS = "[Library, A wedding, Online, Court]"
+
+
+@pytest.mark.parametrize("value, idx", [("2", 1), ('"Online"', 2), ("4", 3)])
+def test_answer_by_number_or_text(value, idx):
+    qf, _ = parse_questions(
+        f"title: X\nquestions:\n  - {{id: q, type: choice, title: T, options: {QUIZ_OPTS}, answer: {value}}}\n"
+    )
+    assert qf.questions[0].answer == idx
+    assert qf.has_quiz
+
+
+@pytest.mark.parametrize(
+    "extra, needle",
+    [
+        ("type: choice\n    options: [A, B]\n    answer: 3", "answer must be 1–2 or one of the options"),
+        ("type: choice\n    options: [A, B]\n    answer: C", "answer must be 1–2 or one of the options"),
+        ("type: choice\n    options: [A, B]\n    answer: true", "answer must be 1–2 or one of the options"),
+        ("type: text\n    answer: 1", "answer is only for choice questions"),
+    ],
+)
+def test_answer_errors(extra, needle):
+    assert needle in errs("title: X\nquestions:\n  - id: t\n    title: T\n    " + extra + "\n")
+
+
+def test_answer_allowed_in_anonymous_file():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: q, type: choice, title: T, options: [A, B], answer: 1}\n")
+    assert not qf.named and qf.questions[0].answer == 0
+
+
+def test_no_answer_means_no_quiz():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: q, type: choice, title: T, options: [A, B]}\n")
+    assert qf.questions[0].answer is None and not qf.has_quiz

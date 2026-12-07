@@ -15,7 +15,7 @@ ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
 TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions"}
-QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers"}
+QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers", "answer"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
 QUESTION_CODE_RETIRED = ("per-question `code` is no longer used (ignored in {where}); people join with the one "
@@ -45,6 +45,7 @@ class Question:
     options: tuple[str, ...] = ()
     hide_results: bool = False
     sort_answers: str = ""  # AI instruction for ordering revealed text answers; "" = no sort
+    answer: int | None = None  # quiz: 0-based index of the correct option (choice questions only)
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,10 @@ class QuestionFile:
     @property
     def named(self) -> bool:
         return self.audience == "named"
+
+    @property
+    def has_quiz(self) -> bool:
+        return any(q.answer is not None for q in self.questions)
 
     def index_of(self, question_id: str) -> int | None:
         for i, q in enumerate(self.questions):
@@ -219,6 +224,20 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
             else:
                 sort_answers = value.strip()
 
+        answer: int | None = None
+        if "answer" in raw:
+            value = raw["answer"]
+            if qtype != "choice":
+                errors.append(f"{label}: answer is only for choice questions")
+            elif opts:
+                if isinstance(value, int) and not isinstance(value, bool):
+                    if 1 <= value <= len(opts):
+                        answer = value - 1
+                elif isinstance(value, str) and value.strip() in opts:
+                    answer = opts.index(value.strip())
+                if answer is None:
+                    errors.append(f"{label}: answer must be 1–{len(opts)} or one of the options")
+
         questions.append(
             Question(
                 id=qid if isinstance(qid, str) else "",
@@ -228,6 +247,7 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
                 options=opts,
                 hide_results=hide,
                 sort_answers=sort_answers,
+                answer=answer,
             )
         )
 
