@@ -19,6 +19,11 @@ let clearTimer = null;
 let lastOk = Date.now();
 let seenRestarts = null, rescanUntil = 0;
 const CREDIT_URL = "https://github.com/samsonchen/simple-ars";
+// Named mode reveals play once: remember what this page has already shown.
+const lobbySeen = new Map(); // name -> how many chips with that name are already on the wall
+let lobbyDrawn = false;      // the first draw after a page load shows everyone at once
+let podiumShown = null;      // session id whose fastest podium has played
+let boardShown = null;       // session id whose scoreboard countdown has played
 
 // ---------- helpers ----------
 
@@ -111,7 +116,7 @@ function showFatal(msg) {
 function render() {
   if (!S.question) {
     const tp = S.title_page;
-    const k = ["title", tp.title, tp.subtitle, S.code, S.public_url, S.questions.length].join("|");
+    const k = ["title", tp.title, tp.subtitle, S.code, S.public_url, S.questions.length, !!S.lobby].join("|");
     if (k !== layoutKey) { layoutKey = k; buildTitlePage(); }
     update();
     return;
@@ -119,10 +124,11 @@ function render() {
   const q = S.question, s = S.session;
   const hideNow = q.hide_results && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
-    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language].join("|");
+    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
+    !!S.named, !!(s && s.fastest && s.fastest.length)].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
-    build();
+    if (q.type === "scoreboard") buildScoreboard(); else build();
   }
   update();
 }
@@ -176,6 +182,15 @@ function buildTitlePage() {
   text.append(el("div", "tp-join", inline("join_scan_or_code")));
   if (S.public_host) text.append(el("div", "tp-url", S.public_host));
   text.append(codeChip("chip tp-code"));
+  if (S.lobby) {
+    page.classList.add("named");
+    const lobby = el("div", "lobby");
+    refs.lobbyCount = el("div", "lobby-count");
+    refs.lobbyNames = el("div", "lobby-names");
+    refs.lobbySig = null;
+    lobby.append(refs.lobbyCount, refs.lobbyNames);
+    text.append(lobby);
+  }
   page.append(text, qrImage());
   stage.append(page);
 
@@ -264,7 +279,9 @@ function build() {
       res.append(bars);
     }
     body.append(res);
-    body.append(qrBlock("qrcol"));
+    const col = qrBlock("qrcol");
+    if (state === "stopped" && s.fastest && s.fastest.length) buildPodium(col, s);
+    body.append(col);
   }
   stage.append(body);
 
@@ -300,6 +317,9 @@ function build() {
 
 function update() {
   const q = S.question, s = S.session;
+  if (refs.lobbyNames) updateLobby();
+  if (refs.podium && s && s.fastest) updatePodium(s.fastest);
+  if (refs.board) updateScoreboard();
   if (s && refs.n) {
     refs.n.textContent = String(s.count);
     refs.nl.textContent = inline(s.count === 1 ? "response" : "responses");
@@ -366,10 +386,158 @@ function updateStatus() {
   else if (ts === "lan") add("Same Wi-Fi only (--no-tunnel)", "ok");
   else if (ts === "starting") add("Tunnel starting…", "warn");
   else if (ts === "down") add("Tunnel reconnecting…", "warn");
+  if (S.named && S.names_unchecked) add(inline("names_unchecked"), "warn");
   if (S.question && S.question.type === "text") {
     if (S.ai_available === false || (S.session && S.session.ai_failed)) add("AI grouping unavailable — showing raw answers", "warn");
     else if (S.ai_available === null) add("AI: checking…", "ok");
   }
+}
+
+// ---------- named mode: lobby wall, fastest podium, scoreboard ----------
+
+const secs = (x) => `${Number(x || 0).toFixed(1)} s`;
+
+// Animate a node in after `delay` ms (CSS keyframes; the delay is set inline).
+function reveal(node, delay) {
+  node.classList.add("reveal");
+  node.style.animationDelay = `${delay}ms`;
+}
+
+// Title page: "{n} guests" and the newest names. Chips are redrawn only when the list changes; a name
+// this page has not drawn before fades in (counted per name, so a second "Amy" fades in too).
+function updateLobby() {
+  const lobby = S.lobby || { count: 0, names: [] };
+  refs.lobbyCount.textContent = lobby.count === 1 ? inline("guest_1") : inline("guests_n", { n: lobby.count });
+  const sig = JSON.stringify(lobby.names);
+  if (sig === refs.lobbySig) return;
+  refs.lobbySig = sig;
+  refs.lobbyNames.textContent = "";
+  const counted = new Map();
+  lobby.names.forEach((name) => {
+    const nth = (counted.get(name) || 0) + 1;
+    counted.set(name, nth);
+    const chip = el("span", "nm", name);
+    if (lobbyDrawn && nth > (lobbySeen.get(name) || 0)) chip.classList.add("new");
+    refs.lobbyNames.append(chip);
+  });
+  // More names than fit: drop the oldest, so the newest guests are always on the wall.
+  const box = refs.lobbyNames;
+  while (box.children.length > 1 && box.scrollHeight > box.clientHeight + 1) box.firstElementChild.remove();
+  counted.forEach((n, name) => lobbySeen.set(name, Math.max(n, lobbySeen.get(name) || 0)));
+  lobbyDrawn = true;
+}
+
+// Stopped round in a named run: a smaller QR code with the five fastest guests under it.
+// Rows are 1st to 5th top to bottom; they appear 5th first and 1st last, once per round.
+function buildPodium(col, s) {
+  col.classList.add("small");
+  const box = el("div", "fastest");
+  box.append(el("div", "eyebrow", inline("fastest")));
+  const animate = podiumShown !== s.id;
+  podiumShown = s.id;
+  const n = s.fastest.length;
+  refs.podium = s.fastest.map((f, i) => {
+    const row = el("div", i === 0 ? "fr first" : "fr");
+    const name = el("span", "nm", f.name);
+    const sec = el("span", "sec", secs(f.seconds));
+    row.append(el("span", "pl", String(i + 1)), name, sec);
+    if (animate) reveal(row, (n - 1 - i) * 400);
+    box.append(row);
+    return { name, sec };
+  });
+  col.append(box);
+}
+
+function updatePodium(fastest) {
+  fastest.forEach((f, i) => {
+    const r = refs.podium[i];
+    if (!r) return;
+    r.name.textContent = f.name;
+    r.sec.textContent = secs(f.seconds);
+  });
+}
+
+// Scoreboard item: top 10 by points, then total time. Places 10 to 4 appear together, then 3, 2 and 1
+// 0.8 s apart, once per arrival. Later changes (a guest renames) rewrite the rows in place.
+function buildScoreboard() {
+  clearTimeout(clearTimer);
+  refs = {};
+  cloudSig = null;
+  const q = S.question, s = S.session;
+  stage.textContent = "";
+  refs.banner = el("div", "banner");
+  refs.banner.hidden = true;
+  stage.append(refs.banner);
+
+  const head = el("div", "head");
+  const left = el("div");
+  left.append(el("div", "eyebrow", inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
+  head.append(left, codeChip("chip"));
+  stage.append(head);
+  stage.append(el("h1", "title", q.title || inline("top_guests")));
+  if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+
+  const body = el("div", "body");
+  const board = el("div", "board");
+  const th = el("div", "sb-row sb-head");
+  ["col_place", "col_name", "col_points", "col_time"].forEach((k) => th.append(el("span", null, inline(k))));
+  refs.boardRows = el("div", "sb-rows");
+  board.append(th, refs.boardRows);
+  refs.board = board;
+  body.append(board, qrBlock("qrcol"));
+  stage.append(body);
+  const animate = !!s && boardShown !== s.id;
+  if (s) boardShown = s.id;
+  drawBoardRows(animate);
+
+  const foot = el("div", "foot");
+  const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
+  const btn = (k, fn) => { const b = stacked(el("button", "btn"), k); b.type = "button"; b.onclick = fn; return b; };
+  l.append(btn("previous", () => act("prev")));
+  if (S.current_index < S.questions.length - 1) r.append(btn("next", () => act("next")));
+  foot.append(l, c, r);
+  stage.append(foot);
+  stage.append(statusRow());
+}
+
+function drawBoardRows(animate) {
+  const rows = S.scoreboard || [];
+  refs.boardRows.textContent = "";
+  refs.boardCells = [];
+  if (!rows.length) {
+    refs.boardRows.append(el("div", "sb-empty", inline("no_scores_yet")));
+    return;
+  }
+  const n = rows.length;
+  rows.forEach((r, i) => {
+    const row = el("div", i === 0 ? "sb-row first" : "sb-row");
+    const cells = [el("span", "pl"), el("span", "nm"), el("span", "pt"), el("span", "tm")];
+    row.append(...cells);
+    if (animate) {
+      // 10..4 at t=0; then the top three one at a time (fewer rows: the countdown starts at once).
+      const steps = n > 3 ? 3 - i : n - 1 - i;
+      reveal(row, i < 3 ? Math.max(0, steps) * 800 : 0);
+    }
+    refs.boardRows.append(row);
+    refs.boardCells.push(cells);
+  });
+  fillBoardRows(rows);
+}
+
+function fillBoardRows(rows) {
+  rows.forEach((r, i) => {
+    const [pl, nm, pt, tm] = refs.boardCells[i];
+    pl.textContent = String(r.place);
+    nm.textContent = r.name;
+    pt.textContent = String(r.points);
+    tm.textContent = secs(r.seconds);
+  });
+}
+
+function updateScoreboard() {
+  const rows = S.scoreboard || [];
+  if (rows.length !== refs.boardCells.length) drawBoardRows(false);
+  else fillBoardRows(rows);
 }
 
 // ---------- text questions: raw cloud, side list, hidden chips, [Show answers] ----------
@@ -623,13 +791,19 @@ async function loadAnswers() {
       if (numbered && nPicked && i === nPicked && i < shown.length) panel.append(el("div", "ans-divider", inline("other_answers")));
       const row = el("div", a.picked ? "ans picked" : "ans");
       if (numbered) row.append(el("span", "ans-n", String(i + 1)));
+      if (a.name) row.append(el("span", "ans-name", a.name));
       row.append(document.createTextNode(a.text));
       panel.append(row);
     });
     if (hidden.length) {
       const d = el("details", "ans-hidden");
       d.append(el("summary", null, `${inline("hidden_n")} (${hidden.length})`));
-      hidden.forEach((a) => d.append(el("div", "ans", a.text)));
+      hidden.forEach((a) => {
+        const row = el("div", "ans");
+        if (a.name) row.append(el("span", "ans-name", a.name));
+        row.append(document.createTextNode(a.text));
+        d.append(row);
+      });
       panel.append(d);
     }
     if (!shown.length && !hidden.length) panel.append(el("div", "ans", inline("no_answers_yet")));

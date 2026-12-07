@@ -62,6 +62,17 @@ STRINGS: dict[str, tuple[str, str]] = {
     "grouping": ("Grouping…", "分組中…"),
     "no_answers_yet": ("No answers yet", "還沒有回答"),
     "join_scan_or_code": ("Scan to join, or open this address and enter the code", "掃描 QR code 加入，或開啟這個網址並輸入代碼"),
+    # presenter: named mode
+    "guests_n": ("{n} guests", "{n} 位來賓"),
+    "guest_1": ("1 guest", "1 位來賓"),
+    "fastest": ("Fastest", "最快"),
+    "top_guests": ("Top guests", "排行榜"),
+    "col_place": ("Place", "名次"),
+    "col_name": ("Name", "名字"),
+    "col_points": ("Points", "分數"),
+    "col_time": ("Time", "時間"),
+    "names_unchecked": ("Names are not being checked", "名字未經檢查"),
+    "no_scores_yet": ("No scores yet", "還沒有分數"),
     # audience: title page / auto-jump
     "joined": ("You're in. Questions will appear here when voting starts.", "你已加入。開始投票時，題目會自動出現在這裡"),
 }
