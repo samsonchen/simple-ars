@@ -100,7 +100,7 @@ uv run simple-ars questions/sample.yaml
 # or with Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
         <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
-      <li><b>Write your own questions.</b> Pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>.
+      <li><b>Write your own questions.</b> Pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>, <code>questions/sample-quiz.yaml</code> for an anonymous quiz.
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         A question file looks like this:
@@ -207,8 +207,12 @@ questions:
         <div class="phone"><img src="img/en/phone-party-name.png" width="780" height="1360" loading="lazy" alt="Phone asking for the guest's name, with a Join button and the note: Your name will be shown on the screen."></div>
         <figcaption><b>On the phone.</b> Guests type a name once and can change it any time.</figcaption>
       </figure>
+      <figure class="phone-cell">
+        <div class="phone"><img src="img/en/phone-party-result.png" width="780" height="1360" loading="lazy" alt="Phone after voting closed, showing the guest's own result: Correct, with the time taken, and the guest's place and points."></div>
+        <figcaption><b>Their own result.</b> When a question has a correct answer, each phone shows only that guest's result after Stop.</figcaption>
+      </figure>
     </div>
-    <p>Add <code>audience: named</code> to the question file, and <code>type: scoreboard</code> items where you want the standings. Points are the questions a guest answered; ties go to the faster total time. Each name is checked by the same AI as the word cloud, so a rude name never reaches the projector. Names stay in <code>runs/</code> on your laptop. Try it with <code>questions/sample-party.yaml</code>:</p>
+    <p>Add <code>audience: named</code> to the question file, and <code>type: scoreboard</code> items where you want the standings. Add <code>answer:</code> to a choice question to give it a correct answer: the projector marks it after Stop, and each phone shows only its own result, never counts or other guests' names. Points are the correct answers (or, in a file with no <code>answer:</code>, the questions a guest answered); ties go to the faster total time. Each name is checked by the same AI as the word cloud, so a rude name never reaches the projector. Names stay in <code>runs/</code> on your laptop. Try it with <code>questions/sample-party.yaml</code>:</p>
 <pre><code>title: "Amy and Ben's Wedding Game"
 code: "0520"
 language: en
@@ -218,6 +222,7 @@ questions:
     type: choice
     title: "Where did Amy and Ben first meet?"
     options: ["At university", "At work", "Through friends", "On a trip"]
+    answer: 3             # the correct option (first = 1); phones show their own result
   - id: halftime
     type: scoreboard      # the top 10 guests so far
     title: "Halftime standings"</code></pre>

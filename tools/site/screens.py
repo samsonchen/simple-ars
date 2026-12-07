@@ -243,8 +243,12 @@ async def run_party(lang: str) -> None:
 
         await act("next")
         await act("start")
+        # Lucy's own phone answers the first question correctly ("Through friends", option 3).
+        await phone.locator(".opt").nth(2).click(timeout=20000)
+        await phone.locator(".btn").click()
         await answer(engine.token_for(engine.current.id), [3, 7, 0, 11, 5, 9, 1, 12, 4, 13, 2, 8], 4)
         await act("stop")
+        await shot(phone, "phone-party-result", 3000)  # the phone's next poll shows its own result
         await shot(pres, "presenter-party-fastest", 3500)  # the podium builds up from 5th to 1st
 
         await act("next")

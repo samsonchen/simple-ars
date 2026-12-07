@@ -9,10 +9,12 @@ questions:
     type: choice
     title: "Where did Amy and Ben first meet?"
     options: ["At university", "At work", "Through friends", "On a trip"]
+    answer: 3
   - id: said-it-first
     type: choice
     title: "Who said \"I love you\" first?"
     options: ["Amy", "Ben", "At the same time"]
+    answer: 2
   - id: halftime
     type: scoreboard
     title: "Halftime standings"
