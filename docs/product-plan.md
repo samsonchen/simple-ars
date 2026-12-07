@@ -30,7 +30,7 @@ It runs on the presenter's laptop and is exposed to the audience's phones throug
 - More than about 100 concurrent participants.
 - Accounts, authentication of the audience, or strong anti-fraud. One vote per phone is enforced by cookie only. See §5.4.
 - Showing results on audience phones (except a guest's own result on a quiz question, added 2026-12-08; see decisions.md Q35).
-- Q&A upvoting, Q&A upvoting, surveys, slide integration, or keyboard and clicker control.
+- Q&A upvoting, surveys, slide integration, or keyboard and clicker control.
 - Editing questions from the web UI. The YAML file is the only source of truth.
 - Hosting on AWS, Supabase, or any other cloud service.
 
