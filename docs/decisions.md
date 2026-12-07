@@ -59,6 +59,7 @@ Record of the design interview on 2026-12-02 (Samson ↔ Claude). Each line stat
 |---|---|---|
 | Q14 | One YAML file; list order is presentation order. The session code is a quoted 4-digit string, optional (made up at start if missing). Questions have no codes (Q6). | Easy for Claude Code to validate and for a human to edit. |
 | Q15 | New questions during a talk: edit and save the file; the server hot-reloads it and keeps the presenter's position. No add-question UI. Invalid saves are ignored with a warning. | The file stays the single source of truth; no extra UI. |
+| Q34 | **Added 2026-12-03, extended 2026-12-07 (Samson):** named mode for party games. Top-level `audience: anonymous | named` (default anonymous; anonymous files behave as before). In named mode each device sets a name (1 to 20 characters, duplicates allowed, changeable any time); a phone can't answer without one. New names go through an AI check (same CLI as grouping, Q13 standard); pending or refused names show as "Guest N" on the projector, and after 3 failed calls in a row names are shown unchecked with a presenter warning. There is no manual hide control. A `type: scoreboard` item shows a top-10 ranking: points = questions answered, ties to the lower total time. Party extras: lobby name wall on the title page, "Fastest" top 5 after Stop (5th to 1st), scoreboard countdown. Names go in names.csv, scores.csv and answers.csv, on the laptop only. Design: `docs/superpowers/specs/2026-12-03-named-mode-and-quiz-design.md`. | A wedding game needs names for the fastest-guest shout-out and a winner. Anonymous stays the default, so talks are unchanged. No hide button keeps the screen free of extra controls; the AI check does the job. |
 | Q29 | `language: en | zh-TW | bilingual` (default bilingual) at the top of the file sets the fixed UI text. 12/04 uses `en`. | The system is reused at Mandarin events. |
 
 ## AI
@@ -86,3 +87,4 @@ Record of the design interview on 2026-12-02 (Samson ↔ Claude). Each line stat
 | # | Decision |
 |---|---|
 | Q19 | Docs in English in `simple_ars/docs/`: product-plan, design-plan, decisions, tunnel-setup, questions.sample.yaml. |
+| — | One sample file per use (Samson, 2026-12-07): `questions/sample.yaml` for talks, `questions/sample-party.yaml` for party games. Each starts with a short comment saying what it is for. |

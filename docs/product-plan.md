@@ -172,7 +172,7 @@ Each question, while the presenter is on it, is in one of three states:
 | Dependencies | Python 3.12+ via `uv`, `cloudflared`, Claude Code CLI. No Node build step. Front-end libraries and fonts are vendored, with no CDN at runtime. |
 | Cost | Free. |
 | Security | The presenter controls need a random key. Audience input is escaped everywhere. Answers sent to the AI are treated as data, not instructions. |
-| Privacy | No names or accounts are collected. Results stay on the laptop. |
+| Privacy | Anonymous by default: no names or accounts are collected. A file with `audience: named` collects the names guests type. Results and names stay on the laptop. |
 
 ## 7. Milestones (build in this order)
 

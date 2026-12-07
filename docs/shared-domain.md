@@ -75,7 +75,7 @@ Use a separate domain. Most organizations' main DNS isn't on Cloudflare anyway, 
 
 **8. simple-ars's own risks** are the same with or without a shared domain:
 - The presenter link (with `key=`) controls the presentation. Treat it like a password and don't show it on the projector.
-- Audience pages are public by design. Answers are anonymous, and results stay in `runs/` on the presenter's laptop.
+- Audience pages are public by design. Answers are anonymous by default. A named talk (`audience: named`, for party games) collects the names guests type, kept only in `runs/` on the presenter's laptop. Results stay there too.
 
 ## 6. Not for the public
 

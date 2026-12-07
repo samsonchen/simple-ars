@@ -45,7 +45,13 @@ uv run simple-ars questions/sample.yaml                    # text answers groupe
 uv run simple-ars questions/sample.yaml --ai antigravity   # or by Google Antigravity (agy)
 ```
 
-For your own talk, copy the sample and run your copy: `cp questions/sample.yaml questions/my-talk.yaml`, then `uv run simple-ars questions/my-talk.yaml`.
+Pick the sample that fits, copy it, and run your copy (for example `cp questions/sample.yaml questions/my-talk.yaml`, then `uv run simple-ars questions/my-talk.yaml`):
+
+| Use | File | What it shows |
+|---|---|---|
+| A talk or lecture | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. |
+| A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. |
+
 
 It prints a presenter URL and opens it in your browser:
 
@@ -103,6 +109,7 @@ title: "My talk"        # required; shown on the title page
 subtitle: "Somewhere · 2026-12-04"
 code: "1810"            # session code, shown on every screen; 4 digits, QUOTED
 language: en            # en | zh-TW | bilingual (default) — fixed UI text and AI theme labels
+audience: anonymous     # anonymous (default) | named — named: guests type a name (party games)
 questions:
   - id: bubble          # unique, lowercase letters, digits, hyphens
     type: choice        # choice (2–8 options) or text (up to 140 characters)
@@ -118,6 +125,8 @@ questions:
 
 `sort_answers` (text questions only) is an instruction for the AI: a pick ("pick the 3 most innovative answers") or a ranking ("most practical first"). After Stop, [Show answers] lists the answers numbered in that order, picks highlighted, with a short line saying what the order means. The AI only orders them; it never adds, drops or rewrites an answer. It uses Sonnet with Claude (`gemini-4-hydrogen-medium` with Antigravity), one call per round ([AI sorting cost](#ai-sorting-cost)).
 
+`audience: named` is for party games. Guests type a name on their phone before they answer (1 to 20 characters, they can change it any time). The title page lists who has joined; after Stop, the fastest 5 guests appear one by one from 5th to 1st; [Show answers] shows who wrote what; and an item `type: scoreboard` (a `title`, optional `subtitle`, no options) shows the top 10 with a countdown. Scoreboards are allowed only in named files. Points = questions answered, ties to the lower total time. Each name is checked by the same AI CLI as the word cloud (Claude Code or Antigravity); a name that fails shows as "Guest 7" on the projector. Names are kept only in `runs/` on your laptop. Try `questions/sample-party.yaml`.
+
 List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 
 ## Results
@@ -126,7 +135,8 @@ Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
 
 - `events.jsonl`: every session, vote and action
 - `sessions.csv`: one row per finished round (opens in Excel, Chinese included)
-- `answers.csv`: every text answer, with its AI term and theme
+- `answers.csv`: every answer of every round, choice and text, with its AI term and theme; the last columns are `name` (blank in anonymous runs), `seconds` (Start Vote to the answer) and `option` (the option number of a choice question)
+- `names.csv` (named runs): every name typed, with the AI check result; `scores.csv`: the scoreboard (place, name, points, answered, total seconds). Both are written when the run ends, `scores.csv` also each time a scoreboard is shown
 - `ai_calls.jsonl`: every `claude -p` call in full: prompt, model output, what the server kept, time, cost, errors
 - `state.json`: current position, for crash recovery
 - `ars_report_<YYYYMMDD-HHMMSS>.pdf`: the PDF report, if you asked for one

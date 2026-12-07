@@ -7,6 +7,13 @@ simple-ars runs live polls and word clouds for a talk of up to about 100 people.
 
 Results appear only on the projector, never on phones.
 
+**Pick a sample** to copy and edit:
+
+| Use | File | What it shows |
+|---|---|---|
+| A talk or lecture | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. |
+| A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. |
+
 ---
 
 ## 1. Install (once)
@@ -105,7 +112,7 @@ cd simple-ars
 
 ## 2. Write your question file
 
-Copy the sample and edit it:
+Copy the sample that fits (see "Pick a sample" at the top) and edit it:
 
 ```bash
 cp questions/sample.yaml questions/my-talk.yaml
@@ -144,6 +151,7 @@ questions:
 | `subtitle` | no | Second line on the title page. |
 | `code` | no | The session code: one code for the whole talk, shown with the QR code on every screen. Typing it on the audience page, or scanning the QR code, joins. Without it, a random code is made up each time the app starts; set it if you print it on a handout or slide. |
 | `language` | no | Fixed text on phones and the presenter screen, and the language of AI theme labels: `en`, `zh-TW`, or `bilingual` (both). Default `bilingual`. |
+| `audience` | no | `anonymous` (default) or `named`. Named files ask each guest for a name: see "Party games: named mode" in §4. |
 | `questions` | yes | The list of questions, in presentation order. |
 
 **Each question**
@@ -151,7 +159,7 @@ questions:
 | Key | Required | Meaning |
 |---|---|---|
 | `id` | yes | Unique name: lowercase letters, digits, hyphens. |
-| `type` | yes | `choice` or `text`. |
+| `type` | yes | `choice`, `text`, or `scoreboard` (named files only, see §4). |
 | `title` | yes | The question. |
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
@@ -164,7 +172,7 @@ Rules:
 - Questions don't have their own code. An old file with a `code` on a question still loads; that code is ignored and the app prints a warning.
 - Text answers can be up to 140 characters.
 
-If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml` is.
+If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml` and `questions/sample-party.yaml` are.
 
 ---
 
@@ -280,6 +288,28 @@ Each question has three states. Only the buttons allowed in that state are shown
 - Without an AI CLI, the answers stay in the order they came in.
 - `answers.csv` gets the order in its `rank` column.
 
+### Party games: named mode
+
+Put `audience: named` at the top of the file (under `language`) and the app becomes a party game. Start from `questions/sample-party.yaml`: a short wedding game with three choice questions, a text question, a halftime scoreboard and a final one.
+
+```yaml
+audience: named
+
+questions:
+  - id: halftime
+    type: scoreboard
+    title: "Halftime"
+    subtitle: "中場戰況"
+```
+
+- **Names.** A phone asks for a name before anything else. It must be 1 to 20 characters. Two guests can have the same name; the second shows as "Amy (2)". A guest can tap "change" on the phone and pick another name at any time, and it changes everywhere at once. A phone with no name can't answer.
+- **Name check.** The same AI as the word cloud (Claude Code, or Antigravity) checks new names in batches, with the same standard as answers: abusive, hateful, sexual or person-targeting names are refused. Until a name is checked, and if it is refused, the projector shows "Guest 7" instead; a refused guest sees "Please choose another name" on their phone. There is no button to hide a name by hand. If the AI fails three times in a row or isn't installed, names are shown unchecked and the status line says "Names are not being checked".
+- **Title page.** It lists the guests who have joined ("12 guests", up to 30 names, the newest fading in), so people see their name appear.
+- **After Stop Vote.** A "Fastest" panel shows the 5 fastest guests, from 5th to 1st, with 1st larger; the QR code gets smaller but stays. Time is measured by the server from Start Vote to the guest's answer. [Show answers] on a text question shows the name beside each answer.
+- **Scoreboard.** An item with `type: scoreboard` (a `title`, an optional `subtitle`, nothing else) shows the top 10 when you arrive on it: places 10 to 4 appear together, then 3, 2 and 1 one at a time, with 1st larger. Put one halfway and one at the end. Scoreboards are allowed only when `audience: named`. Phones show a short waiting message.
+- **Points.** One point for each question a guest answered. Ties go to the lower total time. A question counts once: the first round you stop. If you press Clear and run it again, the new round counts instead; going back to a question without Clear gives no new points.
+- **Files.** In `runs/<date-time>/` on your laptop only: `answers.csv` gets the guest's name in its `name` column, `names.csv` lists every name typed with its check result, and `scores.csv` is the scoreboard. Phones never see results or other guests' names.
+
 ### Status line
 
 The bottom line of the presenter screen:
@@ -291,6 +321,7 @@ The bottom line of the presenter screen:
 | Public URL not reachable from this laptop yet | Usually a slow address lookup on the laptop itself; phones are normally fine. It clears within about a minute. |
 | Same Wi-Fi only (--no-tunnel) | Only phones on the same network can join. |
 | AI grouping unavailable — showing raw answers | Text questions show answers as typed. See Troubleshooting. |
+| Names are not being checked | Named files only: the AI name check is not working, so guest names show unchecked. |
 | Server not responding… | The app stopped or the laptop is overloaded. |
 
 If the tunnel restarts, its address changes. The QR codes update by themselves and an amber banner says "Tunnel restarted — audience needs to rescan". Ask people to scan again.
@@ -316,7 +347,9 @@ Each run has its own folder, `runs/<date-time>/`:
 | File | Contents |
 |---|---|
 | `sessions.csv` | One row per round: question, start and stop time, total, results. Opens in Excel, Chinese included. |
-| `answers.csv` | Every text answer, with its grouped word, theme, whether it was hidden, and its `rank` when the question has `sort_answers`. |
+| `answers.csv` | Every answer, choice and text, with its grouped word, theme, whether it was hidden, and its `rank` when the question has `sort_answers`. The last columns are `name` (blank in anonymous runs), `seconds` (time from Start Vote to the answer) and `option` (the option number of a choice question). |
+| `names.csv` | Named runs: one row per name typed (`device_id`, `guest_number`, `name`, `check`, `reason`, `set_at`, `current`). |
+| `scores.csv` | Named runs with a scoreboard: `place`, `name`, `device_id`, `points`, `answered`, `total_seconds`. Written when a scoreboard is shown and when the run ends. |
 | `events.jsonl` | Every action and vote, in order. |
 | `ai_calls.jsonl` | Every Claude call in full: prompt, output, time, cost, errors. |
 | `state.json` | Where the run was, saved after every change. |

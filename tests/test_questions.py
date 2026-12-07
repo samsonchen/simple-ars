@@ -150,3 +150,33 @@ def test_scoreboard_errors(extra, needle):
 
 def test_scoreboard_needs_named_file():
     assert "scoreboard items need `audience: named`" in errs(BASE_FILE + "  - {id: s, type: scoreboard, title: T}\n")
+
+
+def test_party_sample_loads():
+    from simple_ars.questions import load_questions
+
+    qf, warnings = load_questions("questions/sample-party.yaml")
+    assert qf.named
+    assert any(q.type == "scoreboard" for q in qf.questions)
+    assert warnings == []
+
+
+def test_talk_samples_stay_simple():
+    from pathlib import Path
+
+    from simple_ars.questions import load_questions
+
+    for path in ("questions/sample.yaml", "docs/questions.sample.yaml"):
+        qf, _ = load_questions(path)
+        assert not qf.named
+        assert not any(q.type == "scoreboard" for q in qf.questions)
+        assert "answer:" not in Path(path).read_text(encoding="utf-8")
+
+
+def test_every_sample_says_what_it_is_for():
+    from pathlib import Path
+
+    files = sorted(Path("questions").glob("sample*.yaml"))
+    assert files
+    for f in files:
+        assert f.read_text(encoding="utf-8").startswith("#"), f

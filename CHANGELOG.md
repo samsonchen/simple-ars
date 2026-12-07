@@ -6,6 +6,8 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+- Party games: add `audience: named` to a question file and guests type a name on their phone. The title page lists who has joined, the fastest guests appear after each question, `type: scoreboard` items show a top-10 countdown, names are checked by the AI, and `answers.csv` gets `name`, `seconds` and `option` columns plus new `names.csv` and `scores.csv`. Try `questions/sample-party.yaml`.
+
 ## 0.9.0 — 2026-12-06
 
 - PDF report of a run, with an AI summary: offered when you press Ctrl-C (Enter skips it), or later with `uv run simple-ars-report runs/<folder>`.

@@ -91,7 +91,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type, title, subtitle?, options?, hide_results, sort_answers?
+Question    id, type (choice|text|scoreboard), title, subtitle?, options?, hide_results, sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|voting|stopped,
@@ -99,6 +99,10 @@ Session     id (int, increments per run), question_id, state: idle|voting|stoppe
             grouping: GroupingResult?, sorting: {order, picked, brief}?, sort_failures,
             version (int, bumped on every change)
 Vote        device_id, at, ip, option_index? | text?
+Guest       device_id, number (first-seen order), name?, check: pending|ok|rejected, reason?
+            (named files only; `Engine.guests`, saved in state.json)
+Round       per question: started_at, per-device {seconds, option?} — written at Stop only if
+            the question has none, removed at Clear (named files: feeds the scoreboard)
 ```
 
 Only **one live session** exists at a time: the one on the presenter's current question. A question's URL works no matter which question is current. It just shows "not current" when it isn't.
@@ -126,7 +130,7 @@ Every move away from a question ends its session and logs it. Arriving at a ques
 |---|---|---|
 | `start` | idle | state → voting, `started_at` set |
 | `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass |
-| `clear` | stopped | log session end, new session (idle) on same question |
+| `clear` | stopped | log session end, new session (idle) on same question; removes the question's round record, so the next stopped round counts |
 | `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session |
 | `hide_term` | voting, stopped (text) | body adds `term`; add to `hidden_terms` |
 | `unhide_term` | voting, stopped (text) | remove from `hidden_terms` |
@@ -145,6 +149,7 @@ Rules:
 ```yaml
 title: "Software's 1811 — NDHU CSIE"   # optional, shown on landing page
 language: en                           # en | zh-TW | bilingual (default bilingual)
+audience: anonymous                    # optional: anonymous (default) | named (guests type a name)
 questions:
   - id: ai-dividend                    # required, unique, [a-z0-9-]{1,40}
     type: text                         # choice | text
@@ -157,6 +162,9 @@ questions:
     type: choice
     title: "Bubble, or the price of building infrastructure?"
     options: ["Bubble", "Infrastructure", "Both", "Not sure"]   # 2–8 items
+  - id: halftime
+    type: scoreboard                   # named files only: title, optional subtitle, nothing else
+    title: "Halftime"
 ```
 
 ### 5.2 Validation (startup and every reload)
@@ -166,6 +174,7 @@ questions:
 - `code` (top level only): if present, a string matching `^[0-9]{4}$`. An unquoted YAML number such as `0123` is rejected with the hint "quote the code". Without it, the engine makes up a random 4-digit code at start (`Engine.join_code`). Questions have no `code` (decisions.md Q6); an old per-question `code` is ignored with one warning.
 - `type: choice` requires 2–8 non-empty `options`. `type: text` must not have `options`.
 - `title` is 1–200 characters. `subtitle` is 0–200. Options are 1–80 characters each.
+- `audience` is `anonymous` or `named`; any other value is an error, like `language`. `type: scoreboard` is allowed only when `audience: named`, and takes no `options`, `hide_results` or `sort_answers`.
 - Unknown keys produce a warning, not an error, so a future file still loads on an older build.
 - Error messages name the question `id` (or index) and the field.
 
@@ -232,7 +241,15 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 `POST /api/presenter/action`: see [§4.3](#43-actions).
 
-`GET /api/presenter/answers?session_id=`: raw text answers for [Show answers], with hidden ones flagged.
+`GET /api/presenter/answers?session_id=`: raw text answers for [Show answers], with hidden ones flagged. In named files each answer also carries the name shown for its guest.
+
+**Named mode** (`audience: named`; anonymous files get none of this):
+
+`POST /api/name` body `{"name": "Amy"}` → `200 {"ok": true, "name": "Amy"}`. The name goes through `clean_text`, then must be 1–20 characters (`400 invalid`). Duplicates are allowed ("Amy", then "Amy (2)" by order of first setting). A guest can call it again to change the name. `429 rate_limited` when called too often. `409 not_named` in an anonymous run.
+
+`POST /api/q/{token}/vote` also replies `409 {"error": "name_required"}` when the device has no name. The phone's question state (and `/api/meta`) adds `named` and `me` (`{name, rejected}`, or `null` before a name is set); the audience page asks for a name first, and a rejected guest sees "Please choose another name".
+
+The presenter state adds `named`, `names_unchecked` (true when the name check has given up), `lobby` on the title page (`{count, names}`, up to 30 names), `session.fastest` (top 5 of a stopped choice or text round, `{name, seconds}`) and, on a scoreboard item, `scoreboard` (top 10: place, name, points, seconds). Names shown on the projector are the checked ones; pending and rejected names come out as "Guest N".
 
 ## 7. Device identity
 
@@ -368,7 +385,10 @@ Added 2026-12-03 (decisions.md Q32). For a text question with `sort_answers`, af
 - `events.jsonl`, one JSON object per line, flushed on every write. Types: `run_started`, `file_reloaded`, `file_reload_failed`, `session_started`, `voting_started`, `vote`, `voting_stopped`, `session_ended` (with reason `clear | navigate | reload | shutdown`), `term_hidden`, `term_unhidden`, `grouping_result`, `grouping_failed`, `tunnel_url`.
 - `state.json` is rewritten atomically (write to a temp file, then rename) after every state change: `presenter_key`, `run_secret`, `question_file`, `language` and `title` (the file's, so a report made later without the file still uses the talk's language; 2026-12-06), `current_index`, `current_question_id`, the full live session, `session_counter`.
 - Resume: load `state.json`, re-validate the YAML, find the question by `current_question_id`, and restore the session as it was. Phones keep their cookies, so they can't vote twice.
-- On `session_ended`, append a row to `sessions.csv` (and rows to `answers.csv` for text). CSVs are UTF-8 with a BOM, so Excel opens Chinese correctly.
+- Named files add the events `name_set`, `names_checked` and `names_check_failed`. Every run (named or not) logs `round_recorded` when a question's first round is stopped.
+- Name check (`namecheck.py`): pending names are sent in batches through the grouping runner (same AI CLI, no tools, one call in flight, at least 5 s between starts, 30 s timeout) as JSON data with server ids `n1`, `n2`, …. The model lists only the names it rejects, each with a reason; unknown ids and malformed entries are dropped, and every other name in the batch is accepted. The standard is decisions.md Q13. After 3 failed calls in a row the names are shown unchecked and the presenter status line warns "Names are not being checked". Logged in `ai_calls.jsonl` with `"kind": "names"`.
+- Scoring: a question counts once, from its first stopped round (Clear removes it, so the next stopped round counts; going back without Clear adds nothing). Points = questions answered; ties go to the lower total seconds. Seconds = the vote's time minus the round's `started_at`, both measured by the server.
+- On `session_ended`, append a row to `sessions.csv` (and rows to `answers.csv`: one row per answer of a choice or text round, with the trailing columns `name` (blank in anonymous runs), `seconds` and `option` (1-based, choice rows only)). Named runs also write, at shutdown, `names.csv` (`device_id, guest_number, name, check, reason, set_at, current`, one row per name typed) and `scores.csv` (`place, name, device_id, points, answered, total_seconds`; also refreshed whenever a scoreboard is shown). CSVs are UTF-8 with a BOM, so Excel opens Chinese correctly. All of it stays in `runs/<ts>/` on the laptop.
 
 ## 10. Screens
 
@@ -429,6 +449,14 @@ The same layout as Voting (QR column still visible), with final results, the eye
 
 Clicking a cloud word (Voting or Stopped) hides it immediately. A small "Hidden: term ✕" chip row under the cloud lets you undo.
 
+### 10.3a Named mode screens (presenter)
+
+- **Title page:** below the title, "{n} guests" and up to 30 names (newest fade in). Pending and refused names show as "Guest N".
+- **After Stop, choice and text:** a "Fastest" panel: the top 5 appear one at a time from 5th to 1st, 1st larger. The QR code in the right-hand column gets smaller while it shows, but stays visible. Never shown while voting.
+- **Scoreboard item:** the top 10 with points; places 10 to 4 appear together, then 3, 2 and 1 one at a time (about 0.8 s apart), 1st larger. It plays once per arrival; a rename later updates the rows without replaying it.
+- **[Show answers]** (text): each answer shows its guest's name.
+- **Status line:** "Names are not being checked" (amber) when the name check has given up.
+
 ### 10.4 Audience — question page (phone, 360–430 px wide)
 
 | Status | Content |
@@ -443,6 +471,7 @@ Clicking a cloud word (Voting or Stopped) hides it immediately. A small "Hidden:
 - After **Send**, the button disables right away. A temporary failure (no signal, no response within 10s, a Cloudflare 429/5xx page, or `rate_limited`) keeps the answer on screen, shows "Connection is slow. Your answer will be sent automatically.", and sends it again by itself (2s, 4s, 8s, then every 10s) until it gets through or the round moves on. The audience never has to tap again. A vote that arrived before a lost response comes back as `already_voted`, so it is never counted twice. Only `invalid` re-enables the button with "Couldn't send — try again" (changed 2026-12-03, Samson).
 - Every request from the phone gives up after 10s. After 2 failed polls in a row the page shows "Reconnecting…" under the question; the next good poll removes it.
 - There is never a results view.
+- **Named files:** a name box comes first ("Your name", note "Your name will be shown on the screen", [Join]). After that the phone shows "You: Amy" with a "change" link, and the usual question page. A refused name shows "Please choose another name". On a scoreboard item the phone shows a short waiting message. Phones never show other guests' names.
 - Polling: every 2s while visible. Stop when `document.hidden`, and resume on `visibilitychange` with an immediate refresh.
 - **Out-of-date page:** if the phone slept or lost signal across a Clear or Prev/Next, its first poll on waking shows the current round. If it sends a vote before that poll, the server replies `409 stale_session`. The page then refreshes its state, shows "This round has changed", and shows the current round, with the vote form again if that round is open and the phone hasn't voted in it.
 - **Living next to other tabs:** some foreign students keep a live-interpretation page open in another tab. The ARS page must not get in its way:

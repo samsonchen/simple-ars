@@ -165,3 +165,4 @@ __pycache__/
 runs/
 questions/*.yaml
 !questions/sample.yaml
+!questions/sample-party.yaml
