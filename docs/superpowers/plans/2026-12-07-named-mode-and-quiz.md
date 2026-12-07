@@ -276,7 +276,7 @@ Behavior:
 
 - [ ] **Step 1: Write the failing test** `test_audience_pages_stay_small`: sum of `landing.html` + `landing.js` + `audience.html` + `audience.js` + `audience.css` sizes < 50_000 bytes; and `i18n.STRINGS` has every key listed above.
 - [ ] **Step 2: Implement** the behavior above, plus `.namebox`, `.me-line` styles in `audience.css` using its existing variables.
-- [ ] **Step 3: Check by hand** (outside the sandbox only if AI is wanted; `--no-tunnel` is enough): `uv run simple-ars docs/questions.party.yaml --no-tunnel --new-session` (file from Task A8; until then a scratch copy of the sample with `audience: named` in the scratchpad). In a phone-sized browser window: join with the code → name box → Join → follows the presenter; open a second profile with the same name; vote; "change" renames; restart without cookies → name box on the question page. Anonymous sample file: no name box anywhere.
+- [ ] **Step 3: Check by hand** (outside the sandbox only if AI is wanted; `--no-tunnel` is enough): `uv run simple-ars questions/sample-party.yaml --no-tunnel --new-session` (file from Task A8; until then a scratch copy of the sample with `audience: named` in the scratchpad). In a phone-sized browser window: join with the code → name box → Join → follows the presenter; open a second profile with the same name; vote; "change" renames; restart without cookies → name box on the question page. Anonymous sample file: no name box anywhere.
 - [ ] **Step 4: Run all tests.** `uv run pytest -q` → PASS.
 - [ ] **Step 5: Commit** `Named mode: phones ask for a name before the first answer and show "You: name · change"`.
 
@@ -308,11 +308,12 @@ Behavior (all 1280×720, Course Deck tokens, no icons):
 ### Task A8: Docs for named mode
 
 **Files:**
-- Create: `docs/questions.party.yaml` (a short wedding-style file: `audience: named`, 3 choice questions, 1 text question, a halftime and a final scoreboard; Part B adds `answer:`). `questions/` is git-ignored except `sample.yaml`, so it lives in `docs/`.
-- Modify: `docs/decisions.md` (new row: named mode — `audience`, names per device, AI name check with no manual hide, scoreboard item, the party extras; Samson 2026-12-03/07), `docs/product-plan.md` privacy line, `docs/shared-domain.md` §8 wording (anonymous by default; a named talk collects typed names, kept only in `runs/` on the laptop), `docs/design-plan.md` (§5 question file, state/snapshot, API table, screens, §9 CSV list), `docs/user-manual.md` (a "Party games: named mode" section), `README.md` (file keys), `CHANGELOG.md` `## Unreleased` one hand-written line.
+- Create: `questions/sample-party.yaml`, a separate sample for named mode, so the anonymous samples stay simple. It is a short wedding-style file: `audience: named`, 3 choice questions, 1 text question, a halftime and a final scoreboard; Part B adds `answer:`. Add `!questions/sample-party.yaml` to `.gitignore` under `!questions/sample.yaml`.
+- Do **not** change `questions/sample.yaml` or `docs/questions.sample.yaml`: they stay the simple anonymous questionnaire (no `audience`, no `answer`, no scoreboard).
+- Modify: `docs/decisions.md` (new row: named mode — `audience`, names per device, AI name check with no manual hide, scoreboard item, the party extras; Samson 2026-12-03/07), `docs/product-plan.md` privacy line, `docs/shared-domain.md` §8 wording (anonymous by default; a named talk collects typed names, kept only in `runs/` on the laptop), `docs/design-plan.md` (§5 question file, state/snapshot, API table, screens, §9 CSV list), `docs/user-manual.md` (a "Party games: named mode" section), `README.md` (file keys, plus one run line: `uv run simple-ars questions/sample-party.yaml` for a party game), `CHANGELOG.md` `## Unreleased` one hand-written line.
 - Test: `tests/test_questions.py`
 
-- [ ] **Step 1: Write the failing test** `test_party_sample_loads`: `load_questions("docs/questions.party.yaml")` → `named`, at least one scoreboard.
+- [ ] **Step 1: Write the failing test** `test_party_sample_loads`: `load_questions("questions/sample-party.yaml")` → `named`, at least one scoreboard; and `test_anonymous_samples_stay_anonymous`: `questions/sample.yaml` and `docs/questions.sample.yaml` load with `named` False, no scoreboard and (after Part B) no `answer`.
 - [ ] **Step 2: Write the file and the docs.** Traditional Chinese where the docs already use it; no money amounts.
 - [ ] **Step 3: Verify.** `uv run pytest -q` → PASS; `grep -ln "audience: named" docs/*.md README.md` lists design-plan, user-manual, README.
 - [ ] **Step 4: Commit** `Docs: named mode for party games, with a sample party file`.
@@ -431,7 +432,7 @@ Behavior:
 - Projector, quiz question: during voting behave as `hide_results` (big count, `results_after_stop`). After Stop, the correct bar uses the success accent (Course Deck success token) with the text label `correct` after the option text; the podium eyebrow reads `fastest_correct`.
 
 - [ ] **Step 1: Implement** the behavior above.
-- [ ] **Step 2: Check by hand** with `docs/questions.party.yaml` (Task B5 adds `answer:`; until then a scratch copy): vote right and wrong from two browser profiles and not at all from a third; after Stop each phone shows its own card; the projector marks the right bar and names only correct guests; the scoreboard ranks by correct answers. Phone page size test still passes.
+- [ ] **Step 2: Check by hand** with `questions/sample-party.yaml` (Task B5 adds `answer:`; until then a scratch copy): vote right and wrong from two browser profiles and not at all from a third; after Stop each phone shows its own card; the projector marks the right bar and names only correct guests; the scoreboard ranks by correct answers. Phone page size test still passes.
 - [ ] **Step 3: Run all tests.** `uv run pytest -q` → PASS.
 - [ ] **Step 4: Commit** `Quiz screens: phones show "Correct!" or the right answer after Stop, and the projector marks the correct option`.
 
@@ -440,7 +441,7 @@ Behavior:
 ### Task B5: Docs for the quiz
 
 **Files:**
-- Modify: `docs/questions.party.yaml` (add `answer:` to the choice questions), `docs/decisions.md` (new row: `answer`, quiz hides bars while voting, own result on phones after Stop — the deliberate change to "no results on phones"; Samson 2026-12-03), `docs/design-plan.md`, `docs/user-manual.md`, `docs/product-plan.md` if it lists phone behavior, `README.md`, `CHANGELOG.md` `## Unreleased`.
+- Modify: `questions/sample-party.yaml` (add `answer:` to the choice questions; the anonymous samples stay unchanged), `docs/decisions.md` (new row: `answer`, quiz hides bars while voting, own result on phones after Stop — the deliberate change to "no results on phones"; Samson 2026-12-03), `docs/design-plan.md`, `docs/user-manual.md`, `docs/product-plan.md` if it lists phone behavior, `README.md`, `CHANGELOG.md` `## Unreleased`.
 - Test: `tests/test_questions.py::test_party_sample_loads` gains `assert qf.has_quiz`.
 
 - [ ] **Step 1: Update the test, the sample and the docs.**

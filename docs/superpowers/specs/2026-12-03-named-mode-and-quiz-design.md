@@ -194,7 +194,7 @@ If the run has at least one question with an `answer`, points = correct answers 
 - `decisions.md`: new entries for named mode (`audience`, names per device, hide a name, scoreboard item) and for quiz (`answer`, own result on phones after Stop — the deliberate change to "no results on phones").
 - `product-plan.md` privacy line, `shared-domain.md` §8 wording.
 - `design-plan.md`: question file (§5), state and snapshot, API, screens.
-- `user-manual.md` and `docs/questions.sample.yaml`. Add a short wedding-style sample, `questions/sample-quiz.yaml`, if that fits the questions/ ignore rule, or put it in `docs/`.
+- `user-manual.md` and `docs/questions.sample.yaml`. Add a short wedding-style sample as a separate file, `questions/sample-party.yaml` (un-ignored in `.gitignore`), and leave `questions/sample.yaml` and `docs/questions.sample.yaml` as the simple anonymous questionnaire (Samson, 2026-12-07).
 - README, if it lists file keys.
 - `site/` screenshots can be refreshed later. They are not part of either step.
 
