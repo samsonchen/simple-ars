@@ -35,7 +35,7 @@
 
 ---
 
-# Part A — Step 1: named mode (release 0.10.0)
+# Part A — Step 1: named mode (release 1.0.0, a major release)
 
 ### Task A1: `audience` and `scoreboard` in the question file
 
@@ -318,11 +318,11 @@ Behavior (all 1280×720, Course Deck tokens, no icons):
 - [ ] **Step 2: Write the file and the docs.** Traditional Chinese where the docs already use it; no money amounts.
 - [ ] **Step 3: Verify.** `uv run pytest -q` → PASS; `grep -ln "audience: named" docs/*.md README.md` lists design-plan, user-manual, README.
 - [ ] **Step 4: Commit** `Docs: named mode for party games, a separate party sample, and a table to pick the right sample`.
-- [ ] **Step 5: Stop and report to Samson:** Part A is ready for `tools/release.py minor` (0.10.0). Do not run it. Continue with Part B only if Samson says so or already asked for both in one go.
+- [ ] **Step 5: Stop and report to Samson:** Part A is ready for `tools/release.py major` (1.0.0). Do not run it. Continue with Part B only if Samson says so or already asked for both in one go.
 
 ---
 
-# Part B — Step 2: quiz (release 0.11.0)
+# Part B — Step 2: quiz (release 1.1.0)
 
 ### Task B1: `answer:` on choice questions
 
@@ -449,4 +449,4 @@ Behavior:
 - [ ] **Step 1: Update the test, the sample and the docs.**
 - [ ] **Step 2: Verify.** `uv run pytest -q` → PASS.
 - [ ] **Step 3: Commit** `Docs: quiz questions with a correct answer, and a separate quiz sample`.
-- [ ] **Step 4: Report to Samson:** Part B is ready for `tools/release.py minor` (0.11.0). `site/` screenshots can be refreshed later with `tools/site/screens.py` (needs network).
+- [ ] **Step 4: Report to Samson:** Part B is ready for `tools/release.py minor` (1.1.0). `site/` screenshots can be refreshed later with `tools/site/screens.py` (needs network).

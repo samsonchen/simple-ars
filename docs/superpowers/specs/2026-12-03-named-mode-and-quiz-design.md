@@ -212,7 +212,7 @@ Named mode is for parties, so it must be fun. These three are presenter-screen o
 
 ## Releases
 
-Each step ends with tests passing, one commit per finished change (plain-words subjects), and a minor release with `tools/release.py minor` when Samson says so: step 1 → 0.10.0, step 2 → 0.11.0 (0.9.0 was released before this work started).
+Each step ends with tests passing, one commit per finished change (plain-words subjects), and a release when Samson says so (0.9.0 was out before this work started): step 1, named mode, is a **major** release, `tools/release.py major` → 1.0.0 (Samson, 2026-12-07); step 2, the quiz, is a minor release, `tools/release.py minor` → 1.1.0.
 
 ## Left to the builder
 
