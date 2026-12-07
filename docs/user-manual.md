@@ -307,7 +307,7 @@ questions:
 - **Title page.** It lists the guests who have joined ("12 guests", up to 30 names, the newest fading in), so people see their name appear.
 - **After Stop Vote.** A "Fastest" panel shows the 5 fastest guests, from 5th to 1st, with 1st larger; the QR code gets smaller but stays. Time is measured by the server from Start Vote to the guest's answer. [Show answers] on a text question shows the name beside each answer.
 - **Scoreboard.** An item with `type: scoreboard` (a `title`, an optional `subtitle`, nothing else) shows the top 10 when you arrive on it: places 10 to 4 appear together, then 3, 2 and 1 one at a time, with 1st larger. Put one halfway and one at the end. Scoreboards are allowed only when `audience: named`. Phones show a short waiting message.
-- **Points.** One point for each question a guest answered. Ties go to the lower total time. A question counts once: the first round you stop. If you press Clear and run it again, the new round counts instead; going back to a question without Clear gives no new points.
+- **Points.** One point for each question a guest answered. Ties go to the lower total time. A question counts once: the first round you stop. If you press Clear and run it again, the new round counts instead; going back to a question without Clear gives no new points. [Clear Vote] removes that question's score, so the next stopped round counts (if you leave without stopping a new round, that question scores nobody).
 - **Files.** In `runs/<date-time>/` on your laptop only: `answers.csv` gets the guest's name in its `name` column, `names.csv` lists every name typed with its check result, and `scores.csv` is the scoreboard. Phones never see results or other guests' names.
 
 ### Status line
