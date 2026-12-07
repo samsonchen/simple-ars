@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **One sample file per use** (Samson, 2026-12-07), so a presenter can pick the one that fits: `questions/sample.yaml` = talks and lectures (anonymous polls and word cloud; never changed by this plan), `questions/sample-party.yaml` = parties (named, scoreboards; quiz answers in Part B), `questions/sample-quiz.yaml` = anonymous classroom or training quiz (Part B). Each sample starts with a 2–3 line YAML comment saying what it is for and which keys make it so. Each is un-ignored in `.gitignore` under `!questions/sample.yaml`. `docs/questions.sample.yaml` also stays as it is.
 - Anonymous files (no `audience:` or `audience: anonymous`) behave exactly as today: no name box, no new phone fields that change what is shown, no new presenter panels. All existing tests keep passing unchanged, except tests that assert the exact `answers.csv` header, which get the new trailing columns.
 - `audience: anonymous | named`, default `anonymous`; any other value is an error, like `language`.
 - Names: `clean_text` (from `state.py`), then 1–20 characters. Duplicates allowed. Render with `textContent` only.
@@ -308,15 +309,15 @@ Behavior (all 1280×720, Course Deck tokens, no icons):
 ### Task A8: Docs for named mode
 
 **Files:**
-- Create: `questions/sample-party.yaml`, a separate sample for named mode, so the anonymous samples stay simple. It is a short wedding-style file: `audience: named`, 3 choice questions, 1 text question, a halftime and a final scoreboard; Part B adds `answer:`. Add `!questions/sample-party.yaml` to `.gitignore` under `!questions/sample.yaml`.
+- Create: `questions/sample-party.yaml`, the party sample (see Global Constraints). It is a short wedding-style file: `audience: named`, 3 choice questions, 1 text question, a halftime and a final scoreboard; Part B adds `answer:`. Add `!questions/sample-party.yaml` to `.gitignore` under `!questions/sample.yaml`.
 - Do **not** change `questions/sample.yaml` or `docs/questions.sample.yaml`: they stay the simple anonymous questionnaire (no `audience`, no `answer`, no scoreboard).
-- Modify: `docs/decisions.md` (new row: named mode — `audience`, names per device, AI name check with no manual hide, scoreboard item, the party extras; Samson 2026-12-03/07), `docs/product-plan.md` privacy line, `docs/shared-domain.md` §8 wording (anonymous by default; a named talk collects typed names, kept only in `runs/` on the laptop), `docs/design-plan.md` (§5 question file, state/snapshot, API table, screens, §9 CSV list), `docs/user-manual.md` (a "Party games: named mode" section), `README.md` (file keys, plus one run line: `uv run simple-ars questions/sample-party.yaml` for a party game), `CHANGELOG.md` `## Unreleased` one hand-written line.
+- Modify: `docs/decisions.md` (new row: named mode — `audience`, names per device, AI name check with no manual hide, scoreboard item, the party extras; Samson 2026-12-03/07), `docs/product-plan.md` privacy line, `docs/shared-domain.md` §8 wording (anonymous by default; a named talk collects typed names, kept only in `runs/` on the laptop), `docs/design-plan.md` (§5 question file, state/snapshot, API table, screens, §9 CSV list), `docs/user-manual.md` (a "Party games: named mode" section, and a "Pick a sample" table near the top: use → file → what it shows), `README.md` (file keys, and the same "Pick a sample" table where it now says to copy `questions/sample.yaml`), `CHANGELOG.md` `## Unreleased` one hand-written line.
 - Test: `tests/test_questions.py`
 
-- [ ] **Step 1: Write the failing test** `test_party_sample_loads`: `load_questions("questions/sample-party.yaml")` → `named`, at least one scoreboard; and `test_anonymous_samples_stay_anonymous`: `questions/sample.yaml` and `docs/questions.sample.yaml` load with `named` False, no scoreboard and (after Part B) no `answer`.
+- [ ] **Step 1: Write the failing test** `test_party_sample_loads`: `load_questions("questions/sample-party.yaml")` → `named`, at least one scoreboard; and `test_talk_samples_stay_simple`: `questions/sample.yaml` and `docs/questions.sample.yaml` load with `named` False, no scoreboard and no `answer`; and `test_every_sample_says_what_it_is_for`: each `questions/sample*.yaml` starts with a `#` comment line.
 - [ ] **Step 2: Write the file and the docs.** Traditional Chinese where the docs already use it; no money amounts.
 - [ ] **Step 3: Verify.** `uv run pytest -q` → PASS; `grep -ln "audience: named" docs/*.md README.md` lists design-plan, user-manual, README.
-- [ ] **Step 4: Commit** `Docs: named mode for party games, with a sample party file`.
+- [ ] **Step 4: Commit** `Docs: named mode for party games, a separate party sample, and a table to pick the right sample`.
 - [ ] **Step 5: Stop and report to Samson:** Part A is ready for `tools/release.py minor` (0.10.0). Do not run it. Continue with Part B only if Samson says so or already asked for both in one go.
 
 ---
@@ -441,10 +442,11 @@ Behavior:
 ### Task B5: Docs for the quiz
 
 **Files:**
-- Modify: `questions/sample-party.yaml` (add `answer:` to the choice questions; the anonymous samples stay unchanged), `docs/decisions.md` (new row: `answer`, quiz hides bars while voting, own result on phones after Stop — the deliberate change to "no results on phones"; Samson 2026-12-03), `docs/design-plan.md`, `docs/user-manual.md`, `docs/product-plan.md` if it lists phone behavior, `README.md`, `CHANGELOG.md` `## Unreleased`.
-- Test: `tests/test_questions.py::test_party_sample_loads` gains `assert qf.has_quiz`.
+- Create: `questions/sample-quiz.yaml`, the anonymous quiz sample (see Global Constraints): no `audience`, 4–5 choice questions with `answer:`, e.g. a short training check. Un-ignore it in `.gitignore`.
+- Modify: `questions/sample-party.yaml` (add `answer:` to the choice questions; `questions/sample.yaml` stays unchanged), the "Pick a sample" table in `README.md` and `docs/user-manual.md` (add the quiz row), `docs/decisions.md` (new row: `answer`, quiz hides bars while voting, own result on phones after Stop — the deliberate change to "no results on phones"; Samson 2026-12-03), `docs/design-plan.md`, `docs/user-manual.md`, `docs/product-plan.md` if it lists phone behavior, `README.md`, `CHANGELOG.md` `## Unreleased`.
+- Test: `tests/test_questions.py::test_party_sample_loads` gains `assert qf.has_quiz`; new `test_quiz_sample_loads`: `questions/sample-quiz.yaml` → `has_quiz` True, `named` False, no scoreboard.
 
 - [ ] **Step 1: Update the test, the sample and the docs.**
 - [ ] **Step 2: Verify.** `uv run pytest -q` → PASS.
-- [ ] **Step 3: Commit** `Docs: quiz questions with a correct answer`.
+- [ ] **Step 3: Commit** `Docs: quiz questions with a correct answer, and a separate quiz sample`.
 - [ ] **Step 4: Report to Samson:** Part B is ready for `tools/release.py minor` (0.11.0). `site/` screenshots can be refreshed later with `tools/site/screens.py` (needs network).

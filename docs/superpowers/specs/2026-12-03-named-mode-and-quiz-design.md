@@ -194,7 +194,7 @@ If the run has at least one question with an `answer`, points = correct answers 
 - `decisions.md`: new entries for named mode (`audience`, names per device, hide a name, scoreboard item) and for quiz (`answer`, own result on phones after Stop — the deliberate change to "no results on phones").
 - `product-plan.md` privacy line, `shared-domain.md` §8 wording.
 - `design-plan.md`: question file (§5), state and snapshot, API, screens.
-- `user-manual.md` and `docs/questions.sample.yaml`. Add a short wedding-style sample as a separate file, `questions/sample-party.yaml` (un-ignored in `.gitignore`), and leave `questions/sample.yaml` and `docs/questions.sample.yaml` as the simple anonymous questionnaire (Samson, 2026-12-07).
+- `user-manual.md` and `docs/questions.sample.yaml`. One sample file per use, so the presenter picks the one that fits (Samson, 2026-12-07): `questions/sample.yaml` stays the simple talk questionnaire (anonymous), `questions/sample-party.yaml` is the party game (step 1, answers added in step 2), `questions/sample-quiz.yaml` is an anonymous quiz (step 2). README and the user manual get a "Pick a sample" table. `docs/questions.sample.yaml` is unchanged.
 - README, if it lists file keys.
 - `site/` screenshots can be refreshed later. They are not part of either step.
 
