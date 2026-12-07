@@ -6,7 +6,34 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-07
+
 - Party games: add `audience: named` to a question file and guests type a name on their phone. The title page lists who has joined, the fastest guests appear after each question, `type: scoreboard` items show a top-10 countdown, names are checked by the AI, and `answers.csv` gets `name`, `seconds` and `option` columns plus new `names.csv` and `scores.csv`. Try `questions/sample-party.yaml`.
+
+### Commits
+
+- Docs: running simple-ars away from the venue works with any tunnel; keep it running, since it is hard to restart from the venue (6e3a735)
+- Docs: Linux is tested with the Quick Tunnel and Claude Code (ARM64); how to pick the arm64 cloudflared; Linux fixes for cloudflared not found (20b980d)
+- Docs: on Linux, install Chromium to get the PDF report (Chrome has no ARM64 Linux build) (79f73cb)
+- Docs: implementation plan for named mode and quiz, with three party extras (lobby name wall, fastest podium, scoreboard countdown) (da4b398)
+- Docs: the named-mode plan keeps its sample in a separate file, questions/sample-party.yaml; the anonymous samples stay simple (ed54975)
+- Docs: the named-mode plan keeps one sample file per use (talk, party, quiz) with a table to pick one (888e719)
+- Docs: named mode will be released as 1.0.0, the quiz as 1.1.0 (51bee4c)
+- Question files: audience: named for party games, and scoreboard items (b089fb6)
+- Named mode: guest names, one scored round per question, and ranking (no screens yet) (c708108)
+- Named mode: names and scores are kept with the run, survive --resume, and are written to answers.csv, names.csv and scores.csv (3ceebfa)
+- Named mode: phones can set a name, and the presenter screen gets the lobby, fastest guests and scoreboard data (dd7ad97)
+- Named mode: guest names are checked by the AI in batches; rude names are not shown on the projector (838aecf)
+- AI name check doesn't show as "Grouping…" on the projector, and keeps the 5 s gap after sort calls (a773153)
+- Named mode: phones ask for a name before the first answer and show "You: name · change" (699ec69)
+- Phones say "Please choose another name" when the AI turns a name down (8e2fcd8)
+- Named mode on the projector: a lobby of guest names, the fastest guests podium, and a scoreboard that counts down to first place (128bbe0)
+- Projector: the join address stays readable next to the fastest guests (54090b1)
+- Docs: named mode for party games, a separate party sample, and a table to pick the right sample (1716079)
+- "Grouping…" no longer stays on screen after the presenter moves on while names are being checked (56e0981)
+- Name saving is rate-limited per address too, so a script can't flood the guest list (f05ab94)
+- Docs: CLAUDE.md and the design plan know about named mode and the party sample (ab17e98)
+- CLAUDE.md: named mode is on main (20188b1)
 
 ## 0.9.0 — 2026-12-06
 
