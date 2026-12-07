@@ -1,10 +1,12 @@
 import asyncio
 import json
+import re
 
 import pytest
 
 from simple_ars import grouping
 from simple_ars.grouping import GroupingError, Grouper, build_prompt, parse_output, sanitize
+from simple_ars.namecheck import NAMES_SCHEMA
 
 
 def act(e, action, **kw):
@@ -121,6 +123,9 @@ class FakeClaude:
         await asyncio.sleep(self.delay)
         if self.fail:
             raise GroupingError("boom")
+        if schema is NAMES_SCHEMA:
+            rows = [json.loads(ln.rstrip(",")) for ln in prompt.splitlines() if ln.startswith('{"id": "n')]
+            return claude_json({"rejected": [{"id": r["id"], "reason": "rude"} for r in rows if "BAD" in r["name"]]})
         n = prompt.count('"id": "a')
         return claude_json({"themes": ["All"], "terms": [
             {"labels": ["Everything"], "theme": "All", "answer_ids": [f"a{i + 1}" for i in range(n)]}], "hidden": []})
@@ -384,3 +389,86 @@ def test_runner_models():
     assert args[args.index("--model") + 1] == "sonnet"
     assert AgyRunner(exe="agy").sort_model == "gemini-4-hydrogen-medium"
     assert AgyRunner(exe="agy", model="gemini-x").sort_model == "gemini-x"  # --ai-model: used for both
+
+
+# ---- name check -------------------------------------------------------------
+
+def test_names_checked_in_one_batch(engine_named, sink):
+    fake = FakeClaude()
+    g = make(engine_named, fake)
+    for d, n in [("d1", "Amy"), ("d2", "BAD one"), ("d3", "Cy")]:
+        engine_named.set_name(d, n)
+    run_steps(g)
+    assert len(fake.calls) == 1
+    checks = {d: gu.check for d, gu in engine_named.players.guests.items()}
+    assert checks == {"d1": "ok", "d2": "rejected", "d3": "ok"}
+    assert [r["kind"] for r in sink.ai_calls] == ["names"] and sink.ai_calls[0]["ok"]
+    run_steps(g)
+    assert len(fake.calls) == 1
+    assert engine_named.ai_busy is False
+
+
+def test_names_wait_for_grouping_and_gap(engine_named):
+    fake = FakeClaude()
+    g = make(engine_named, fake)
+    engine_named.set_name("d1", "Amy")
+    on_text_question(engine_named)
+    answer(engine_named, "d1", "one")
+    run_steps(g)
+    assert 'a1' in fake.calls[0] and len(fake.calls) == 1  # grouping first
+    assert engine_named.players.guests["d1"].check == "pending"  # names wait for the 5 s gap
+    g.last_start = -1e9
+    run_steps(g)
+    assert len(fake.calls) == 2 and engine_named.players.guests["d1"].check == "ok"
+
+
+def test_name_call_survives_navigation(engine_named):
+    fake = FakeClaude(delay=0.05)
+    g = make(engine_named, fake)
+    engine_named.set_name("d1", "BAD guy")
+
+    async def go():
+        await g.step()
+        assert g.task is not None and g.task_session is None
+        engine_named.action("next", engine_named.session.id)
+        await g.step()
+        assert g.task is not None  # not cancelled
+        await g.task
+    asyncio.run(go())
+    assert engine_named.players.guests["d1"].check == "rejected"
+
+
+def test_rename_during_call_is_not_overwritten(engine_named):
+    fake = FakeClaude(delay=0.05)
+    g = make(engine_named, fake)
+    engine_named.set_name("d1", "Amy")
+
+    async def go():
+        await g.step()
+        engine_named.set_name("d1", "Amelia")
+        await g.task
+        await g.step()
+    asyncio.run(go())
+    assert engine_named.players.guests["d1"].check == "pending"
+    g.last_start = -1e9
+    run_steps(g)
+    assert len(fake.calls) == 2 and '"name": "Amelia"' in fake.calls[1]
+    assert engine_named.players.guests["d1"].check == "ok"
+
+
+def test_names_given_up_after_three_failures(engine_named):
+    fake = FakeClaude(fail=True)
+    g = make(engine_named, fake)
+    engine_named.set_name("d1", "Amy")
+    for _ in range(5):
+        g.last_start = -1e9
+        run_steps(g)
+    assert len(fake.calls) == 3
+    assert engine_named.players.check_failures == 3 and engine_named.names_unchecked
+
+
+def test_no_name_calls_in_anonymous_runs(engine):
+    fake = FakeClaude()
+    g = make(engine, fake)
+    run_steps(g)
+    assert g.wanted_names() is None and fake.calls == []

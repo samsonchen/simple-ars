@@ -409,12 +409,24 @@ class Grouper:
             return None  # grouping still wants its final pass (moderation decides what is sent)
         return s, q, [(a["id"], a["text"]) for a in e.answers(s) if not a["moderated"]]
 
+    def wanted_names(self) -> list[tuple[str, str, str]] | None:
+        """(nN, device_id, name) of the guest names waiting for the AI check; names are run-wide."""
+        e = self.engine
+        if not e.named or e.ai_available is not True or e.players.check_failures >= MAX_FAILURES:
+            return None
+        if time.monotonic() - self.last_start < MIN_GAP:
+            return None
+        pending = e.players.pending(limit=40)
+        if not pending:
+            return None
+        return [(f"n{i + 1}", g.device_id, g.name) for i, g in enumerate(pending)]
+
     async def step(self) -> None:
         e = self.engine
         if self.task is not None:
             if self.task.done():
                 self.task = None
-            elif e.session is None or e.session.id != self.task_session:
+            elif self.task_session is not None and (e.session is None or e.session.id != self.task_session):
                 self.task.cancel()  # presenter moved on; free the slot for the new session
                 self.task = None
                 self.log(f"round {self.task_session}: call cancelled (presenter moved on)")
@@ -434,6 +446,16 @@ class Grouper:
                 e.ai_busy = True
                 e.bump()
                 self.task = asyncio.create_task(self.sort_once(s.id, q, items))
+                return
+            wn = self.wanted_names()
+            if wn is not None:
+                self.log(f"names: checking {len(wn)} name{'s' if len(wn) != 1 else ''} "
+                         f"with {getattr(self.run, 'label', 'claude -p')}…")
+                self.last_start = time.monotonic()
+                self.task_session = None
+                e.ai_busy = True
+                e.bump()
+                self.task = asyncio.create_task(self.check_names_once(wn))
                 return
             if e.ai_busy:
                 e.ai_busy = False
@@ -532,6 +554,41 @@ class Grouper:
             else:
                 e.sorting_failed(s, error or "unknown error")
                 self.log(f"round {session_id}: sort FAILED after {seconds}s ({s.sort_failures}/2): {error} "
+                         f"(full details in ai_calls.jsonl)")
+
+    async def check_names_once(self, items: list[tuple[str, str, str]]) -> None:
+        from .namecheck import NAMES_SCHEMA, build_names_prompt, sanitize_names
+
+        e = self.engine
+        started = time.monotonic()
+        self.calls += 1
+        prompt = build_names_prompt([(i, n) for i, _, n in items], e.qfile.title)
+        record: dict = {"call": self.calls, "kind": "names", "names": len(items), "prompt": prompt}
+        model_output = None
+        try:
+            out = await self.run(prompt, schema=NAMES_SCHEMA, timeout=TIMEOUT)
+            model_output = getattr(self.run, "parse", parse_output)(out)
+            result = sanitize_names(model_output, [i for i, _, _ in items])
+            error = None
+        except asyncio.CancelledError:
+            self._record(record, started, None, None, "cancelled")
+            raise
+        except asyncio.TimeoutError:
+            result, error = None, f"timeout after {TIMEOUT:.0f}s"
+        except Exception as ex:
+            result, error = None, str(ex)
+        self._record(record, started, model_output, result, error)
+        error = error[:300] if error else None
+        async with self.lock:
+            e.ai_busy = False
+            seconds = round(time.monotonic() - started, 1)
+            if result is not None:
+                e.names_checked([(d, n, "rejected" if i in result else "ok", result.get(i, ""))
+                                 for i, d, n in items], seconds=seconds)
+                self.log(f"names: {len(items) - len(result)} ok, {len(result)} rejected in {seconds}s")
+            else:
+                e.name_check_failed(error or "unknown error")
+                self.log(f"names: FAILED after {seconds}s ({e.players.check_failures}/{MAX_FAILURES}): {error} "
                          f"(full details in ai_calls.jsonl)")
 
     def _record(self, record: dict, started: float, model_output: Any, result: dict | None, error: str | None) -> None:
