@@ -442,6 +442,7 @@ class Grouper:
                     return
                 self.log(f"round {s.id} [{q.id}]: sorting {len(items)} answer{'s' if len(items) != 1 else ''} "
                          f"with {getattr(self.run, 'label', 'claude -p')}…")
+                self.last_start = time.monotonic()
                 self.task_session = s.id
                 e.ai_busy = True
                 e.bump()
@@ -452,9 +453,7 @@ class Grouper:
                 self.log(f"names: checking {len(wn)} name{'s' if len(wn) != 1 else ''} "
                          f"with {getattr(self.run, 'label', 'claude -p')}…")
                 self.last_start = time.monotonic()
-                self.task_session = None
-                e.ai_busy = True
-                e.bump()
+                self.task_session = None  # run-wide; ai_busy is the round-bound calls' indicator, not set here
                 self.task = asyncio.create_task(self.check_names_once(wn))
                 return
             if e.ai_busy:
@@ -580,7 +579,6 @@ class Grouper:
         self._record(record, started, model_output, result, error)
         error = error[:300] if error else None
         async with self.lock:
-            e.ai_busy = False
             seconds = round(time.monotonic() - started, 1)
             if result is not None:
                 e.names_checked([(d, n, "rejected" if i in result else "ok", result.get(i, ""))

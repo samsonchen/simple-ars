@@ -415,7 +415,7 @@ def test_names_wait_for_grouping_and_gap(engine_named):
     on_text_question(engine_named)
     answer(engine_named, "d1", "one")
     run_steps(g)
-    assert 'a1' in fake.calls[0] and len(fake.calls) == 1  # grouping first
+    assert '"id": "a1"' in fake.calls[0] and len(fake.calls) == 1  # grouping first
     assert engine_named.players.guests["d1"].check == "pending"  # names wait for the 5 s gap
     g.last_start = -1e9
     run_steps(g)
@@ -430,6 +430,7 @@ def test_name_call_survives_navigation(engine_named):
     async def go():
         await g.step()
         assert g.task is not None and g.task_session is None
+        assert engine_named.ai_busy is False  # names do not show as "Grouping…"
         engine_named.action("next", engine_named.session.id)
         await g.step()
         assert g.task is not None  # not cancelled
@@ -472,3 +473,13 @@ def test_no_name_calls_in_anonymous_runs(engine):
     g = make(engine, fake)
     run_steps(g)
     assert g.wanted_names() is None and fake.calls == []
+
+
+def test_names_wait_the_gap_after_a_sort_call(engine_named):
+    g = make(engine_named, FakeClaude())
+    engine_named.set_name("d1", "Amy")
+    g.last_start = -1e9
+    assert g.wanted_names() is not None
+    import time
+    g.last_start = time.monotonic()  # what step() now sets when a sort call starts
+    assert g.wanted_names() is None
