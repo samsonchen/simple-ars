@@ -122,10 +122,10 @@ function render() {
     return;
   }
   const q = S.question, s = S.session;
-  const hideNow = q.hide_results && s && s.state === "voting";
+  const hideNow = (q.hide_results || q.quiz) && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
     S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
-    !!S.named, !!(s && s.fastest && s.fastest.length)].join("|");
+    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length)].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
     if (q.type === "scoreboard") buildScoreboard(); else build();
@@ -248,7 +248,7 @@ function build() {
     body.append(pv);
   } else {
     const res = el("div", "results");
-    const hideNow = q.hide_results && state === "voting";
+    const hideNow = (q.hide_results || q.quiz) && state === "voting";
     const cnt = el("div", "count");
     refs.n = el("span", "n", "0");
     refs.nl = el("span", "l", "");
@@ -263,9 +263,12 @@ function build() {
     } else {
       res.append(cnt);
       const bars = el("div", "bars");
-      refs.bars = q.options.map((o) => {
+      refs.bars = q.options.map((o, i) => {
         const row = el("div", "bar");
-        const lab = el("div", "lab", o);
+        const isRight = q.quiz && state === "stopped" && q.answer === i;
+        const lab = el("div", "lab");
+        lab.append(el("span", "opt-text", o));
+        if (isRight) { row.classList.add("correct"); lab.append(el("span", "mark", inline("correct"))); }
         lab.title = o;
         const track = el("div", "track");
         const fill = el("div", "fill");
@@ -432,7 +435,7 @@ function updateLobby() {
 function buildPodium(col, s) {
   col.classList.add("small");
   const box = el("div", "fastest");
-  box.append(el("div", "eyebrow", inline("fastest")));
+  box.append(el("div", "eyebrow", inline(S.question && S.question.quiz ? "fastest_correct" : "fastest")));
   const animate = podiumShown !== s.id;
   podiumShown = s.id;
   const n = s.fastest.length;

@@ -98,6 +98,18 @@ function showOnly(key, cls = "") {
   content.append(say(el("div", "msg " + cls), key));
 }
 
+// Quiz question, after Stop: this guest's own result (nothing about other guests).
+function showResult(you) {
+  content.textContent = "";
+  const key = you.correct ? "you_correct" : you.answered ? "you_wrong" : "you_none";
+  const card = say(el("div", "msg " + (you.correct ? "ok" : "warn")), key, { s: you.seconds == null ? "" : you.seconds.toFixed(1), answer: you.answer });
+  content.append(card);
+  if (S.named && you.place != null) {
+    const k = you.points === 1 ? "you_place_1" : "you_place";
+    content.append(say(el("div", "msg"), k, { place: you.place, points: you.points }));
+  }
+}
+
 function setNote(key) {
   noteKey = key || null;
   if (!key) { note.hidden = true; return; }
@@ -124,7 +136,7 @@ function render() {
   // The name area has its own key, so a half-typed name survives the start of a new round.
   const mk = [named, me && me.name, me && me.rejected, showBox].join("|");
   if (mk !== meKey) { meKey = mk; renderMe(named, me, showBox); }
-  const k = [S.status, S.session_id, S.has_voted, q.type, q.options.join("\u0001"), needName].join("|");
+  const k = [S.status, S.session_id, S.has_voted, JSON.stringify(S.you || null), q.type, q.options.join("\u0001"), needName].join("|");
   if (k === viewKey) return;
   if (S.session_id !== lastSession) { lastSession = S.session_id; selected = null; setNote(pendingNote); pendingNote = null; }
   viewKey = k;
@@ -132,6 +144,7 @@ function render() {
   if (q.type === "scoreboard") return showOnly("waiting"); // nothing to answer on a scoreboard
   if (S.status === "voting" && !S.has_voted) return renderForm(q);
   if (S.status === "voting" && S.has_voted) return showOnly("voted", "ok");
+  if (S.status === "stopped" && S.you) return showResult(S.you);
   if (S.status === "stopped") return showOnly("closed");
   if (S.status === "not_current") return showOnly("not_current");
   // idle: question visible, options greyed out

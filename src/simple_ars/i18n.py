@@ -30,6 +30,11 @@ STRINGS: dict[str, tuple[str, str]] = {
     "change": ("change", "修改"),
     "choose_another": ("Please choose another name", "請換一個名字"),
     "name_first": ("Enter your name to answer", "請先輸入名字再作答"),
+    "you_correct": ("Correct! {s} s", "答對了！{s} 秒"),
+    "you_wrong": ("Not this time. The answer was: {answer}", "可惜答錯了，正確答案是：{answer}"),
+    "you_none": ("You didn't answer this one. The answer was: {answer}", "這題你沒有作答，正確答案是：{answer}"),
+    "you_place": ("You're #{place} · {points} points", "你目前第 {place} 名 · {points} 分"),
+    "you_place_1": ("You're #{place} · 1 point", "你目前第 {place} 名 · 1 分"),
     # presenter
     "question_n_of_m": ("Question {n} of {m}", "第 {n} 題，共 {m} 題"),
     "voting": ("Voting", "投票中"),
@@ -72,6 +77,8 @@ STRINGS: dict[str, tuple[str, str]] = {
     "col_points": ("Points", "分數"),
     "col_time": ("Time", "時間"),
     "names_unchecked": ("Names are not being checked", "名字未經檢查"),
+    "correct": ("Correct", "正確"),
+    "fastest_correct": ("Fastest correct", "最快答對"),
     "no_scores_yet": ("No scores yet", "還沒有分數"),
     # audience: title page / auto-jump
     "joined": ("You're in. Questions will appear here when voting starts.", "你已加入。開始投票時，題目會自動出現在這裡"),
