@@ -504,3 +504,40 @@ def test_choice_without_answer_unchanged(app, engine):
     assert "results" in st["session"]
     engine.action("stop", engine.session.id)
     assert "you" not in c.get(f"/api/q/{t}/state").json()
+
+
+def test_quiz_scoreboard_ranks_correct_over_early_wrong(sink):
+    from simple_ars.questions import parse_questions
+    from simple_ars.state import Engine
+
+    text = """
+title: Quiz night
+language: en
+audience: named
+questions:
+  - id: q1
+    type: choice
+    title: First?
+    options: [A, B, C]
+    answer: 2
+  - id: board
+    type: scoreboard
+    title: Top guests
+"""
+    e = Engine(parse_questions(text)[0], run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    app = create_app(e)
+    _start(e)
+    _quiz_vote(app, e, 0, "Early")  # first, but wrong
+    _quiz_vote(app, e, 1, "Later")  # later, correct
+    e.names_checked([(d, n, "ok", "") for d, n in zip(e.players.guests, ("Early", "Later"))], 0.1)
+    e.action("stop", e.session.id)
+    e.action("next", e.session.id)
+    assert e.current.type == "scoreboard"
+    rows = presenter(app).get("/api/presenter/state").json()["scoreboard"]
+    assert [r["name"] for r in rows][0] == "Later"
+    by = {r["name"]: r for r in rows}
+    assert by["Later"]["points"] == 1 and by["Early"]["points"] == 0
+    assert by["Later"]["place"] < by["Early"]["place"]

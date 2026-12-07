@@ -45,4 +45,5 @@ label.lbl { display: block; margin-top: 28px; color: var(--sec); }
 .hint { margin-top: 8px; color: var(--muted); font-size: 14px; }
 .hint .sub { display: block; }
 .me-line { margin-top: 6px; color: var(--sec); font-size: 15px; }
+.me-line .sub { margin-left: 0.4em; }
 .me-line button { font: inherit; color: var(--blue); background: none; border: 0; padding: 4px 2px; cursor: pointer; text-decoration: underline; }
