@@ -246,3 +246,172 @@ def test_presenter_answers_sorted_with_brief(engine_sorting):
     assert [a["text"] for a in r["answers"]] == ["z", "x", "y"]
     assert r["sort"] == {"status": "done", "brief": "Best first", "picked": 1}
     assert p.get("/api/presenter/state").json()["session"]["sort"] == "done"
+
+
+# ---- named mode -----------------------------------------------------------
+
+
+@pytest.fixture
+def client_named(engine_named):
+    return create_app(engine_named)
+
+
+def _start(engine):
+    engine.action("start", engine.session.id)
+
+
+def _name(app, name, c=None):
+    c = c or phone(app)
+    r = c.post("/api/name", json={"name": name})
+    return c, r
+
+
+def test_name_endpoint_named_and_anonymous(app, client_named):
+    r = phone(app).post("/api/name", json={"name": "Amy"})
+    assert r.status_code == 409 and r.json() == {"error": "not_named"}
+    c = phone(client_named)
+    r = c.post("/api/name", json={"name": "Amy"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True and body["name"] == "Amy" and body["device"]
+    assert "ars_did" in r.headers.get("set-cookie", "")
+    r = c.post("/api/name", json={"name": "Amy B"})  # cookie now set: no new device
+    assert r.status_code == 200 and "device" not in r.json()
+    assert phone(client_named).post("/api/name", json={"name": ""}).status_code == 400
+    assert phone(client_named).post("/api/name", json={"name": ""}).json() == {"error": "invalid"}
+    assert phone(client_named).post("/api/name", content=b"[]").status_code == 400
+    assert phone(client_named).post("/api/name", content=b"x" * 3000).status_code == 400
+
+
+def test_name_rate_limited(client_named):
+    c = phone(client_named)
+    codes = {c.post("/api/name", json={"name": f"n{i}"}).status_code for i in range(60)}
+    assert 429 in codes
+
+
+def test_state_and_meta_carry_me(client_named, engine_named):
+    c = phone(client_named)
+    t = tok(engine_named, "q1")
+    assert c.get("/api/meta").json()["named"] is True and c.get("/api/meta").json()["me"] is None
+    s = c.get(f"/api/q/{t}/state").json()
+    assert s["named"] is True and s["me"] is None
+    c.post("/api/name", json={"name": "Amy"})
+    assert c.get("/api/meta").json()["me"] == {"name": "Amy", "rejected": False}
+    s = c.get(f"/api/q/{t}/state").json()
+    assert s["me"] == {"name": "Amy", "rejected": False}
+    did = next(iter(engine_named.players.guests))
+    engine_named.names_checked([(did, "Amy", "rejected", "rude")], 0.1)
+    assert c.get(f"/api/q/{t}/state").json()["me"] == {"name": "Amy", "rejected": True}
+    tb = tok(engine_named, "board")
+    assert c.get(f"/api/q/{tb}/state").json()["question"]["type"] == "scoreboard"
+
+
+def test_anonymous_state_has_no_me(app, engine):
+    c = phone(app)
+    s = c.get(f"/api/q/{tok(engine, 'q1')}/state").json()
+    assert s["named"] is False and s["me"] is None
+    m = c.get("/api/meta").json()
+    assert m["named"] is False and m["me"] is None
+    assert {"v", "question", "status", "session_id", "has_voted", "device"} <= set(s)
+
+
+def test_vote_without_name_is_409(client_named, engine_named):
+    t = tok(engine_named, "q1")
+    _start(engine_named)
+    c = phone(client_named)
+    sid = c.get(f"/api/q/{t}/state").json()["session_id"]
+    r = c.post(f"/api/q/{t}/vote", json={"session_id": sid, "option": 0})
+    assert r.status_code == 409 and r.json() == {"error": "name_required"}
+    c.post("/api/name", json={"name": "Amy"})
+    assert c.post(f"/api/q/{t}/vote", json={"session_id": sid, "option": 0}).json() == {"ok": True}
+
+
+def _voters(client_named, engine_named, n):
+    t = tok(engine_named, "q1")
+    sid = engine_named.session.id
+    for i in range(n):
+        c = phone(client_named)
+        c.post("/api/name", json={"name": f"P{i}"})
+        assert c.post(f"/api/q/{t}/vote", json={"session_id": sid, "option": 0}).status_code == 200
+
+
+def test_presenter_fastest_after_stop_only(client_named, engine_named):
+    _start(engine_named)
+    _voters(client_named, engine_named, 7)
+    p = presenter(client_named)
+    st = p.get("/api/presenter/state").json()
+    assert st["named"] is True and "fastest" not in st["session"]
+    engine_named.action("stop", engine_named.session.id)
+    fast = p.get("/api/presenter/state").json()["session"]["fastest"]
+    assert len(fast) == 5
+    assert all(set(r) == {"name", "seconds"} and isinstance(r["seconds"], float) for r in fast)
+    assert all(r["name"].startswith("Guest ") for r in fast)  # names not checked yet
+    assert [r["seconds"] for r in fast] == sorted(r["seconds"] for r in fast)
+
+
+def test_presenter_fastest_absent_in_anonymous(app, engine):
+    act(app, "start")
+    act(app, "stop")
+    assert "fastest" not in presenter(app).get("/api/presenter/state").json()["session"]
+    assert presenter(app).get("/api/presenter/state").json()["named"] is False
+
+
+def test_presenter_lobby_on_title_page(client_named, engine_named):
+    engine_named.action("prev", engine_named.session.id)
+    assert engine_named.on_title
+    for n in ("Amy", "Bob"):
+        phone(client_named).post("/api/name", json={"name": n})
+    p = presenter(client_named)
+    lobby = p.get("/api/presenter/state").json()["lobby"]
+    assert lobby["count"] == 2 and lobby["names"] == []  # pending names are hidden
+    dids = list(engine_named.players.guests)
+    engine_named.names_checked([(dids[0], "Amy", "ok", "")], 0.1)
+    lobby = p.get("/api/presenter/state").json()["lobby"]
+    assert lobby == {"count": 2, "names": ["Amy"]}
+    assert p.get("/api/presenter/state").json()["names_unchecked"] is False
+
+
+def test_presenter_lobby_none_in_anonymous(app, engine):
+    engine.action("prev", engine.session.id)
+    assert presenter(app).get("/api/presenter/state").json()["lobby"] is None
+
+
+def test_presenter_scoreboard_payload(client_named, engine_named):
+    _start(engine_named)
+    _voters(client_named, engine_named, 3)
+    engine_named.action("stop", engine_named.session.id)
+    for _ in range(3):
+        engine_named.action("next", engine_named.session.id)
+    assert engine_named.current.type == "scoreboard"
+    st = presenter(client_named).get("/api/presenter/state").json()
+    rows = st["scoreboard"]
+    assert len(rows) == 3 and rows[0]["place"] == 1
+    assert set(rows[0]) == {"place", "name", "points", "seconds"} and rows[0]["points"] == 1
+    # not on a scoreboard: no key
+    engine_named.action("prev", engine_named.session.id)
+    assert "scoreboard" not in presenter(client_named).get("/api/presenter/state").json()
+
+
+def test_presenter_answers_have_names(client_named, engine_named):
+    engine_named.action("next", engine_named.session.id)  # q2, text
+    _start(engine_named)
+    c = phone(client_named)
+    c.post("/api/name", json={"name": "Amy"})
+    did = next(iter(engine_named.players.guests))
+    engine_named.names_checked([(did, "Amy", "ok", "")], 0.1)
+    t = tok(engine_named, "q2")
+    sid = engine_named.session.id
+    assert c.post(f"/api/q/{t}/vote", json={"session_id": sid, "text": "hello"}).status_code == 200
+    r = presenter(client_named).get(f"/api/presenter/answers?session_id={sid}").json()
+    assert r["answers"][0]["name"] == "Amy" and "device_id" not in r["answers"][0]
+
+
+def test_presenter_answers_anonymous_name_empty(app, engine):
+    act(app, "next")  # q2
+    act(app, "start")
+    t = tok(engine, "q2")
+    c = phone(app)
+    sid = c.get(f"/api/q/{t}/state").json()["session_id"]
+    c.post(f"/api/q/{t}/vote", json={"session_id": sid, "text": "hi"})
+    r = presenter(app).get(f"/api/presenter/answers?session_id={sid}").json()
+    assert r["answers"][0]["name"] == "" and "device_id" not in r["answers"][0]

@@ -24,6 +24,16 @@ VOTE_BODY_LIMIT = 2048
 PRESENTER_COOKIE = "ars_pk"
 
 
+def me(engine: Engine, device: str | None) -> dict | None:
+    """The guest's own name for their phone; None in anonymous runs or before they set one."""
+    if not engine.named or device is None:
+        return None
+    guest = engine.players.guests.get(device)
+    if guest is None:
+        return None
+    return {"name": guest.name, "rejected": guest.check == "rejected"}
+
+
 def _json(data: dict, status: int = 200, etag: str | None = None) -> JSONResponse:
     headers = dict(NO_STORE)
     if etag:
@@ -100,10 +110,12 @@ def create_app(engine: Engine) -> FastAPI:
         return _json(current_info(engine))
 
     @app.get("/api/meta")
-    async def meta() -> JSONResponse:
+    async def meta(request: Request) -> JSONResponse:
         """Landing-page title and UI strings."""
+        device, _ = read_device(request)
         return _json({"title": engine.qfile.title, "subtitle": engine.qfile.subtitle,
-                      "ui": ui_strings(engine.qfile.language)})
+                      "ui": ui_strings(engine.qfile.language),
+                      "named": engine.named, "me": me(engine, device)})
 
     @app.get("/api/q/{token}/state")
     async def q_state(token: str, request: Request) -> Response:
@@ -126,6 +138,8 @@ def create_app(engine: Engine) -> FastAPI:
             "status": status,
             "session_id": engine.session.id if status != "not_current" and engine.session else None,
             "has_voted": engine.has_voted(q, device),
+            "named": engine.named,
+            "me": me(engine, device),
         }
         if engine.current is None or engine.current.id != q.id:
             body["current"] = current_info(engine)
@@ -173,6 +187,35 @@ def create_app(engine: Engine) -> FastAPI:
             set_device_cookie(request, resp, device)
         return resp
 
+    @app.post("/api/name")
+    async def set_name(request: Request) -> JSONResponse:
+        raw = await request.body()
+        if len(raw) > VOTE_BODY_LIMIT:
+            return _json({"error": "invalid"}, 400)
+        try:
+            data = json.loads(raw or b"{}")
+        except (ValueError, UnicodeDecodeError):
+            return _json({"error": "invalid"}, 400)
+        if not isinstance(data, dict):
+            return _json({"error": "invalid"}, 400)
+        device, from_cookie = read_device(request)
+        new_device = None
+        if device is None:
+            device = new_device = new_device_id()
+        async with lock:
+            try:
+                name = engine.set_name(device, data.get("name"))
+                body: dict = {"ok": True, "name": name}
+                if new_device:
+                    body["device"] = new_device
+                resp = _json(body)
+            except VoteError as e:
+                status = 400 if e.code == "invalid" else 429 if e.code == "rate_limited" else 409
+                resp = _json({"error": e.code}, status)
+        if not from_cookie:
+            set_device_cookie(request, resp, device)
+        return resp
+
     # ---- presenter API ---------------------------------------------------
 
     @app.get("/api/presenter/state")
@@ -212,6 +255,9 @@ def create_app(engine: Engine) -> FastAPI:
         status = engine.sort_status(s, q) if q is not None else None
         done = status == "done" and s.sorting is not None
         answers = sorted(engine.answers(s), key=lambda a: (a["rank"] is None, a["rank"] or 0))  # stable
+        for a in answers:
+            device_id = a.pop("device_id", None)
+            a["name"] = engine.display(device_id) if engine.named and device_id else ""
         return _json({"session_id": s.id, "answers": answers,
                       "sort": {"status": status, "brief": s.sorting["brief"] if done else "",
                                "picked": s.sorting["picked"] if done else 0}})
@@ -268,6 +314,8 @@ def presenter_payload(engine: Engine) -> dict:
         "ai_available": engine.ai_available,
         "ai_busy": engine.ai_busy,
         "reload_error": engine.reload_error,
+        "named": engine.named,
+        "names_unchecked": engine.names_unchecked,
     }
     if q is None:
         return {
@@ -279,6 +327,8 @@ def presenter_payload(engine: Engine) -> dict:
             },
             "question": None,
             "session": None,
+            "lobby": ({"count": len(engine.players.guests),
+                       "names": engine.players.lobby(engine.names_unchecked)} if engine.named else None),
         }
     token = engine.token_for(q.id)
     session: dict | None = None
@@ -287,7 +337,15 @@ def presenter_payload(engine: Engine) -> dict:
                    "ai_failed": s.ai_failures >= MAX_FAILURES, "sort": engine.sort_status(s, q)}
         if not (q.hide_results and s.state == "voting"):
             session["results"] = engine.results(s, q)
+        if engine.named and s.state == "stopped" and q.type in ("choice", "text"):
+            session["fastest"] = [{"name": engine.display(d), "seconds": sec}
+                                  for d, sec in engine.players.fastest(s, 5)]
+    extra: dict = {}
+    if q.type == "scoreboard":
+        extra["scoreboard"] = [{"place": r["place"], "name": r["name"], "points": r["points"], "seconds": r["seconds"]}
+                               for r in engine.ranking()[:10]]
     return {
+        **extra,
         **base,
         "title_page": None,
         "question": {
