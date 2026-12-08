@@ -82,6 +82,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
                    help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
     p.add_argument("--ai-model", help=f"model for --ai antigravity, for grouping and sorting (default {AGY_DEFAULT_MODEL}, and {AGY_SORT_MODEL} to sort answers; list: agy models)")
+    p.add_argument("--check", action="store_true", help="check the question file and exit; starts nothing")
     a = p.parse_args(argv)
     if a.ai_model and a.ai != "antigravity":
         p.error("--ai-model only applies to --ai antigravity (Claude uses Haiku, and Sonnet to sort answers)")
@@ -98,6 +99,13 @@ def main(argv: list[str] | None = None) -> None:
         for err in e.errors:
             print(f"  - {err}", file=sys.stderr)
         sys.exit(2)
+    if args.check:
+        kinds = [k for k, on in (("party", qfile.named), ("quiz", qfile.has_quiz)) if on] or ["talk"]
+        print(f"OK: {args.questions}: {len(qfile.questions)} questions ({', '.join(kinds)}), "
+              f"language {qfile.language}")
+        for w in warnings:
+            print(f"  warning: {w}")
+        sys.exit(0)
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
 

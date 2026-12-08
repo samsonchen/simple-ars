@@ -21,3 +21,61 @@ def test_tunnel_options_are_exclusive(capsys):
     assert a.cloudflare_tunnel_config == "x.yml"
     with pytest.raises(SystemExit):
         parse_args(["q.yaml", "--cloudflare-tunnel-config", "x.yml", "--public-url", "https://a.b"])
+
+
+def _run_check(argv):
+    from simple_ars.__main__ import main
+    try:
+        main(argv)
+    except SystemExit as e:
+        return e.code
+    return 0
+
+
+def test_check_ok_talk(capsys):
+    assert _run_check(["--check", "questions/sample.yaml"]) == 0
+    assert capsys.readouterr().out.startswith("OK: questions/sample.yaml: 7 questions (talk), language en")
+
+
+def test_check_ok_party_quiz(capsys):
+    assert _run_check(["--check", "questions/sample-party.yaml"]) == 0
+    assert "(party, quiz)" in capsys.readouterr().out
+    assert _run_check(["--check", "questions/sample-quiz.zh-TW.yaml"]) == 0
+    assert "5 questions (quiz), language zh-TW" in capsys.readouterr().out
+
+
+def test_check_warning_still_ok(tmp_path, capsys):
+    f = tmp_path / "q.yaml"
+    f.write_text('title: T\nquestions:\n  - id: a\n    type: choice\n    title: Q\n    code: "1234"\n'
+                 '    options: [x, y]\n', encoding="utf-8")
+    assert _run_check(["--check", str(f)]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("OK: ")
+    assert "\n  warning: " in out
+
+
+def test_check_errors_exit_2(tmp_path, capsys):
+    f = tmp_path / "q.yaml"
+    f.write_text("title: T\nquestions:\n  - id: s\n    type: scoreboard\n    title: S\n", encoding="utf-8")
+    assert _run_check(["--check", str(f)]) == 2
+    assert "scoreboard items need `audience: named`" in capsys.readouterr().err
+
+
+def test_check_missing_file_exit_2(tmp_path, capsys):
+    assert _run_check(["--check", str(tmp_path / "nope.yaml")]) == 2
+    err = capsys.readouterr().err
+    assert "cannot read" in err and "Traceback" not in err
+
+
+def test_check_starts_nothing(monkeypatch, capsys):
+    import uvicorn
+    import simple_ars.__main__ as m
+
+    def boom(*a, **k):
+        raise AssertionError("--check must not start anything")
+    monkeypatch.setattr(uvicorn, "run", boom)
+    monkeypatch.setattr(m, "RunStorage", boom)
+    monkeypatch.setattr(m, "choose_resume_dir", boom)
+    monkeypatch.setattr(m, "QuickTunnel", boom)
+    monkeypatch.setattr(m, "check_available", boom)
+    assert _run_check(["--check", "questions/sample.yaml"]) == 0
