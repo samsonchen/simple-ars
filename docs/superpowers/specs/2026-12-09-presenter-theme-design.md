@@ -12,7 +12,7 @@ Presenters want the screens to look like their event: a company's colors, a wedd
 - The theme applies to the presenter screen (all states, title page included) and to the phone pages (landing, name entry, question pages).
 - The layout stays ours. A theme only changes color values, the font stack and one logo image, so every theme works on a projector and on a narrow phone.
 - Loading stays fast: the logo and the theme CSS are downloaded once per phone per talk, not on every question change.
-- `--check` and startup validate the form of the theme (valid hex colors, known font, logo file present and not too big). They do **not** judge color choices (Samson, 2026-12-09): good combinations are the skill's job; a presenter who writes colors by hand gets exactly what they wrote, dark backgrounds included.
+- `--check` and startup validate the form of the theme (valid hex colors, known font, logo file present and not too big). Color choices only ever give **warnings**, never errors (Samson, 2026-12-09): a presenter who writes colors by hand gets exactly what they wrote, dark backgrounds included, plus a warning when the colors are hard to read. The skill picks colors that give no warnings.
 - The `/make-ars-questions` skill offers a theme as one optional step at the end, from a plain description ("our company blue", "sage and gold for the wedding", "match this logo").
 - Samples show themes. README, manual and website mention themes briefly.
 
@@ -71,8 +71,14 @@ Warnings (the app starts):
 
 - `logo` over 200 KB ("phones download it once; smaller loads faster")
 - unknown keys inside `theme:`
+- color warnings (Samson, 2026-12-09: the tool checks color schemes but never stops for them). A plain program, no AI: WCAG relative luminance and contrast ratio, plus a hue comparison. Each warning names the pair, the ratio and the target, e.g. `theme: text on background is 2.1:1, hard to read (aim for 4.5:1)`:
+  - `text` on `background` below 4.5:1
+  - `accent` on `background` below 3:1 (bars and buttons fade)
+  - button text (white or near-black, whichever is better) on `accent` below 4.5:1
+  - in files with any `answer:`, `accent` close to the correct green `#2f7d60` or the error terracotta `#b04e2c` (hue within 30° and similar lightness; the builder fixes the exact test in code)
+  - `background` dark (relative luminance below a threshold the builder sets): "dark backgrounds are not fully supported; some parts stay light"
 
-No contrast or color-closeness checks in the tool (Samson, 2026-12-09). Those rules live in the skill (see "The skill").
+The checks live in one small module that the skill's rules mirror (same thresholds).
 
 
 ## How the theme is applied
@@ -122,12 +128,12 @@ Why no font files: a Chinese font is several MB, which breaks the phone page bud
 
 - After the questions are agreed (before the save summary), ask once: "Do you want your own look (colors, a font style, a logo), or the default?" Default is fine and quick.
 - From a description ("our company blue", "sage and gold"), a brand color, or a logo the presenter gives (in Claude Code it can read the image), the skill picks `accent`, `background`, optional `text`, and `font`, and shows them in the summary in plain words with the hex codes ("Accent: deep green #2f5d50 · Background: warm white #faf7f2 · Font: serif · Logo: logos/acme.png").
-- The skill, not the tool, keeps colors sensible. It always proposes a light background and must meet these rules (written in `rules.md`, with WCAG contrast):
+- The skill proposes only themes that give no color warnings. It always proposes a light background and follows the same rules as the tool's warnings (written in `rules.md`, with WCAG contrast):
   - `text` on `background` at least 4.5:1;
   - `accent` on `background` at least 3:1;
   - button text (white or near-black) on `accent` at least 4.5:1;
   - in files with any `answer:`, an accent clearly different from the correct green `#2f7d60` and the error terracotta `#b04e2c` (hue at least 30° away).
-  Where it can run code (Claude Code, Cowork) it computes the contrast; in chat it uses the same formula by hand and stays with safe, clearly light backgrounds and dark accents. If the presenter insists on colors that break these rules, it says why once, then writes what they asked.
+  Where it can run `simple-ars --check`, the warnings tell it; in chat it uses the same formula by hand and stays with safe, clearly light backgrounds and dark accents. If the presenter insists on colors that break these rules, it says why once, then writes what they asked.
 - Logos: in Claude Code / Cowork with the folder open, it copies the presenter's logo into `questions/logos/` (never overwriting) and refers to it as `logos/<name>`. In chat apps it tells the presenter where to put the logo file.
 - "Use the theme from my last talk" copies the `theme:` block from that file.
 - `rules.md` documents every `theme` key, the allowed values and limits, with a complete example and `# wrong:` examples; the existing skill tests (every key mentioned, examples load, `# wrong:` blocks fail with the listed number of errors) cover the new keys. `tools/pack_skill.py` also packs the sample logos so the zip's examples load.
@@ -154,7 +160,7 @@ Why no font files: a Chinese font is several MB, which breaks the phone page bud
 3. Correct-green, error and warning colors and the QR box stay fixed.
 4. Themes go into the existing party and quiz samples (two themes plus the default talk sample), instead of new sample files, keeping one sample per use.
 5. Logo limits: error over 1 MB, warning over 200 KB.
-6. The color rules the skill follows (Samson ruled that the tool itself does not check colors): text 4.5:1, accent 3:1, button text 4.5:1, accent away from correct-green and error-terracotta in quiz/party files, light backgrounds only.
+6. Color rules (Samson: the tool warns, never stops): text 4.5:1, accent 3:1, button text 4.5:1, accent away from correct-green and error-terracotta in quiz/party files, a warning for dark backgrounds. The skill avoids every warning.
 7. With `--resume`, the theme comes from the question file as read at that startup (it is not stored in the run).
 8. Pages without a theme keep today's plain file responses; the HTML is rewritten only when a theme is set.
 
