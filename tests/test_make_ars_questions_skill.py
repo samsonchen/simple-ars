@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from simple_ars.questions import QUESTION_KEYS, TOP_KEYS, QuestionFileError, parse_questions
 
@@ -26,11 +27,9 @@ def _yaml_blocks() -> list[tuple[str, int, str]]:
 def test_front_matter():
     text = _read("SKILL.md")
     assert text.startswith("---\n")
-    head = text.split("\n---\n", 1)[0]
-    fields = dict(line.split(":", 1) for line in head.splitlines()[1:] if ":" in line)
-    assert fields["name"].strip() == "make-ars-questions"
-    description = fields["description"].strip().strip('"')
-    assert 0 < len(description) < 200
+    fields = yaml.safe_load(text.split("\n---\n", 1)[0][4:])
+    assert fields["name"] == "make-ars-questions"
+    assert 0 < len(fields["description"]) < 200
 
 
 def test_yaml_blocks_load():
@@ -39,8 +38,12 @@ def test_yaml_blocks_load():
     assert sum(not b.startswith("# wrong:") for _, _, b in blocks) >= 3, "need one valid example per kind"
     for name, n, block in blocks:
         if block.startswith("# wrong:"):
-            with pytest.raises(QuestionFileError):
+            # The comment lists the block's mistakes, separated by ", ": each must give exactly one error,
+            # so a block that goes stale (a mistake that no longer fails) breaks this test.
+            mistakes = block.splitlines()[0].removeprefix("# wrong:").split(", ")
+            with pytest.raises(QuestionFileError) as e:
                 parse_questions(block)
+            assert len(e.value.errors) == len(mistakes), f"{name} yaml block {n}: {e.value.errors}"
         else:
             _, warnings = parse_questions(block)
             assert warnings == [], f"{name} yaml block {n}: {warnings}"

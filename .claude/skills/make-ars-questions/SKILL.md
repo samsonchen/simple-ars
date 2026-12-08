@@ -43,7 +43,7 @@ When they bring their own questions, ask once: "Keep your wording exactly, or ma
 - **Suggestions allowed**: show each suggested change next to the original; they keep or drop each one. Never apply a suggestion they have not accepted.
 - **Keep exactly**: change nothing except what the format requires (for example 10 options when the limit is 8, an option over 80 characters). For each such change say which rule and propose the smallest fix; do not save until they agree.
 
-Their wording is never changed silently, and their own text stays in their language even if it is not the file's main language.
+Their wording is never changed silently. Their own text stays in their language even if it is not the file's main language, with one exception: Simplified Chinese is always changed to Traditional Chinese (Taiwan). Treat it like a format fix, even in keep-exactly mode: say what you changed and why, show it next to the original, and do not save until they agree.
 
 ## Drafting from a topic, slides, a PDF or notes
 
@@ -56,7 +56,7 @@ Never invent a correct answer about a real person (a couple, a colleague, a team
 ## Language
 
 - Converse in the presenter's language.
-- Anything you draft for the file is in English or Traditional Chinese (Taiwan). Never write Simplified Chinese, even if the presenter writes in it: use Traditional characters and Taiwan wording, and tell them.
+- Anything you draft for the file is in English or Traditional Chinese (Taiwan). Never write Simplified Chinese, even if the presenter writes in it: use Traditional characters and Taiwan wording. For the presenter's own text this is the exception in "The presenter's own questions": explained and agreed before saving.
 - Set `language` to match the audience: `en`, `zh-TW` or `bilingual`. Ask if unclear.
 - Ids are always lowercase English words with hyphens, even in a Chinese file.
 
