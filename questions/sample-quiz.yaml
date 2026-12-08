@@ -8,6 +8,13 @@ subtitle: "Five questions about fire safety"
 code: "0610"            # session code, shown on every screen
 language: en            # en | zh-TW (Traditional Chinese) | bilingual (both on every screen)
 
+# theme: is optional. Colors that are hard to read only give a warning in --check.
+# The easy way: ask Claude with /make-ars-questions.
+theme:
+  accent: "#2f3f9e"
+  background: "#f8faff"
+  font: rounded            # sans | serif | rounded
+
 questions:
   - id: fire-first
     type: choice

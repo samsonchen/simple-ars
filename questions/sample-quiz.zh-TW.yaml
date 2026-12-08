@@ -8,6 +8,13 @@ subtitle: "五題，每題一分鐘"
 code: "0610"            # 場次代碼，每個畫面都會顯示
 language: zh-TW         # en | zh-TW | bilingual（中英並列）
 
+# theme: 可有可無。顏色不易閱讀時，--check 只會提醒，不會擋下。
+# 最簡單的做法：用 /make-ars-questions 請 Claude 幫你設定。
+theme:
+  accent: "#2f3f9e"
+  background: "#f8faff"
+  font: rounded            # sans | serif | rounded
+
 questions:
   - id: fire-first
     type: choice

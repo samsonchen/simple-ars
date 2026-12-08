@@ -166,3 +166,28 @@ def test_font_stacks():
 def test_theme_css_small():
     css = theme_css(Theme(accent="#8a6d3b", background="#fffaf0", text="#222222", font="rounded"))
     assert len(css.encode("utf-8")) < 2048
+
+
+QDIR = Path(__file__).resolve().parent.parent / "questions"
+PARTY_SAMPLES = ("sample-party.yaml", "sample-party.zh-TW.yaml")
+QUIZ_SAMPLES = ("sample-quiz.yaml", "sample-quiz.zh-TW.yaml")
+TALK_SAMPLES = ("sample.yaml", "sample.zh-TW.yaml")
+
+
+def test_theme_samples():
+    for name in PARTY_SAMPLES:
+        qfile, warnings = load_questions(QDIR / name)
+        assert warnings == []
+        assert qfile.theme is not None and qfile.theme.logo is not None
+        assert qfile.theme.logo.is_file()
+        assert qfile.theme.logo.stat().st_size < 5000
+        assert qfile.theme.font == "serif"
+    for name in QUIZ_SAMPLES:
+        qfile, warnings = load_questions(QDIR / name)
+        assert warnings == []
+        assert qfile.theme is not None and qfile.theme.logo is None
+        assert qfile.theme.font == "rounded"
+    for name in TALK_SAMPLES:
+        qfile, warnings = load_questions(QDIR / name)
+        assert warnings == []
+        assert qfile.theme is None

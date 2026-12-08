@@ -10,6 +10,15 @@ code: "0520"            # session code, shown on every screen
 language: en            # en | zh-TW (Traditional Chinese) | bilingual (both on every screen)
 audience: named         # guests give a name; the title page shows who has joined
 
+# theme: is optional. Colors that are hard to read only give a warning in --check.
+# The easy way: ask Claude with /make-ars-questions.
+theme:
+  accent: "#a8556a"        # buttons and bars
+  background: "#fbf6f0"    # page background
+  text: "#3b2a2e"
+  font: serif              # sans | serif | rounded
+  logo: logos/sample-party.svg
+
 questions:
   - id: how-we-met
     type: choice
