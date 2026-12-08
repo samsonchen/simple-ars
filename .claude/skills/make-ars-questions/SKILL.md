@@ -96,6 +96,8 @@ uv run simple-ars --check questions/<name>.yaml
 - `OK: ...` with no warnings: done.
 - Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first.
 
+If `uv` or `simple-ars` is not available (for example "command not found" in a sandbox), do the manual check against rules.md instead. Do not treat that as a file error, and do not retry the command.
+
 Where you cannot run commands, check the file against rules.md yourself, line by line, and tell the presenter to run the command above (or simply start the app, which prints the same errors).
 
 ## Closing

@@ -116,7 +116,7 @@ cd simple-ars
 **The easiest way: ask Claude.** The `/make-ars-questions` skill writes the question file with you. Describe your talk, party game or quiz in a few sentences (or give it your slides or notes) and it drafts the whole file, or go step by step, one question at a time. When you bring your own questions, it asks whether to keep your wording exactly or suggest changes. It never makes up correct answers about real people. Before saving it shows the questions in plain text for you to confirm; then it checks the file.
 
 - **Claude Code, or the Code tab of Claude Desktop:** the skill comes with `git clone`. Open the `simple-ars` folder and type `/make-ars-questions`, or just ask, for example "make questions for my wedding game". It saves `questions/<name>.yaml` and checks it.
-- **Claude Desktop chat, claude.ai or Cowork:** download [make-ars-questions.zip](https://samsonchen.github.io/simple-ars/downloads/make-ars-questions.zip). In Claude, turn on Settings > Capabilities > Code execution and file creation (called "Create and edit files" in newer versions), then go to Customize > Skills, click +, Create skill, Upload a skill, and choose the zip; make sure its toggle is on. On a Team or Enterprise plan an owner may need to allow skills first. In chat, Claude gives you the file to download: put it in the `questions/` folder of simple-ars. (Steps from Claude's help page [Use skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude).)
+- **Claude Desktop chat, claude.ai or Cowork:** download [make-ars-questions.zip](https://samsonchen.github.io/simple-ars/downloads/make-ars-questions.zip). In Claude, turn on Settings > Capabilities > Code execution and file creation (called "Create and edit files" in newer versions), then go to Customize > Skills, click +, Create skill, Upload a skill, and choose the zip; make sure its toggle is on. On a Team or Enterprise plan an owner may need to allow skills first. In chat, Claude gives you the file to download: put it in the `questions/` folder of simple-ars. In Cowork with the simple-ars folder open, Claude saves it in `questions/` for you. (Steps from Claude's help page [Use skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude).)
 
 **Check a file.** After writing or editing a file by hand or with any tool, check it without starting anything:
 
@@ -128,7 +128,7 @@ uv run simple-ars --check questions/my-talk.yaml
 OK: questions/my-talk.yaml: 7 questions (talk), language en
 ```
 
-The kinds in brackets are `talk`, or `party` and/or `quiz`. Warnings, if any, follow on lines starting with `warning:`. A file that would not load prints the same errors as at startup and exits with code 2.
+The kinds in parentheses are `talk`, or `party` and/or `quiz`. Warnings, if any, follow on indented lines with `warning:`. A file that would not load prints the same errors as at startup and exits with code 2.
 
 **By hand:** copy the sample that fits (see "Pick a sample" at the top) and edit it:
 

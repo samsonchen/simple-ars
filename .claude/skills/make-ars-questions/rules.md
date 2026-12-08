@@ -53,7 +53,7 @@ An item with `type: scoreboard` has only `id`, `type`, `title` and an optional `
 
 ## The samples
 
-Six samples, each in English and in Traditional Chinese (Taiwan). Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
+Three samples, each in English and in Traditional Chinese (Taiwan), so six files in all. Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
 
 | File | For |
 |---|---|
