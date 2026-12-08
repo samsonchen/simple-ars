@@ -14,6 +14,7 @@ The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitle
 | `language` | no | `en`, `zh-TW` or `bilingual`. Default `bilingual`. Sets the app's fixed text on phones and the projector and the language of AI theme labels. It does not translate the questions: write them in the language of the audience (for `bilingual`, put one language in `title` and the other in `subtitle`). |
 | `audience` | no | `anonymous` (default) or `named`. `audience: named` makes guests type a name (1 to 20 characters) before answering, shows a "Fastest" podium after each question, and allows scoreboards. |
 | `questions` | yes | A list of 1 to 200 questions, in presentation order. |
+| `theme` | no | Optional look: `accent`, `background` and `text` as quoted hex colors (`accent: "#2c5ea8"`), `font` (`sans`, `serif` or `rounded`) and `logo` (a .png, .jpg, .jpeg, .webp or .svg file next to the question file, at most 1 MB). Leave it out for the standard look. |
 
 Any other top-level key is ignored with a warning. Do not add one.
 
