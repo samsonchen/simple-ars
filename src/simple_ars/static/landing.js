@@ -14,6 +14,10 @@ function say(node, key, vars) {
   return node;
 }
 
+// Theme logo (only when the question file sets one): first thing on the page, above the title.
+const logoMeta = document.querySelector('meta[name="ars-logo"]');
+if (logoMeta) { const img = document.createElement("img"); img.className = "logo"; img.alt = ""; img.src = logoMeta.content; document.querySelector("main").prepend(img); }
+
 const code = $("code"), form = $("form");
 code.addEventListener("input", () => {
   code.value = code.value.replace(/\D/g, "").slice(0, 4);

@@ -146,6 +146,16 @@ function qrImage() {
   return box;
 }
 
+// Theme logo (only when the question file sets one); null otherwise, so nothing is added.
+const LOGO = document.querySelector('meta[name="ars-logo"]')?.content || null;
+function logoImg(cls) {
+  if (!LOGO) return null;
+  const img = el("img", cls);
+  img.alt = "";
+  img.src = LOGO;
+  return img;
+}
+
 function codeChip(cls) {
   const chip = el("div", cls);
   chip.append(el("span", "k", inline("code")), document.createTextNode(S.code));
@@ -177,6 +187,8 @@ function buildTitlePage() {
 
   const page = el("div", "title-page");
   const text = el("div", "tp-text");
+  const logo = logoImg("logo-title");
+  if (logo) text.append(logo);
   text.append(el("h1", "title", tp.title));
   if (tp.subtitle) text.append(el("div", "subtitle", tp.subtitle));
   text.append(el("div", "tp-join", inline("join_scan_or_code")));
@@ -226,6 +238,8 @@ function build() {
   if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
   left.append(eb);
   head.append(left);
+  const logo = logoImg("logo-corner");
+  if (logo) head.append(logo);
   head.append(codeChip("chip"));
   stage.append(head);
   stage.append(el("h1", "title", q.title));
@@ -475,7 +489,10 @@ function buildScoreboard() {
   const head = el("div", "head");
   const left = el("div");
   left.append(el("div", "eyebrow", inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
-  head.append(left, codeChip("chip"));
+  const logo = logoImg("logo-corner");
+  head.append(left);
+  if (logo) head.append(logo);
+  head.append(codeChip("chip"));
   stage.append(head);
   stage.append(el("h1", "title", q.title || inline("top_guests")));
   if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));

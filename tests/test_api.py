@@ -636,3 +636,15 @@ def test_phone_budget_with_theme(qfile, sink):
     total = len(body) + len(theme_css(theme).encode())
     total += sum((app_module.STATIC / n).stat().st_size for n in ("audience.css", "audience.js"))
     assert total < 51_200
+
+
+def test_audience_css_uses_on_accent_var():
+    # Button text follows the theme (--on-accent); the font comes from --font.
+    css = (app_module.STATIC / "audience.css").read_text()
+    root = re.search(r":root\s*\{(.*?)\}", css, re.S).group(1)
+    assert re.search(r"--on-accent:\s*#ffffff", root)
+    assert re.search(r"--font:\s*-apple-system", root)
+    rules = css[css.index("}", css.index(":root")) + 1:]
+    assert not re.search(r"(?<![-\w])color:\s*#fff(fff)?\b", rules, re.I)
+    assert "color: var(--on-accent)" in rules
+    assert "var(--font)" in rules
