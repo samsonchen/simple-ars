@@ -14,6 +14,7 @@
   <div class="wrap">
     <a class="brand" href="./">simple-ars</a>
     <nav>
+      <a class="sec" href="#make-ars-questions">用 Claude 出題</a>
       <a class="sec" href="#start">快速開始</a>
       <a class="sec" href="#presenter">講者畫面</a>
       <a class="sec" href="#audience">聽眾畫面</a>
@@ -29,6 +30,7 @@
     <p class="badge"><b>免費</b> · <b>開源</b> · MIT 授權</p>
     <h1>演講現場的即時投票與文字雲，在你的筆電上就能執行。</h1>
     <p class="lead">simple-ars 是一個免費、開源的即時回饋系統，適合 100 人左右的演講、課堂與社群聚會（<a href="#bigger">人更多也可以</a>），也可以玩<a href="#party">派對遊戲</a>，例如婚禮上的新人問答。把講者畫面投影出來，聽眾掃 QR code 就能用手機作答。不用註冊帳號、不用安裝 App，也不用雲端資料庫或付費訂閱。</p>
+    <p class="lead">不想自己寫 YAML？<a href="#make-ars-questions">告訴 Claude 你想要什麼</a>，它就會幫你寫好題目檔。</p>
     <div class="cta">
       <a class="btn primary" href="#start">快速開始</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars">GitHub 原始碼</a>
@@ -48,6 +50,40 @@
       <li><b>手機跟著你走</b>你切到下一題時，所有手機會自動跟著切換，等你按「開始投票」。</li>
       <li class="free"><b>免費、開源</b>MIT 授權：可以免費使用、修改與分享。沒有付費方案。文字雲分組使用你自己的 Claude Code 或 Antigravity 登入；simple-ars 不會要求 API 金鑰。</li>
     </ul>
+  </section>
+
+  <section id="make-ars-questions">
+    <h2>用 Claude 出題</h2>
+    <p class="sub">不想自己寫 YAML？告訴 Claude 你想要什麼，<code>/make-ars-questions</code> 這個 skill 就會幫你寫好題目檔。</p>
+    <ul class="points">
+      <li><b>演講、派對遊戲、測驗都可以</b>幾句話的描述、你的投影片或筆記都能拿來出題，可以用繁體中文或英文。</li>
+      <li><b>你的用字由你決定</b>它會先問你要一字不改，還是可以提出修改建議；每個建議都會和你的原文並列，讓你決定要不要用。關於真人的事（例如新人怎麼認識），它不會自己編答案。</li>
+      <li><b>做好就能用</b>存檔前先用一般文字列出所有題目給你確認，存檔後用 <code>simple-ars --check</code> 檢查，有錯就修到能正常載入為止。</li>
+    </ul>
+    <p>有兩種方式，隨時可以切換：<b>直接描述</b>，用幾句話說明你要什麼，Claude 先寫出整份草稿，再只問缺少的部分（例如正確答案）；或是<b>一步一步來</b>，一次回答一個問題。</p>
+<pre><code>你：    幫我做小安和阿哲的婚禮小遊戲：四題關於他們怎麼認識的，
+        中場一個排行榜，最後再一個。
+Claude：草稿好了：賓客先輸入名字，語言繁體中文，場次代碼 0520。
+        每一題的正確答案是哪一個？關於新人的事我不會自己猜。
+你：    1 朋友介紹、2 台北、3 2019、4 阿哲
+Claude：標題：小安與阿哲的婚禮小遊戲
+        1. 選擇題：新人是在哪裡認識的？
+           大學社團 / 同一間公司 / 朋友介紹（正確）/ 出國旅行時
+        ……
+        要存成 questions/an-zhe-wedding.yaml 嗎？
+你：    好
+Claude：已存檔並檢查：
+        OK: questions/an-zhe-wedding.yaml: 6 questions (party, quiz), language zh-TW
+        在同一個 Wi-Fi 下用筆電和手機試試看：
+        uv run simple-ars questions/an-zhe-wedding.yaml --no-tunnel</code></pre>
+    <div class="callout">
+      <h3>取得這個 skill</h3>
+      <ul>
+        <li><b>Claude Code，或 Claude Desktop 的 Code 分頁：</b><code>git clone</code> 時就一起下載了（<a href="#start">快速開始</a>第 3 步）。打開 <code>simple-ars</code> 資料夾，輸入 <code>/make-ars-questions</code>，或直接說「幫我做婚禮小遊戲的題目」。它會把檔案存在 <code>questions/</code> 並檢查。</li>
+        <li><b>Claude Desktop 聊天、claude.ai 或 Cowork：</b>下載 <a href="../downloads/make-ars-questions.zip">make-ars-questions.zip</a>。在 Claude 裡先開啟 <b>Settings &gt; Capabilities &gt; Code execution and file creation</b>（新版介面叫「Create and edit files」），再到 <b>Customize &gt; Skills</b>，點 <b>+</b>、<b>Create skill</b>、<b>Upload a skill</b>，選擇這個 zip，並確認它的開關是開的。在聊天裡，Claude 會給你檔案下載，請把它放進 simple-ars 的 <code>questions/</code> 資料夾。</li>
+      </ul>
+      <p class="note">上傳步驟參考 Claude 說明頁面 <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（英文）。Team 或 Enterprise 方案可能要先請管理者開放 skill。選單名稱依 Claude 介面語言而不同。</p>
+    </div>
   </section>
 
   <section id="start">
@@ -100,7 +136,7 @@ uv run simple-ars questions/sample.zh-TW.yaml
 # 或使用 Google Antigravity
 uv run simple-ars questions/sample.zh-TW.yaml --ai antigravity</code></pre>
         <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
-      <li><b>寫自己的題目。</b>挑一個合適的範例，複製、修改後，再用同樣的方式執行你的檔案：演講或課堂用 <code>questions/sample.zh-TW.yaml</code>，<a href="#party">派對遊戲</a>用 <code>questions/sample-party.zh-TW.yaml</code>，匿名測驗用 <code>questions/sample-quiz.zh-TW.yaml</code>（這三個是繁體中文版；去掉 <code>.zh-TW</code> 就是英文版）。
+      <li><b>寫自己的題目。</b>最簡單的方法是請 Claude 幫你寫，請看<a href="#make-ars-questions">用 Claude 出題</a>。想自己動手的話，挑一個合適的範例，複製、修改後，再用同樣的方式執行你的檔案：演講或課堂用 <code>questions/sample.zh-TW.yaml</code>，<a href="#party">派對遊戲</a>用 <code>questions/sample-party.zh-TW.yaml</code>，匿名測驗用 <code>questions/sample-quiz.zh-TW.yaml</code>（這三個是繁體中文版；去掉 <code>.zh-TW</code> 就是英文版）。
 <pre><code>cp questions/sample.zh-TW.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         題目檔長這樣：

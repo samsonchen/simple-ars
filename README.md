@@ -40,7 +40,9 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
-There is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
+**Make your question file with Claude.** Don't want to write YAML? Open Claude Code (or the Code tab of Claude Desktop) in the `simple-ars` folder and type `/make-ars-questions`, or just ask "make questions for my wedding game". Describe your talk, party game or quiz in a few sentences, or go step by step; Claude writes `questions/<name>.yaml` and checks it with `uv run simple-ars --check questions/<name>.yaml`, which prints `OK: ...` or the same errors the app would show at startup. For Claude Desktop chat, claude.ai or Cowork, [download the skill as a zip](https://samsonchen.github.io/simple-ars/downloads/make-ars-questions.zip) and upload it under Customize > Skills (details in the [user manual](docs/user-manual.md#2-write-your-question-file)).
+
+Or start from a sample: there is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
 
 | Use | File | What it shows |
 |---|---|---|

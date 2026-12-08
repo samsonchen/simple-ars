@@ -14,6 +14,7 @@
   <div class="wrap">
     <a class="brand" href="./">simple-ars</a>
     <nav>
+      <a class="sec" href="#make-ars-questions">Make questions</a>
       <a class="sec" href="#start">Quick start</a>
       <a class="sec" href="#presenter">Presenter</a>
       <a class="sec" href="#audience">Audience</a>
@@ -29,6 +30,7 @@
     <p class="badge"><b>Free</b> · <b>Open source</b> · MIT License</p>
     <h1>Live polls and word clouds for your talk, run from your laptop.</h1>
     <p class="lead">simple-ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>), and for <a href="#party">party games</a> such as a wedding quiz. Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no cloud database, no subscription.</p>
+    <p class="lead">Don't want to write YAML? <a href="#make-ars-questions">Tell Claude what you want</a>, and it writes the question file.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Quick start</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars">Source on GitHub</a>
@@ -48,6 +50,41 @@
       <li><b>Phones follow you</b>When you move to the next question, every phone moves with you and waits for Start Vote.</li>
       <li class="free"><b>Free and open source</b>MIT License: use it, change it and share it at no cost. No paid plan. Word-cloud grouping runs through your own Claude Code or Antigravity login; simple-ars never asks for an API key.</li>
     </ul>
+  </section>
+
+  <section id="make-ars-questions">
+    <h2>Make your questions with Claude</h2>
+    <p class="sub">Don't want to write YAML? Tell Claude what you want, and the <code>/make-ars-questions</code> skill writes the question file.</p>
+    <ul class="points">
+      <li><b>Talks, party games and quizzes</b>From a few sentences, your slides or your notes, in English or Traditional Chinese.</li>
+      <li><b>Your wording stays yours</b>It asks whether to keep your questions exactly or suggest changes, and shows each change next to your original. It never makes up answers about real people.</li>
+      <li><b>Ready to run</b>It shows the questions in plain text before saving, then checks the file with <code>simple-ars --check</code> and fixes it until it loads.</li>
+    </ul>
+    <p>Two ways, and you can switch at any time: <b>describe it</b> in a few sentences and Claude drafts the whole file, then asks only what is missing (such as the correct answers); or go <b>step by step</b>, one question at a time.</p>
+<pre><code>You:    Make a wedding game for Amy and Ben: four questions about how
+        they met, a scoreboard halfway and one at the end.
+Claude: Here is a draft: guests type their names, language English,
+        session code 0520. Which option is correct for each question?
+        I won't guess facts about Amy and Ben.
+You:    1 Through friends, 2 Taipei, 3 2019, 4 Ben
+Claude: Title: Amy and Ben's Wedding Game
+        1. Choice: Where did Amy and Ben first meet?
+           At university / At work / Through friends (correct) / On a trip
+        ...
+        Save as questions/amy-ben-wedding.yaml?
+You:    Yes
+Claude: Saved and checked:
+        OK: questions/amy-ben-wedding.yaml: 6 questions (party, quiz), language en
+        Try it on your laptop and phone on the same Wi-Fi:
+        uv run simple-ars questions/amy-ben-wedding.yaml --no-tunnel</code></pre>
+    <div class="callout">
+      <h3>Get the skill</h3>
+      <ul>
+        <li><b>Claude Code, or the Code tab of Claude Desktop:</b> it comes with <code>git clone</code> (step 3 of the <a href="#start">quick start</a>). Open the <code>simple-ars</code> folder and type <code>/make-ars-questions</code>, or just ask, for example "make questions for my wedding game". It saves the file in <code>questions/</code> and checks it.</li>
+        <li><b>Claude Desktop chat, claude.ai or Cowork:</b> download <a href="downloads/make-ars-questions.zip">make-ars-questions.zip</a>. In Claude, turn on <b>Settings &gt; Capabilities &gt; Code execution and file creation</b> (in newer versions: "Create and edit files"), then go to <b>Customize &gt; Skills</b>, click <b>+</b>, <b>Create skill</b>, <b>Upload a skill</b>, and choose the zip. Make sure its toggle is on. In chat, Claude gives you the file to download; put it in the <code>questions/</code> folder of simple-ars.</li>
+      </ul>
+      <p class="note">Upload steps from Claude's help page <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>. On a Team or Enterprise plan, an owner may need to allow skills first.</p>
+    </div>
   </section>
 
   <section id="start">
@@ -100,7 +137,7 @@ uv run simple-ars questions/sample.yaml
 # or with Google Antigravity
 uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
         <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
-      <li><b>Write your own questions.</b> Pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>, <code>questions/sample-quiz.yaml</code> for an anonymous quiz.
+      <li><b>Write your own questions.</b> The easiest way is to ask Claude: see <a href="#make-ars-questions">Make your questions with Claude</a>. To do it by hand, pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>, <code>questions/sample-quiz.yaml</code> for an anonymous quiz.
 <pre><code>cp questions/sample.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         A question file looks like this:

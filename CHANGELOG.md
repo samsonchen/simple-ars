@@ -6,6 +6,7 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+- Easier question files: ask Claude. The `/make-ars-questions` skill writes a talk, party game or quiz file with you, from a description or step by step; it comes with the repo for Claude Code and is a zip download on the website for Claude Desktop, claude.ai and Cowork. `uv run simple-ars --check FILE` checks a file without starting anything.
 - Quizzes: add `answer:` to a choice question (the option's number, or its exact text). The projector hides the bars while voting and marks the correct option after Stop, each phone shows its own result, points count correct answers only, and `answers.csv` and `scores.csv` get a `correct` column. Try `questions/sample-quiz.yaml`.
 
 ## 1.0.0 — 2026-12-07
