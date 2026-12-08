@@ -40,9 +40,7 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
-**Make your question file with Claude.** Don't want to write YAML? Open Claude Code (or the Code tab of Claude Desktop) in the `simple-ars` folder and type `/make-ars-questions`, or just ask "make questions for my wedding game". Describe your talk, party game or quiz in a few sentences, or go step by step; Claude writes `questions/<name>.yaml` and checks it with `uv run simple-ars --check questions/<name>.yaml`, which prints `OK: ...` or the same errors the app would show at startup. For Claude Desktop chat, claude.ai or Cowork, [download the skill as a zip](https://samsonchen.github.io/simple-ars/downloads/make-ars-questions.zip) and upload it under Customize > Skills (details in the [user manual](docs/user-manual.md#2-write-your-question-file)).
-
-Or start from a sample: there is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
+Start with a sample: there is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
 
 | Use | File | What it shows |
 |---|---|---|
@@ -59,7 +57,7 @@ uv run simple-ars questions/sample-party.yaml              # the party game
 uv run simple-ars questions/sample-quiz.yaml               # the quiz
 ```
 
-For your own event, copy the sample that fits and run your copy, for example `cp questions/sample-party.yaml questions/my-party.yaml`, then `uv run simple-ars questions/my-party.yaml`. Your copies in `questions/` are not committed to git.
+For your own event, the easiest way is to [ask Claude](#make-your-own-questions-with-claude). To do it by hand, copy the sample that fits and run your copy, for example `cp questions/sample-party.yaml questions/my-party.yaml`, then `uv run simple-ars questions/my-party.yaml`. Your copies in `questions/` are not committed to git.
 
 Running a file prints a presenter URL and opens it in your browser:
 
@@ -95,6 +93,10 @@ Options:
 | `--ai-model NAME` | model for `--ai antigravity`, used for grouping and `sort_answers` (defaults `gemini-4-hydrogen-low` for grouping, `gemini-4-hydrogen-medium` for sorting; list with `agy models`) |
 
 Tunnel modes and a pre-talk checklist: [docs/tunnel-setup.md](docs/tunnel-setup.md).
+
+## Make your own questions with Claude
+
+Tried a sample? Now make your own. Don't want to write YAML? Open Claude Code (or the Code tab of Claude Desktop) in the `simple-ars` folder and type `/make-ars-questions`, or just ask "make questions for my wedding game". Describe your talk, party game or quiz in a few sentences, or go step by step; Claude writes `questions/<name>.yaml` and checks it with `uv run simple-ars --check questions/<name>.yaml`, which prints `OK: ...` or the same errors the app would show at startup. For Claude Desktop chat, claude.ai or Cowork, [download the skill as a zip](https://samsonchen.github.io/simple-ars/downloads/make-ars-questions.zip) and upload it under Customize > Skills (details in the [user manual](docs/user-manual.md#2-write-your-question-file)).
 
 ## Presenting
 
