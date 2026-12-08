@@ -84,7 +84,7 @@ The correct-answer green, the error and warning colors and the QR code (black on
 
 Contrast is the WCAG ratio. For each color, take each channel c = value / 255, make it linear (c / 12.92 if c <= 0.04045, else ((c + 0.055) / 1.055) ^ 2.4), and get the relative luminance L = 0.2126 R + 0.7152 G + 0.0722 B. The ratio of two colors is (L of the lighter + 0.05) / (L of the darker + 0.05), from 1:1 to 21:1.
 
-Safe choices: a clearly light background (near white, a light cream or a light gray-blue), dark text (or leave `text` out), and a deep accent (navy, deep blue, plum, deep teal, dark brown). Avoid middle-bright accents (orange, light green, sky blue), and in party or quiz files avoid greens and red-oranges.
+Safe choices: a clearly light background (near white, a light cream or a light gray-blue), dark text (or leave `text` out), and a deep accent (navy, indigo, plum, deep blue; these give no warning in any file). Avoid middle-bright accents (orange, light green, sky blue). Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files with `answer` (they look like the correct-answer green or the error red), so do not use them in quiz or party files.
 
 A talk with a theme:
 
@@ -250,7 +250,7 @@ questions:
 title: "Team Night"
 
 theme:
-  accent: #8a6d3b
+  accent: #6b3a5b
   font: handwriting
 
 questions:
@@ -259,7 +259,7 @@ questions:
     title: "Best moment this year?"
 ```
 
-The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remove `answer` from text questions; ids like `question-one`; 2–8 options; `answer` from 1 to the number of options, or an option's exact text; `accent: "#8a6d3b"` in quotes; `font` is `sans`, `serif` or `rounded`.
+The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remove `answer` from text questions; ids like `question-one`; 2–8 options; `answer` from 1 to the number of options, or an option's exact text; `accent: "#6b3a5b"` in quotes; `font` is `sans`, `serif` or `rounded`.
 
 ## Checking
 

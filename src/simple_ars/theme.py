@@ -191,12 +191,12 @@ def _check_logo(value: object, base_dir: Path | None) -> tuple[Path | None, list
         return path, [], []
     if not path.is_absolute():
         path = Path(base_dir) / path
-    path = path.resolve()
-    if not path.exists():
-        return None, [f"theme: logo file not found: {path}"], []
-    if not path.is_file():
-        return None, [f"theme: logo is not a file: {path}"], []
     try:
+        path = path.resolve()
+        if not path.exists():
+            return None, [f"theme: logo file not found: {path}"], []
+        if not path.is_file():
+            return None, [f"theme: logo is not a file: {path}"], []
         size = path.stat().st_size
     except OSError as e:
         return None, [f"theme: cannot read logo {path}: {e.strerror or e}"], []

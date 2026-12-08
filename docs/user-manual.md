@@ -198,7 +198,7 @@ The optional `theme:` block gives the presenter screen and the phone pages your 
 
 ```yaml
 theme:
-  accent: "#8a6d3b"        # buttons, bars, live markers, highlights
+  accent: "#6b3a5b"        # buttons, bars, live markers, highlights
   background: "#fbf8f3"    # page background
   text: "#2b2420"          # titles and body text
   font: serif              # sans | serif | rounded
@@ -237,7 +237,7 @@ Warnings (the app starts anyway). The app checks colors but never stops for them
 - `theme: logo is … KB; phones download it once, smaller loads faster (aim for under 200 KB)`
 - `theme: unknown key '…' ignored`
 
-Safe choices: a clearly light background, dark text (or leave `text` out), and a deep accent such as navy, plum, deep teal or dark brown. The party and quiz samples (`questions/sample-party.yaml`, `questions/sample-quiz.yaml`) each have a theme; `questions/sample.yaml` keeps the standard look.
+Safe choices: a clearly light background, dark text (or leave `text` out), and a deep accent such as navy, indigo, plum or deep blue (these give no warning in any file). Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files with `answer`, because they look like the correct-answer green or the error red. The party and quiz samples (`questions/sample-party.yaml`, `questions/sample-quiz.yaml`) each have a theme; `questions/sample.yaml` keeps the standard look.
 
 If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only the samples (`questions/sample*.yaml`) are.
 

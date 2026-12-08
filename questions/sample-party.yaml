@@ -13,7 +13,7 @@ audience: named         # guests give a name; the title page shows who has joine
 # theme: is optional. Colors that are hard to read only give a warning in --check.
 # The easy way: ask Claude with /make-ars-questions.
 theme:
-  accent: "#a8556a"        # buttons and bars
+  accent: "#94476f"        # buttons and bars
   background: "#fbf6f0"    # page background
   text: "#3b2a2e"
   font: serif              # sans | serif | rounded

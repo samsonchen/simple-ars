@@ -105,7 +105,7 @@ uv run simple-ars --check questions/<name>.yaml
 ```
 
 - `OK: ...` with no warnings: done.
-- Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first. A `theme:` color warning means: change the colors (keep the hue, make the background lighter or the accent darker), unless the presenter insisted on them.
+- Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first. A `theme:` color warning means: change the colors, unless the presenter insisted on them. For a contrast warning, keep the hue and make the background lighter or the accent darker. For a "looks like the correct-answer green" or "looks like the error red" warning, pick another hue (for example navy or plum).
 
 If `uv` or `simple-ars` is not available (for example "command not found" in a sandbox), do the manual check against rules.md instead. Do not treat that as a file error, and do not retry the command.
 

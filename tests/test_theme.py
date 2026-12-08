@@ -191,3 +191,15 @@ def test_theme_samples():
         qfile, warnings = load_questions(QDIR / name)
         assert warnings == []
         assert qfile.theme is None
+
+
+def test_logo_permission_error_is_a_read_error(tmp_path, monkeypatch):
+    from simple_ars.theme import parse_theme
+
+    def boom(self):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "exists", boom)
+    theme, errors, _ = parse_theme({"logo": "logo.png"}, tmp_path, False)
+    assert theme is None
+    assert errors and errors[0].startswith("theme: cannot read logo")
