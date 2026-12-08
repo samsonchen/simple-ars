@@ -5,16 +5,15 @@
 #   uv run simple-ars questions/my-party.yaml
 
 title: "Amy and Ben's Wedding Game"
-subtitle: "新人小遊戲"
+subtitle: "How well do you know the couple?"
 code: "0520"            # session code, shown on every screen
-language: bilingual     # en | zh-TW | bilingual
+language: en            # en | zh-TW (Traditional Chinese) | bilingual (both on every screen)
 audience: named         # guests give a name; the title page shows who has joined
 
 questions:
   - id: how-we-met
     type: choice
     title: "Where did Amy and Ben first meet?"
-    subtitle: "新人是在哪裡認識的？"
     options:
       - "At university"
       - "At work"
@@ -25,7 +24,6 @@ questions:
   - id: said-it-first
     type: choice
     title: "Who said \"I love you\" first?"
-    subtitle: "誰先說出「我愛你」？"
     options:
       - "Amy"
       - "Ben"
@@ -35,12 +33,11 @@ questions:
   - id: halftime
     type: scoreboard
     title: "Halftime"
-    subtitle: "中場戰況"
+    subtitle: "Who is ahead so far?"
 
   - id: honeymoon
     type: choice
     title: "Where will they go for the honeymoon?"
-    subtitle: "蜜月旅行要去哪裡？"
     options:
       - "Japan"
       - "Italy"
@@ -51,10 +48,10 @@ questions:
   - id: wish
     type: text
     title: "One wish for the couple"
-    subtitle: "給新人一句祝福"
+    subtitle: "One sentence."
     hide_results: true
 
   - id: final
     type: scoreboard
     title: "Final standings"
-    subtitle: "最終名次"
+    subtitle: "Who knows them best?"

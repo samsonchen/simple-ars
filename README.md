@@ -120,7 +120,7 @@ questions:
   - id: bubble          # unique, lowercase letters, digits, hyphens
     type: choice        # choice (2–8 options) or text (up to 140 characters)
     title: "Bubble, or the price of building infrastructure?"
-    subtitle: "泡沫，還是建設基礎設施的成本？"
+    subtitle: "Pick one."
     options: ["Bubble", "Infrastructure", "Both", "Not sure"]
     answer: 2           # optional, choice only: the correct option (1 = first), or its exact text. Makes it a quiz
   - id: ai-dividend

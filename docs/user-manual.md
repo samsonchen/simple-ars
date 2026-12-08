@@ -304,7 +304,7 @@ Add `answer:` to a choice question and it has a correct answer. Start from `ques
 
 - **The answer.** A number counts from 1. A text must be exactly one option's text. `answer:` on a text question or a scoreboard is an error ("answer is only for choice questions"), and so is a number outside 1 to the number of options.
 - **While voting.** The projector shows only the response count and "results after Stop", like `hide_results`, so nobody can see which option leads.
-- **After Stop Vote.** The correct option's bar is green, labeled "Correct · 正確". In a named file the "Fastest" panel reads "Fastest correct · 最快答對" and lists only guests who answered correctly.
+- **After Stop Vote.** The correct option's bar is green, labeled "Correct". In a named file the "Fastest" panel reads "Fastest correct" and lists only guests who answered correctly.
 - **On phones.** After Stop, each phone shows only its own result: "Correct! 3.1 s", "Not this time. The answer was: …", or "You didn't answer this one. The answer was: …". In a named file it adds "You're #2 · 3 points". Phones never show counts, bars or other guests' names.
 - **Points.** If any question in the file has an `answer:`, points are correct answers only. Ties go to the lower total time over the correct answers, then to the guest who answered more. Text questions and choice questions without `answer:` never score. A file with no `answer:` keeps the old rule: one point per answered question. The scoreboard works as described under "Party games" below, but anonymous quiz files have no scoreboard; the result is on each phone and in the files.
 - **Files.** `answers.csv` has a trailing `correct` column (`yes` or `no`; blank for questions without an answer). `scores.csv` has a `correct` column after `answered`.
@@ -320,7 +320,7 @@ questions:
   - id: halftime
     type: scoreboard
     title: "Halftime"
-    subtitle: "中場戰況"
+    subtitle: "Who is ahead so far?"
 ```
 
 - **Names.** A phone asks for a name before anything else. It must be 1 to 20 characters. Two guests can have the same name; the second shows as "Amy (2)". A guest can tap "change" on the phone and pick another name at any time, and it changes everywhere at once. A phone with no name can't answer.

@@ -24,7 +24,7 @@
 #     (Antigravity: gemini-4-hydrogen-medium), one call per round, usually 5–20 seconds.
 #     Leave it out and answers stay in the order they came in.
 #   - AI grouping keeps each answer's own language in the word cloud (never translated);
-#     AI theme labels follow `language` below (bilingual = "English / 中文").
+#     AI theme labels follow `language` below (bilingual = English and Chinese, as "English / Chinese").
 
 title: "AI and the Future of Work"
 subtitle: "Sample questions for simple_ars"
@@ -41,7 +41,7 @@ questions:
   - id: trucks-who-pays
     type: choice
     title: "When self-driving trucks reach your country, who should pay for the transition?"
-    subtitle: "自駕卡車開到你的國家時，轉型的代價該由誰付？"
+    subtitle: "Pick the closest."
     options:
       - "The company"
       - "The government"
@@ -58,7 +58,7 @@ questions:
   - id: compas-95
     type: choice
     title: "If a model is 95% accurate, would you let it decide who gets stopped by police?"
-    subtitle: "如果模型準確率 95%，你願意讓它決定誰被警察盤查嗎？"
+    subtitle: "That is 1 wrong stop in 20."
     options:
       - "Yes"
       - "No"
@@ -67,7 +67,7 @@ questions:
   - id: bubble-or-infrastructure
     type: choice
     title: "AI spending: bubble, or the price of building infrastructure?"
-    subtitle: "泡沫，還是建設基礎設施的成本？"
+    subtitle: "Pick one."
     options:
       - "Bubble"
       - "Infrastructure"
@@ -77,7 +77,7 @@ questions:
   - id: who-writes-rules
     type: text
     title: "In your country, who should write the rules for AI?"
-    subtitle: "AI 的規則該由誰來寫？"
+    subtitle: "Name a group, and say why."
     sort_answers: "pick the 3 answers with the clearest reasons"   # a pick
 
   - id: closing-forward-or-back
