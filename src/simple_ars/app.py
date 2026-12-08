@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -17,11 +19,17 @@ from .i18n import ui_strings
 from .identity import client_ip, is_https, new_device_id, read_device, set_device_cookie
 from .qr import qr_svg
 from .state import ActionError, Engine, VoteError
+from .theme import theme_css
 
 STATIC = Path(__file__).parent / "static"
 NO_STORE = {"Cache-Control": "no-store"}
 VOTE_BODY_LIMIT = 2048
 PRESENTER_COOKIE = "ars_pk"
+LOGO_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
+              ".svg": "image/svg+xml"}
+SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+IMMUTABLE = "public, max-age=31536000, immutable"
+STYLESHEET_LINK = re.compile(r'<link rel="stylesheet" href="/static/[a-z]+\.css">')
 
 
 def me(engine: Engine, device: str | None) -> dict | None:
@@ -62,8 +70,48 @@ def create_app(engine: Engine) -> FastAPI:
         )
         return hmac.compare_digest(given.encode(), engine.presenter_key.encode())
 
-    def page(name: str) -> FileResponse:
-        return FileResponse(STATIC / name, headers=NO_STORE)
+    # The theme (optional): css and logo are read once here and served from memory under a content hash.
+    theme = engine.qfile.theme
+    css_text = theme_css(theme) if theme else ""
+    css_hash = hashlib.sha256(css_text.encode()).hexdigest()[:10] if css_text else ""
+    logo_bytes = b""
+    logo_hash = logo_ext = ""
+    if theme and theme.logo:
+        try:
+            logo_bytes = theme.logo.read_bytes()
+        except OSError:
+            logo_bytes = b""
+        if logo_bytes:
+            logo_hash = hashlib.sha256(logo_bytes).hexdigest()[:10]
+            logo_ext = theme.logo.suffix.lower()
+    head_extra = ""
+    if css_text:
+        head_extra += f'\n<link rel="stylesheet" href="/theme.{css_hash}.css">'
+    if logo_bytes:
+        head_extra += f'\n<meta name="ars-logo" content="/theme/logo.{logo_hash}{logo_ext}">'
+
+    def page(name: str) -> Response:
+        if not head_extra:
+            return FileResponse(STATIC / name, headers=NO_STORE)
+        html = (STATIC / name).read_text(encoding="utf-8")
+        html = STYLESHEET_LINK.sub(lambda m: m.group(0) + head_extra, html, count=1)
+        return HTMLResponse(html, headers=NO_STORE)
+
+    @app.get("/theme.{digest}.css")
+    async def theme_stylesheet(digest: str) -> Response:
+        if not css_text or digest != css_hash:
+            return PlainTextResponse("Not found", status_code=404)
+        return Response(css_text.encode(), media_type="text/css; charset=utf-8",
+                        headers={"Cache-Control": IMMUTABLE, "X-Content-Type-Options": "nosniff"})
+
+    @app.get("/theme/logo.{name}")
+    async def theme_logo(name: str) -> Response:
+        if not logo_bytes or name != f"{logo_hash}{logo_ext}":
+            return PlainTextResponse("Not found", status_code=404)
+        headers = {"Cache-Control": IMMUTABLE, "X-Content-Type-Options": "nosniff"}
+        if logo_ext == ".svg":
+            headers["Content-Security-Policy"] = SVG_CSP
+        return Response(logo_bytes, media_type=LOGO_TYPES[logo_ext], headers=headers)
 
     # ---- pages -----------------------------------------------------------
 
@@ -72,11 +120,11 @@ def create_app(engine: Engine) -> FastAPI:
         return PlainTextResponse("ok", headers=NO_STORE)
 
     @app.get("/")
-    async def landing() -> FileResponse:
+    async def landing() -> Response:
         return page("landing.html")
 
     @app.get("/q/{token}")
-    async def question_page(token: str) -> FileResponse:
+    async def question_page(token: str) -> Response:
         return page("audience.html")
 
     @app.get("/join")
