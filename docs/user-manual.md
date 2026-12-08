@@ -7,7 +7,7 @@ simple-ars runs live polls and word clouds for a talk of up to about 100 people.
 
 Results appear only on the projector, never on phones. The one exception is a quiz question (a choice question with an `answer:`): after Stop, each phone shows that guest's own result, never counts or other people's answers.
 
-**Pick a sample** to copy and edit:
+**Pick a sample** to copy and edit. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
 
 | Use | File | What it shows |
 |---|---|---|
@@ -174,7 +174,7 @@ Rules:
 - Questions don't have their own code. An old file with a `code` on a question still loads; that code is ignored and the app prints a warning.
 - Text answers can be up to 140 characters.
 
-If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only `questions/sample.yaml`, `questions/sample-party.yaml` and `questions/sample-quiz.yaml` are.
+If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only the samples (`questions/sample*.yaml`) are.
 
 ---
 

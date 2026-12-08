@@ -1,0 +1,73 @@
+# simple_ars 演講用範例題目檔（繁體中文版）。複製一份、修改、再用你的版本啟動：
+#   cp questions/sample.zh-TW.yaml questions/my-talk.yaml
+#   uv run simple-ars questions/my-talk.yaml
+#
+# 規則（詳見 docs/user-manual.md 第 2 節）：
+#   - title：必填。開場的標題頁會顯示標題、副標題、通往聽眾網址的 QR code 和場次代碼。
+#   - code：場次代碼，4 位數字，要加引號。整場演講只有一個代碼，每個畫面都和 QR code
+#     一起顯示。輸入代碼（或掃 QR code）即可加入，手機會自動跳到講者目前的題目。
+#     不寫的話每次啟動會隨機產生，所以若要印在講義或簡報上，請自己指定。
+#   - 題目本身沒有代碼；清單順序就是上台的順序。
+#   - id：不可重複，只能用小寫英文字母、數字和連字號。
+#   - type：choice（選擇題，2–8 個選項）或 text（文字題，每則回答最多 140 字）。
+#   - hide_results: true → 按下「停止投票」前，講者畫面只顯示回應數。
+#   - sort_answers: "<指示>"（只限文字題，最多 200 字）→ 停止投票後由 AI 依指示排序回答，
+#     [顯示回答] 會列出編號，上方有一行說明排序的意思。指示有兩種：
+#       挑選："挑出最有創意的 3 則回答" → 挑中的 3 則排最前並標示，其餘列在「其他回答」。
+#       排名："最實用的排最前面"         → 全部編號，不特別標示。
+#     AI 只負責排序，不會新增、刪除或改寫任何回答。不寫的話，回答依收到的順序排列。
+#   - AI 分組時，文字雲保留每則回答原本的語言（不翻譯）；分組主題的標籤語言依下方 `language`。
+
+title: "AI 與工作的未來"
+subtitle: "simple_ars 範例題目"
+code: "1810"            # 場次代碼，每個畫面都會顯示
+language: zh-TW         # 手機與講者畫面的固定文字：en | zh-TW | bilingual（中英並列）
+
+questions:
+  - id: opening-most-complex
+    type: text
+    title: "你用 AI 做過最複雜的事是什麼？"
+    subtitle: "一句話就好。"
+    sort_answers: "最出人意料的排最前面"               # 排名
+
+  - id: trucks-who-pays
+    type: choice
+    title: "自駕卡車開上台灣的道路時，轉型的代價該由誰付？"
+    subtitle: "選最接近的一項。"
+    options:
+      - "物流公司"
+      - "政府"
+      - "司機自己"
+      - "三方共同分擔"
+
+  - id: ai-dividend
+    type: text
+    title: "如果 AI 讓你的工作效率加倍，多出來的好處該歸誰？為什麼？"
+    subtitle: "一句話就好。"
+    hide_results: true          # 停止投票前只顯示回應數
+    sort_answers: "挑出最有說服力的 3 則回答"          # 挑選
+
+  - id: compas-95
+    type: choice
+    title: "如果模型準確率 95%，你願意讓它決定誰要被警察盤查嗎？"
+    subtitle: "也就是每 20 次有 1 次攔錯人。"
+    options:
+      - "願意"
+      - "不願意"
+      - "要有人工複查才願意"
+
+  - id: bubble-or-infrastructure
+    type: choice
+    title: "AI 的大量投資：是泡沫，還是建設基礎設施的成本？"
+    subtitle: "選一個。"
+    options:
+      - "泡沫"
+      - "基礎設施"
+      - "兩者都是"
+      - "還不確定"
+
+  - id: who-writes-rules
+    type: text
+    title: "在台灣，AI 的規則該由誰來寫？"
+    subtitle: "說出一個群體，並說明理由。"
+    sort_answers: "挑出理由最清楚的 3 則回答"          # 挑選

@@ -167,3 +167,6 @@ questions/*.yaml
 !questions/sample.yaml
 !questions/sample-party.yaml
 !questions/sample-quiz.yaml
+!questions/sample.zh-TW.yaml
+!questions/sample-party.zh-TW.yaml
+!questions/sample-quiz.zh-TW.yaml

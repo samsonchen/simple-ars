@@ -1,0 +1,56 @@
+# simple_ars 匿名小測驗範例（課堂、員工訓練）繁體中文版。沒有 `audience:` 這一行，所以不用輸入名字；
+# 選擇題加上 `answer:` 就成為測驗題：停止投票後，每支手機會看到自己是否答對。
+# 複製一份、修改、再用你的版本啟動：cp questions/sample-quiz.zh-TW.yaml questions/my-quiz.yaml
+#   uv run simple-ars questions/my-quiz.yaml
+
+title: "消防安全小測驗"
+subtitle: "五題，每題一分鐘"
+code: "0610"            # 場次代碼，每個畫面都會顯示
+language: zh-TW         # en | zh-TW | bilingual（中英並列）
+
+questions:
+  - id: fire-first
+    type: choice
+    title: "辦公室發生小火警，第一步要做什麼？"
+    options:
+      - "大聲示警並按下警報"
+      - "先把檔案存好"
+      - "打開所有窗戶"
+      - "去找起火原因"
+    answer: 1           # 正確選項的編號（第一個 = 1）
+
+  - id: call-number
+    type: choice
+    title: "在台灣，發生火災要撥打哪支電話？"
+    options:
+      - "110"
+      - "119"
+      - "165"
+    answer: "119"       # 也可以直接寫正確選項的完整文字
+
+  - id: meeting-point
+    type: choice
+    title: "離開大樓後，要去哪裡？"
+    options:
+      - "回到座位"
+      - "地下停車場"
+      - "指定的集合地點"
+      - "直接回家"
+    answer: 3
+
+  - id: lift
+    type: choice
+    title: "發生火災時，要走哪裡離開？"
+    options:
+      - "搭電梯"
+      - "走樓梯"
+    answer: 2
+
+  - id: extinguisher
+    type: choice
+    title: "電器起火時，哪一種滅火器可以安全使用？"
+    options:
+      - "水"
+      - "二氧化碳"
+      - "泡沫"
+    answer: "二氧化碳"

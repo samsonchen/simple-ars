@@ -95,13 +95,13 @@ agy       # 選 Google OAuth，登入後離開</code></pre>
 cd simple-ars</code></pre></li>
       <li><b>用範例題目執行。</b>瀏覽器會自動開啟講者頁面，把它投影出來即可。選擇用哪個 AI 分組文字回答：
 <pre><code># 使用 Claude Code（預設）
-uv run simple-ars questions/sample.yaml
+uv run simple-ars questions/sample.zh-TW.yaml
 
 # 或使用 Google Antigravity
-uv run simple-ars questions/sample.yaml --ai antigravity</code></pre>
+uv run simple-ars questions/sample.zh-TW.yaml --ai antigravity</code></pre>
         <p class="note">在家用同一個 Wi-Fi 測試？加上 <code>--no-tunnel</code>。按 Ctrl-C 結束。完整說明請看<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">使用手冊</a>（英文）。</p></li>
-      <li><b>寫自己的題目。</b>挑一個合適的範例，複製、修改後，再用同樣的方式執行你的檔案：演講或課堂用 <code>questions/sample.yaml</code>，<a href="#party">派對遊戲</a>用 <code>questions/sample-party.yaml</code>，匿名測驗用 <code>questions/sample-quiz.yaml</code>。
-<pre><code>cp questions/sample.yaml questions/my-talk.yaml
+      <li><b>寫自己的題目。</b>挑一個合適的範例，複製、修改後，再用同樣的方式執行你的檔案：演講或課堂用 <code>questions/sample.zh-TW.yaml</code>，<a href="#party">派對遊戲</a>用 <code>questions/sample-party.zh-TW.yaml</code>，匿名測驗用 <code>questions/sample-quiz.zh-TW.yaml</code>（這三個是繁體中文版；去掉 <code>.zh-TW</code> 就是英文版）。
+<pre><code>cp questions/sample.zh-TW.yaml questions/my-talk.yaml
 uv run simple-ars questions/my-talk.yaml</code></pre>
         題目檔長這樣：
 <pre><code>title: "我的演講"
@@ -212,7 +212,7 @@ questions:
         <figcaption><b>自己的結果。</b>題目有正確答案時，停止投票後每支手機只顯示自己的結果。</figcaption>
       </figure>
     </div>
-    <p>在題目檔加上 <code>audience: named</code>，並在想顯示名次的地方加入 <code>type: scoreboard</code>。在選擇題加上 <code>answer:</code> 就有正確答案：停止投票後，投影畫面會標出正確選項，每支手機只顯示自己的結果，不會看到票數或別人的名字。分數是答對的題數（檔案裡沒有 <code>answer:</code> 時，則是作答的題數）；同分時，總時間較短的排前面。每個名字都會由文字雲用的同一個 AI 檢查，不雅的名字不會出現在投影畫面上。名字只存在你筆電上的 <code>runs/</code> 資料夾。可以先用 <code>questions/sample-party.yaml</code> 試試看：</p>
+    <p>在題目檔加上 <code>audience: named</code>，並在想顯示名次的地方加入 <code>type: scoreboard</code>。在選擇題加上 <code>answer:</code> 就有正確答案：停止投票後，投影畫面會標出正確選項，每支手機只顯示自己的結果，不會看到票數或別人的名字。分數是答對的題數（檔案裡沒有 <code>answer:</code> 時，則是作答的題數）；同分時，總時間較短的排前面。每個名字都會由文字雲用的同一個 AI 檢查，不雅的名字不會出現在投影畫面上。名字只存在你筆電上的 <code>runs/</code> 資料夾。可以先用 <code>questions/sample-party.zh-TW.yaml</code> 試試看：</p>
 <pre><code>title: "新人小遊戲"
 code: "0520"
 language: zh-TW

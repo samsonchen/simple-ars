@@ -60,4 +60,4 @@ Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv ru
 
 **Always commit changes when they are done, unless told not to** (Samson, 2026-12-03). One commit per finished change, with a plain-words subject (it becomes a changelog line). **Never push** unless Samson says so; the only other push is the one `tools/release.py` does when Samson runs it (it pushes `main` with every unpushed commit as its last step).
 
-The current `.gitignore` is a Node template. When adding code, also ignore Python artifacts, `runs/`, and `questions/*.yaml` except `questions/sample.yaml` and `questions/sample-party.yaml` (design-plan §13).
+The current `.gitignore` is a Node template. When adding code, also ignore Python artifacts, `runs/`, and `questions/*.yaml` except the samples: `questions/sample.yaml`, `sample-party.yaml`, `sample-quiz.yaml` (English) and their `.zh-TW.yaml` versions (design-plan §13). Shared docs and English samples stay English only; Chinese goes in the zh-TW samples and site/zh-tw/.

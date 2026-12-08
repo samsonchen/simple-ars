@@ -153,20 +153,22 @@ def test_scoreboard_needs_named_file():
     assert "scoreboard items need `audience: named`" in errs(BASE_FILE + "  - {id: s, type: scoreboard, title: T}\n")
 
 
-def test_party_sample_loads():
+@pytest.mark.parametrize("path", ["questions/sample-party.yaml", "questions/sample-party.zh-TW.yaml"])
+def test_party_sample_loads(path):
     from simple_ars.questions import load_questions
 
-    qf, warnings = load_questions("questions/sample-party.yaml")
+    qf, warnings = load_questions(path)
     assert qf.named
     assert qf.has_quiz
     assert any(q.type == "scoreboard" for q in qf.questions)
     assert warnings == []
 
 
-def test_quiz_sample_loads():
+@pytest.mark.parametrize("path", ["questions/sample-quiz.yaml", "questions/sample-quiz.zh-TW.yaml"])
+def test_quiz_sample_loads(path):
     from simple_ars.questions import load_questions
 
-    qf, warnings = load_questions("questions/sample-quiz.yaml")
+    qf, warnings = load_questions(path)
     assert qf.has_quiz
     assert not qf.named
     assert not any(q.type == "scoreboard" for q in qf.questions)
@@ -179,7 +181,7 @@ def test_talk_samples_stay_simple():
 
     from simple_ars.questions import load_questions
 
-    for path in ("questions/sample.yaml", "docs/questions.sample.yaml"):
+    for path in ("questions/sample.yaml", "questions/sample.zh-TW.yaml", "docs/questions.sample.yaml"):
         qf, _ = load_questions(path)
         assert not qf.named
         assert not any(q.type == "scoreboard" for q in qf.questions)
@@ -193,6 +195,16 @@ def test_every_sample_says_what_it_is_for():
     assert files
     for f in files:
         assert f.read_text(encoding="utf-8").startswith("#"), f
+
+
+def test_samples_come_in_english_and_traditional_chinese():
+    from pathlib import Path
+
+    from simple_ars.questions import load_questions
+
+    for en in ("sample", "sample-party", "sample-quiz"):
+        assert load_questions(f"questions/{en}.yaml")[0].language == "en"
+        assert load_questions(f"questions/{en}.zh-TW.yaml")[0].language == "zh-TW"
 
 
 QUIZ_OPTS = "[Library, A wedding, Online, Court]"

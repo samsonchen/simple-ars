@@ -1,0 +1,56 @@
+# simple_ars 派對遊戲範例（婚禮、尾牙、團康）繁體中文版。`audience: named` 讓賓客先輸入名字再作答；
+# `scoreboard` 項目以倒數方式公布名次；選擇題加上 `answer:` 就成為搶答題：只有答對才得分。
+# 複製一份、修改、再用你的版本啟動：cp questions/sample-party.zh-TW.yaml questions/my-party.yaml
+#   uv run simple-ars questions/my-party.yaml
+
+title: "小安與阿哲的婚禮小遊戲"
+subtitle: "你有多了解新人？"
+code: "0520"            # 場次代碼，每個畫面都會顯示
+language: zh-TW         # en | zh-TW | bilingual（中英並列）
+audience: named         # 賓客輸入名字；標題頁會顯示已加入的人
+
+questions:
+  - id: how-we-met
+    type: choice
+    title: "新人是在哪裡認識的？"
+    options:
+      - "大學社團"
+      - "同一間公司"
+      - "朋友介紹"
+      - "出國旅行時"
+    answer: 3           # 正確選項的編號（第一個 = 1）
+
+  - id: said-it-first
+    type: choice
+    title: "誰先說出「我愛你」？"
+    options:
+      - "小安"
+      - "阿哲"
+      - "同時說的"
+    answer: "阿哲"      # 也可以直接寫正確選項的完整文字
+
+  - id: halftime
+    type: scoreboard
+    title: "中場戰況"
+    subtitle: "目前誰領先？"
+
+  - id: honeymoon
+    type: choice
+    title: "蜜月旅行要去哪裡？"
+    options:
+      - "日本"
+      - "義大利"
+      - "冰島"
+      - "待在家耍廢"
+    answer: 1
+
+  - id: wish
+    type: text
+    title: "給新人一句祝福"
+    subtitle: "一句話就好。"
+    hide_results: true
+
+  - id: final
+    type: scoreboard
+    title: "最終名次"
+    subtitle: "誰最了解新人？"
