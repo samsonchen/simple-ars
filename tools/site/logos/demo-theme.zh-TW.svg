@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 80" width="220" height="80">
+  <g fill="none" stroke="#0f5b66" stroke-width="4" stroke-linecap="round">
+    <circle cx="40" cy="40" r="32"/>
+    <path d="M18 34q7-7 14 0t14 0t14 0M18 46q7-7 14 0t14 0t14 0"/>
+  </g>
+  <text x="86" y="53" font-family="'Yuanti TC', 'PingFang TC', 'Noto Sans TC', sans-serif" font-size="40" font-weight="700" letter-spacing="4" fill="#0f5b66">河濱</text>
+</svg>

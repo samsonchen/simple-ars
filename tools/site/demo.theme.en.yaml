@@ -1,0 +1,19 @@
+# Demo questions used only to take the "Your own look" screenshots on the website (tools/site/screens.py --theme).
+title: "Riverside Volunteer Day"
+subtitle: "Morning welcome · live demo"
+code: "2000"
+language: en
+theme:
+  accent: "#0f5b66"
+  background: "#f4f8f7"
+  font: rounded
+  logo: logos/demo-theme.en.svg
+questions:
+  - id: which-team
+    type: choice
+    title: "Which team are you joining today?"
+    options: ["River clean-up", "Tree planting", "Food bank", "Not sure yet"]
+  - id: first-time
+    type: choice
+    title: "Is this your first volunteer day?"
+    options: ["Yes, first time", "I've been once or twice", "I come every year"]

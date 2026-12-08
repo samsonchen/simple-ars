@@ -497,6 +497,8 @@ Taken from the Course Deck design system (Samson's default): one background, hai
 
 > **2026-12-02 (Samson): light theme.** The dark tokens below are the original. The app now uses their inverse (background `#f7f6f3`, text `#111111`, accents darkened, e.g. blue-400 `#2c5ea8`, white text on primary buttons). `src/simple_ars/static/app.css` is the source of truth. See decisions.md Q30.
 
+> **2026-12-09: themes.** A question file may set its own `theme:` (accent, background, text, font style, logo; decisions.md Q36). `src/simple_ars/theme.py` turns the three colors into the same tokens (surfaces, hairlines, text greys, the three blue tokens and `--on-accent`) for `app.css` and `audience.css`, and the app adds one small immutable stylesheet that redefines them in `:root`. With the default colors the derived tokens match the defaults. The correct green, terracotta, amber and the QR code (black on white in its own white box) are fixed and never themed. Without `theme:` nothing is added.
+
 ### 11.1 Tokens → `app.css`
 
 ```css

@@ -1,0 +1,19 @@
+# 只用來拍網站「自訂外觀」截圖的示範題目（tools/site/screens.py --theme）。
+title: "河濱志工日"
+subtitle: "早上開場 · 現場示範"
+code: "2000"
+language: zh-TW
+theme:
+  accent: "#0f5b66"
+  background: "#f4f8f7"
+  font: rounded
+  logo: logos/demo-theme.zh-TW.svg
+questions:
+  - id: which-team
+    type: choice
+    title: "你今天要加入哪一組？"
+    options: ["河岸清潔", "種樹", "食物銀行", "還沒決定"]
+  - id: first-time
+    type: choice
+    title: "這是你第一次參加志工日嗎？"
+    options: ["第一次", "來過一兩次", "每年都來"]
