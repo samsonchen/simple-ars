@@ -1,0 +1,109 @@
+---
+name: make-ars-questions
+description: Make or edit a simple_ars question file (YAML) for a talk, party game or quiz, from a description or step by step. Use for requests like "make questions for my wedding game".
+---
+
+# Make a simple_ars question file
+
+simple_ars is an audience response system: the presenter runs it from a laptop, the audience answers on their phones. Everything the presenter shows comes from one YAML question file. Your job is to turn the presenter's idea into a file that loads on the first try, without making them learn YAML.
+
+Read `rules.md` (next to this file) before drafting. It has every key, every limit, the three kinds of file and complete examples. The app's loader is strict: a file that breaks a rule does not start.
+
+## When to use it
+
+The presenter wants to make a question file, change one, or turn slides, notes or a topic into questions for a talk, a party game (wedding, team night) or a quiz (class, training check).
+
+## First message
+
+Talk in the presenter's language from your first message. Offer two ways, and let them switch at any time:
+
+- **Describe it**: they say what they want in a few sentences ("a 6-question wedding game, two scoreboards, about how the couple met").
+- **Step by step**: you ask one thing at a time.
+
+If their request already describes the event, skip the offer and go straight to the describe-it path.
+
+## Describe-it path
+
+Draft the whole file from what they said, then ask only for what is missing or unclear (for example the correct answers, or the language). Do not ask about things that have a sensible default; say what you chose instead.
+
+## Step-by-step path
+
+Ask one question per message, in this order:
+
+1. What the event is: a talk, a party game or a quiz (see "The three kinds of file" in rules.md).
+2. The language of the audience: English, Traditional Chinese, or both (`bilingual`).
+3. The title, an optional subtitle, and a session code. Keep a code they give; otherwise propose a 4-digit one and say so.
+4. The questions, one at a time: the question, choice or open text, the options, and for a party or quiz the correct answer.
+5. For a party: where the scoreboards go (suggest one halfway and one at the end).
+
+## The presenter's own questions
+
+When they bring their own questions, ask once: "Keep your wording exactly, or may I suggest improvements?"
+
+- **Suggestions allowed**: show each suggested change next to the original; they keep or drop each one. Never apply a suggestion they have not accepted.
+- **Keep exactly**: change nothing except what the format requires (for example 10 options when the limit is 8, an option over 80 characters). For each such change say which rule and propose the smallest fix; do not save until they agree.
+
+Their wording is never changed silently, and their own text stays in their language even if it is not the file's main language.
+
+## Drafting from a topic, slides, a PDF or notes
+
+You may draft questions from material they give you. Prefer questions the audience can answer in seconds on a phone: short titles, 2 to 5 options, an open text question for opinions. The presenter reviews and edits before anything is saved.
+
+## Facts about real people
+
+Never invent a correct answer about a real person (a couple, a colleague, a team). You may suggest question ideas ("Where did they first meet?"), but ask the presenter for the options and the answer. If they don't know yet, leave `answer` out and tell them. For general-knowledge quizzes, use only answers you are sure of, and point out any you are unsure about.
+
+## Language
+
+- Converse in the presenter's language.
+- Anything you draft for the file is in English or Traditional Chinese (Taiwan). Never write Simplified Chinese, even if the presenter writes in it: use Traditional characters and Taiwan wording, and tell them.
+- Set `language` to match the audience: `en`, `zh-TW` or `bilingual`. Ask if unclear.
+- Ids are always lowercase English words with hyphens, even in a Chinese file.
+
+## Start from a sample
+
+Start from the sample that matches the kind of event and the language (the English one, or the `.zh-TW` one):
+
+- In `examples/` next to this SKILL.md, if it exists (the downloaded skill in Claude Desktop or Cowork).
+- Otherwise in `questions/` of the simple-ars folder: `questions/sample.yaml`, `questions/sample-party.yaml`, `questions/sample-quiz.yaml`, and their `.zh-TW.yaml` versions.
+
+rules.md lists what each sample is for. If you can read neither, the complete examples in rules.md are enough.
+
+## Before saving: a plain-text summary
+
+Show the presenter the file as plain text, not YAML, and ask if it is right:
+
+- Title, subtitle, code, language, audience (anonymous or named).
+- Each question in order: its type, title, options, and which option is correct (if any), marked with the word "(correct)", not a symbol or emoji. Scoreboards as "Scoreboard: <title>".
+
+Save only after they agree.
+
+## Saving
+
+- Where you can write files (Claude Code, the Desktop Code tab, Cowork with the simple-ars folder): save `questions/<name>.yaml` in the simple-ars folder. Make the name from the title: lowercase English words with hyphens (`amy-ben-wedding.yaml`). If the presenter names the file, use their name.
+- Never overwrite an existing file without asking. Never write over a sample (`questions/sample*.yaml`); pick another name.
+- Where you cannot write files (Claude Desktop or claude.ai chat): give the file for download, and tell them to put it in the `questions/` folder of simple-ars.
+- Write double-quoted text values, and a short comment only where it helps a later hand edit.
+
+## Checking
+
+Where you can run commands in the simple-ars folder, run:
+
+```
+uv run simple-ars --check questions/<name>.yaml
+```
+
+- `OK: ...` with no warnings: done.
+- Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first.
+
+Where you cannot run commands, check the file against rules.md yourself, line by line, and tell the presenter to run the command above (or simply start the app, which prints the same errors).
+
+## Closing
+
+End by telling them how to try it on their own laptop and phone on the same Wi-Fi:
+
+```
+uv run simple-ars questions/<name>.yaml --no-tunnel
+```
+
+Without `--no-tunnel` the app makes a public address for the audience (see the simple-ars README). You do not start the app yourself.

@@ -1,0 +1,200 @@
+# Question file rules
+
+The reference for writing a simple_ars question file. The app's loader is the authority; these rules match it. A file that breaks a rule does not start, so every rule here is a hard rule unless it says "warning".
+
+The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitles, options, the code, `answer` text). Inside a double-quoted value, write a double quote as `\"`.
+
+## Top-level keys
+
+| Key | Required | Rule |
+|---|---|---|
+| `title` | yes | 1–200 characters. Shown on the title page and on phones. |
+| `subtitle` | no | At most 200 characters. Second line on the title page (a place and date, a tagline). |
+| `code` | no | The session code for the whole event: exactly 4 digits, in quotes (`code: "0520"`). Without quotes YAML reads it as a number and the file fails. Leave it out and the app makes one up at each start; set it if it will be printed on a slide or handout. |
+| `language` | no | `en`, `zh-TW` or `bilingual`. Default `bilingual`. Sets the app's fixed text on phones and the projector and the language of AI theme labels. It does not translate the questions: write them in the language of the audience (for `bilingual`, put one language in `title` and the other in `subtitle`). |
+| `audience` | no | `anonymous` (default) or `named`. `audience: named` makes guests type a name (1 to 20 characters) before answering, shows a "Fastest" podium after each question, and allows scoreboards. |
+| `questions` | yes | A list of 1 to 200 questions, in presentation order. |
+
+Any other top-level key is ignored with a warning. Do not add one.
+
+## Question keys
+
+| Key | Required | Rule |
+|---|---|---|
+| `id` | yes | Matches `[a-z0-9-]{1,40}`: lowercase letters, digits and hyphens, at most 40 characters. Unique in the file. Make it from the question in English words (`how-we-met`), even in a Chinese file. |
+| `type` | yes | `choice`, `text` or `scoreboard`. |
+| `title` | yes | The question, 1–200 characters. |
+| `subtitle` | no | At most 200 characters. A hint ("Pick one.", "One sentence.") or a translation. |
+| `options` | `choice` only | A list of 2–8 options, each 1–80 characters. Not allowed on `text` or `scoreboard`. |
+| `hide_results` | no | `true` or `false`. `true` shows only the response count until the presenter stops the vote. Not allowed on `scoreboard`. |
+| `sort_answers` | no | `text` only, 1–200 characters. An instruction for the AI to order the answers after the vote stops. Two kinds: a pick, `"pick the 3 most innovative answers"` (the picks first, highlighted), or a ranking, `"most practical first"` (all answers numbered). |
+| `answer` | no | `choice` only. The correct option: its number counting from 1 (`2` is the second option), or its exact text. Makes the question a quiz question. |
+
+Any other question key is ignored with a warning. A `code` on a question is an old form: it is ignored with a warning. Never write one.
+
+Other facts the presenter may ask about:
+
+- Audience text answers are up to 140 characters. The word cloud groups them with AI.
+- A quiz question hides its results while voting; after the vote stops the correct option is shown green.
+- Points: if any question has an `answer`, points are correct answers only (ties: less total time). Otherwise one point per answered question. Text questions never score.
+- Anonymous files have no scoreboard; each phone shows only its own quiz result.
+
+## The three kinds of file
+
+- **Talk**: anonymous, no `answer`. Choice polls and text questions (word clouds). Sample: `sample.yaml`.
+- **Party**: `audience: named`. Guests give a name; choice questions with `answer`, text questions, and `scoreboard` items. Put one scoreboard about halfway and one at the end. Sample: `sample-party.yaml`.
+- **Quiz**: anonymous, choice questions with `answer`. A class or a training check. Sample: `sample-quiz.yaml`.
+
+A named file without any `answer` is also fine (points for answering), and a talk may have a few `answer` questions.
+
+## Scoreboards
+
+An item with `type: scoreboard` has only `id`, `type`, `title` and an optional `subtitle`. It shows the top 10 guests when the presenter arrives on it. Scoreboards are allowed only with `audience: named` at the top of the file.
+
+## The samples
+
+Six samples, each in English and in Traditional Chinese (Taiwan). Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
+
+| File | For |
+|---|---|
+| `sample.yaml` | A talk: choice polls, text questions, `hide_results`, `sort_answers`. |
+| `sample.zh-TW.yaml` | The same talk in Traditional Chinese. |
+| `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards. |
+| `sample-party.zh-TW.yaml` | The same party game in Traditional Chinese. |
+| `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`. |
+| `sample-quiz.zh-TW.yaml` | The same quiz in Traditional Chinese. |
+
+Never write over a sample; save a new file.
+
+## Complete examples
+
+A talk:
+
+```yaml
+title: "AI at Work"
+subtitle: "Team meeting, 12 May"
+code: "1810"
+language: en
+
+questions:
+  - id: warm-up
+    type: choice
+    title: "How often do you use an AI tool at work?"
+    options: ["Every day", "Sometimes", "Never"]
+
+  - id: one-word
+    type: text
+    title: "One word for AI in your work?"
+    hide_results: true
+
+  - id: ideas
+    type: text
+    title: "How could AI help our team?"
+    subtitle: "One sentence."
+    sort_answers: "pick the 3 most practical answers"
+```
+
+A party game:
+
+```yaml
+title: "Amy and Ben's Wedding Game"
+subtitle: "How well do you know the couple?"
+code: "0520"
+language: en
+audience: named
+
+questions:
+  - id: how-we-met
+    type: choice
+    title: "Where did Amy and Ben first meet?"
+    options: ["At university", "At work", "Through friends", "On a trip"]
+    answer: 3
+
+  - id: halftime
+    type: scoreboard
+    title: "Halftime"
+    subtitle: "Who is ahead so far?"
+
+  - id: said-it-first
+    type: choice
+    title: "Who said \"I love you\" first?"
+    options: ["Amy", "Ben", "At the same time"]
+    answer: "Ben"
+
+  - id: wish
+    type: text
+    title: "One wish for the couple"
+    hide_results: true
+
+  - id: final
+    type: scoreboard
+    title: "Final standings"
+```
+
+A quiz:
+
+```yaml
+title: "Safety Training Check"
+code: "0610"
+language: en
+
+questions:
+  - id: extinguisher
+    type: choice
+    title: "Which extinguisher is safe on an electrical fire?"
+    options: ["Water", "CO2", "Foam"]
+    answer: "CO2"
+
+  - id: lift
+    type: choice
+    title: "During a fire, which way do you leave?"
+    options: ["The lift", "The stairs"]
+    answer: 2
+```
+
+## Common mistakes
+
+Each of these fails to load:
+
+```yaml
+# wrong: the code is not quoted, a scoreboard without `audience: named`, answer on a text question
+title: "Team Night"
+code: 0520
+
+questions:
+  - id: first
+    type: text
+    title: "Best moment this year?"
+    answer: 1
+
+  - id: final
+    type: scoreboard
+    title: "Final standings"
+```
+
+```yaml
+# wrong: id with capitals and spaces, only one option, answer 4 of 3 options
+title: "Quiz"
+code: "1234"
+
+questions:
+  - id: "Question One"
+    type: choice
+    title: "Pick one"
+    options: ["Only"]
+
+  - id: q2
+    type: choice
+    title: "Which is right?"
+    options: ["A", "B", "C"]
+    answer: 4
+```
+
+The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remove `answer` from text questions; ids like `question-one`; 2–8 options; `answer` from 1 to the number of options, or an option's exact text.
+
+## Checking
+
+`uv run simple-ars --check questions/<name>.yaml` loads the file the same way the app does and exits without starting anything.
+
+- Valid: `OK: questions/<name>.yaml: 6 questions (party, quiz), language en` (the kinds are `talk`, or `party` and/or `quiz`), then any `  warning: ...` lines. Exit 0. Fix warnings too: they mean a key is ignored.
+- Invalid: `Question file ... has errors:` and one `  - ...` line per problem. Exit 2.
