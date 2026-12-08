@@ -48,6 +48,12 @@ def test_bad_color_and_bad_font_are_errors():
     assert any("font" in err for err in e.value.errors)
 
 
+def test_wrong_value_types_are_errors_not_crashes():
+    for theme in ("font: [serif]", "font: {a: b}", "accent: [1, 2]", "background: 123", "logo: [a.png]"):
+        with pytest.raises(QuestionFileError):
+            parse_questions(_file(theme))
+
+
 def _load(tmp_path: Path, logo: str):
     f = tmp_path / "q.yaml"
     f.write_text(_file(f"logo: {logo!r}".replace("'", '"')), encoding="utf-8")

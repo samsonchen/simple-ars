@@ -71,7 +71,8 @@ def _hex(rgb: tuple[float, float, float]) -> str:
 
 def _mix(a: str, b: str, t: float) -> str:
     """Linear RGB mix: t=0 gives a, t=1 gives b."""
-    return _hex(tuple(x + (y - x) * t for x, y in zip(_rgb(a), _rgb(b))))
+    (r1, g1, b1), (r2, g2, b2) = _rgb(a), _rgb(b)
+    return _hex((r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t))
 
 
 def _shade(color: str, dl: float, sat: float) -> str:
@@ -83,8 +84,8 @@ def _shade(color: str, dl: float, sat: float) -> str:
 def luminance(color: str) -> float:
     """WCAG relative luminance."""
     def lin(c: int) -> float:
-        c = c / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        v = c / 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
     r, g, b = (lin(c) for c in _rgb(color))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
@@ -158,7 +159,7 @@ def parse_theme(raw: object, base_dir: Path | None, has_quiz: bool) -> tuple[The
     font = "sans"
     if "font" in raw:
         value = raw["font"]
-        if value in FONTS:
+        if isinstance(value, str) and value in FONTS:
             font = value
         else:
             errors.append(f"theme: font must be one of {', '.join(FONTS)} (got {value!r})")
@@ -195,7 +196,10 @@ def _check_logo(value: object, base_dir: Path | None) -> tuple[Path | None, list
         return None, [f"theme: logo file not found: {path}"], []
     if not path.is_file():
         return None, [f"theme: logo is not a file: {path}"], []
-    size = path.stat().st_size
+    try:
+        size = path.stat().st_size
+    except OSError as e:
+        return None, [f"theme: cannot read logo {path}: {e.strerror or e}"], []
     if size > LOGO_MAX_BYTES:
         return None, [f"theme: logo is {round(size / 1024)} KB; at most 1 MB"], []
     warnings = []
