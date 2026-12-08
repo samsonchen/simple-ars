@@ -170,3 +170,6 @@ questions/*.yaml
 !questions/sample.zh-TW.yaml
 !questions/sample-party.zh-TW.yaml
 !questions/sample-quiz.zh-TW.yaml
+
+# Built by tools/pack_skill.py during the Pages deploy
+site/downloads/

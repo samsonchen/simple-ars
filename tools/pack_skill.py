@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Pack the /make-ars-questions skill and the six sample question files into a zip
+for the website. Standard library only (runs on the Pages runner's python3).
+
+    python3 tools/pack_skill.py [--out PATH]
+"""
+import argparse
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+NAME = "make-ars-questions"
+SKILL_DIR = ROOT / ".claude" / "skills" / NAME
+SKILL_FILES = ("SKILL.md", "rules.md")
+SAMPLES = (
+    "sample.yaml",
+    "sample.zh-TW.yaml",
+    "sample-party.yaml",
+    "sample-party.zh-TW.yaml",
+    "sample-quiz.yaml",
+    "sample-quiz.zh-TW.yaml",
+)
+DEFAULT_OUT = ROOT / "site" / "downloads" / f"{NAME}.zip"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    out = ap.parse_args().out
+
+    entries = [(SKILL_DIR / n, f"{NAME}/{n}") for n in SKILL_FILES]
+    entries += [(ROOT / "questions" / n, f"{NAME}/examples/{n}") for n in SAMPLES]
+    missing = [str(src) for src, _ in entries if not src.is_file()]
+    if missing:
+        print("pack_skill: missing files:\n  " + "\n  ".join(missing), file=sys.stderr)
+        return 1
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for src, arc in entries:
+            z.write(src, arc)
+    print(f"wrote {out} ({len(entries)} files)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
