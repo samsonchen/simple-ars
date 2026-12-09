@@ -449,7 +449,7 @@ def test_audience_pages_stay_small():
     total = sum((static / n).stat().st_size for n in
                 ("landing.html", "landing.js", "audience.html", "audience.js", "audience.css"))
     assert total < 50_000
-    for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first"):
+    for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first", "start_now"):
         assert key in i18n.STRINGS, key
 
 

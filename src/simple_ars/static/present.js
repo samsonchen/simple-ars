@@ -84,19 +84,24 @@ async function poll(force = false) {
 
 // Countdown: the server sends the time left; we count down on our own performance.now() clock
 // (half the round trip is taken off), and never compare Date.now() with server times.
-let localDeadline = null, countdownTimer = null;
+let localDeadline = null, countdownTimer = null, extraPollFor = null;
 function formatLeft(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 function syncDeadline(ms, rtt) {
   localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  extraPollFor = null;
   if (localDeadline === null) { clearInterval(countdownTimer); countdownTimer = null; return; }
   if (!countdownTimer) countdownTimer = setInterval(drawCountdown, 200);
 }
 function drawCountdown() {
   if (localDeadline === null || !refs.timer) return;
   const left = localDeadline - performance.now();
+  if (left <= 0 && !extraPollFor) {
+    extraPollFor = refs.reading ? "reading" : "voting";
+    setTimeout(() => poll(), (refs.reading ? 300 : 1300) + Math.random() * 200);
+  }
   const warn = !refs.reading && Math.ceil(left / 1000) <= 5;  // amber only while voting
   refs.timer.textContent = formatLeft(left);
   refs.timeBox.classList.toggle("warn", warn);
@@ -135,6 +140,7 @@ function nextButton(fn) {
 
 async function act(action, extra = {}) {
   if (inFlight || !S) return;
+  if (performance.now() < buttonsReadyAt) return;  // right after the buttons changed, a double click must not hit the new one
   inFlight = true;
   setButtonsDisabled(true);
   try {
@@ -268,8 +274,12 @@ function buildTitlePage() {
   stage.append(statusRow());
 }
 
+let buttonsReadyAt = 0, lastBuiltState = null;
 function build() {
   clearTimeout(clearTimer);
+  { const st = S.session ? S.session.state : "idle";
+    if (lastBuiltState !== null && st !== lastBuiltState) buttonsReadyAt = performance.now() + 600;
+    lastBuiltState = st; }
   refs = {};
   cloudSig = null;
   const q = S.question, s = S.session;
@@ -366,7 +376,7 @@ function build() {
     if (!last) r.append(nextButton(() => act("next")));
   }
   if (state === "idle") c.append(btn("start_vote", "primary", () => act("start")));
-  if (state === "reading") c.append(btn("start_vote", "primary", () => act("start_now")));  // start early
+  if (state === "reading") c.append(btn("start_now", "primary", () => act("start_now")));  // start early
   if (state === "voting") c.append(btn("stop_vote", "primary", () => act("stop")));
   if (state === "stopped") {
     const b = btn("clear_vote", "", () => {

@@ -356,7 +356,7 @@ Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (3 t
 - The [Next] button before a quick-fire question reads "Next: Quick-fire ▶" (also on the title page and on scoreboards), so you know the next press starts a countdown.
 - Pressing it shows the question at once. The projector shows "Voting starts in 5" with a bar (the small line above the title says "Quick-fire"); phones show the options grayed out and "Voting starts in 5 s".
 - When the reading time ends, voting opens by itself and counts down as described under "Timed questions", then stops by itself.
-- During the reading time, [Start Vote] opens voting early. Previous and Next are blocked until voting has started.
+- During the reading time, the button is labelled [Start now] and opens voting early. Previous and Next are blocked until voting has started.
 - If you reach a quick-fire question with ◀ Previous, or after Clear Vote, nothing starts by itself. Both screens say "Quick-fire: 5 s to read, 20 s to answer", and [Start Vote] runs the reading time, then the answering time.
 - `events.jsonl` records `reading_started`, and `voting_started` and `voting_stopped` carry `by`: `presenter` or `time`.
 

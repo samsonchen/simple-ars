@@ -83,9 +83,10 @@ async function refreshSafe() {
 
 // Countdown line: counts down on performance.now() (half the round trip taken off); redraws the one text
 // node every 200 ms and not at all while the tab is hidden. It never triggers a re-render.
-let localDeadline = null, countdownTimer = null;
+let localDeadline = null, countdownTimer = null, extraPollFor = null;
 function syncDeadline(ms, rtt) {
   localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  extraPollFor = null;
   startCountdown();
 }
 function startCountdown() {
@@ -105,6 +106,11 @@ function startCountdown() {
 }
 function drawCountdown() {
   const s = Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
+  if (s === 0 && S && !extraPollFor && !document.hidden) {
+    // One extra poll just after the countdown ends (the server waits 1 s of grace before it stops), so the change shows promptly.
+    extraPollFor = S.status;
+    setTimeout(() => { if (!document.hidden) poll(); }, (S.status === "reading" ? 300 : 1300) + Math.random() * 200);
+  }
   const t = $("timer");
   const shown = s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   if (S && S.status === "reading") say(t, "reading_in", { t: shown });

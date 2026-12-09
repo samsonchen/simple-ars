@@ -48,6 +48,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "voting": ("Voting", "投票中"),
     "voting_closed": ("Voting closed", "投票已結束"),
     "start_vote": ("Start Vote", "開始投票"),
+    "start_now": ("Start now", "立即開始"),
     "stop_vote": ("Stop Vote", "停止投票"),
     "clear_vote": ("Clear Vote", "清除投票"),
     "tap_again_clear": ("Tap again to clear", "再按一次清除"),
