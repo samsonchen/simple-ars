@@ -254,4 +254,4 @@ Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-
 
 ## Support
 
-simple-ars is free. If it helped your talk or party, you can [buy me a coffee through PayPal](https://paypal.me/samsonchensc). This is a personal thank-you, not a charity donation, and it is not tax-deductible.
+simple-ars is free. If it helped your talk or party, you can [buy me a coffee through PayPal](https://paypal.me/samsonchensc/5USD). This is a personal thank-you, not a charity donation, and it is not tax-deductible.

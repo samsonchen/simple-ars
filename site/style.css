@@ -27,9 +27,12 @@ header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; 
 header nav { display: flex; gap: 18px; font-size: 15px; }
 header nav a { color: var(--muted); text-decoration: none; }
 header nav a:hover { color: var(--ink); }
+header nav a.coffee { color: #8a5a14; }
+header nav a.coffee:hover { color: #5e3d0b; }
 .lang { font-size: 14px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 10px;
   color: var(--ink); text-decoration: none; background: var(--card); white-space: nowrap; }
-@media (max-width: 640px) { header nav .sec { display: none; } }
+.brand, header nav a { white-space: nowrap; }
+@media (max-width: 640px) { header nav .sec { display: none; } header.top .wrap, header nav { gap: 12px; } }
 
 /* hero */
 .hero { padding: 56px 0 24px; }
@@ -98,4 +101,10 @@ figcaption b { color: var(--ink); }
   color: var(--blue); background: #e8eef7; border-radius: 4px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; }
 
 footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
-footer .wrap + .wrap { margin-top: 8px; }
+
+/* buy me a coffee */
+.support { text-align: center; }
+.support p { margin: 12px auto; }
+.support .btn { background: #fbf3e4; border-color: #e3c99a; color: #5e3d0b; }
+.support .btn:hover { background: #f6e6c8; }
+.support .note { font-size: 14px; color: var(--muted); }
