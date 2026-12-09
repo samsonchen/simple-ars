@@ -52,10 +52,13 @@ Takes the screenshots in `site/img/<en|zh-TW>/` from the real app, using `tools/
 
 ## 2. Changelog
 
-[CHANGELOG.md](../CHANGELOG.md) is for people running simple_ars. The release script writes each version's section from git history:
+[CHANGELOG.md](../CHANGELOG.md) is for people running simple_ars. The release script writes each version's section from git history and your notes:
 
-- **`### Commits`**: the subject line of every commit since the last `Release X.Y.Z` commit, oldest first, with its short hash. Merges and release commits are left out.
-- **Hand-written notes** under `## Unreleased`, if any, go above that list. Use them for what a list of commits doesn't say well: the main new features, or something people must do differently.
+- **The input**: the subject line of every commit since the last `Release X.Y.Z` commit, oldest first, with its short hash (merges and release commits left out), and the **hand-written notes** under `## Unreleased`, if any. Use the notes for what a list of commits doesn't say well: the main new features, or something people must do differently.
+- **The summary**: `claude -p` (Sonnet, no tools, run from an empty temp folder) turns them into short bullets under `### New`, `### Changed` and `### Fixed`. It merges commits that are steps of one feature, keeps the meaning of your notes, and leaves out plan, spec, test and tidy-up commits. The full commit list follows, folded in an "All commits (N)" `<details>` block. One call takes about a minute and needs network (run it outside Claude Code's sandbox).
+- **Without AI**: with `--no-ai`, or when the `claude` call fails (the script says so), the section is the notes, then a plain `### Commits` list.
+
+Read the summary before answering y: the AI can merge or word things wrongly. To change it, answer N, edit the notes under `## Unreleased` (or use `--no-ai`), and run the script again.
 
 Because commit subjects end up in the changelog, write them so people running simple_ars understand them: "Phone page recovers by itself from temporary failures", not "fix submit() 429 handling".
 
@@ -85,7 +88,7 @@ The script stops, changing nothing, unless:
 Then it:
 
 1. sets the new version in `pyproject.toml` and `uv.lock` (via `uv lock`),
-2. renames `## Unreleased` to `## <version> — <today>`, adds the `### Commits` list, and puts an empty `## Unreleased` above it,
+2. renames `## Unreleased` to `## <version> — <today>`, puts the AI summary and the folded commit list there (or the notes and `### Commits`), and puts an empty `## Unreleased` above it,
 3. commits `Release <version>`,
 4. pushes `main` as its last step: the release commit and every earlier commit not yet on GitHub. Before asking, it lists those commits; after pushing, it checks none is left behind.
 

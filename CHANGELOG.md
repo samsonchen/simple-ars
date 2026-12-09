@@ -2,7 +2,7 @@
 
 Changes that matter to people running simple_ars. Newest first. The version is in `pyproject.toml`.
 
-`uv run python tools/release.py [patch|minor|major]` makes each new version's section from the commit subjects since the last release. Notes written by hand under "Unreleased" go above that list.
+`uv run python tools/release.py [patch|minor|major]` makes each new version's section from the commit subjects since the last release and the notes written by hand under "Unreleased": `claude -p` sums them up, and the full commit list is folded below.
 
 ## Unreleased
 
