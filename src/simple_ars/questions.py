@@ -57,6 +57,12 @@ class Question:
         """`time_limit: [read, answer]`: reading time, then voting opens and closes by itself."""
         return self.read_time is not None
 
+    @property
+    def speed_round(self) -> bool:
+        """`time_limit: [0, answer]`: quick-fire with no reading time; voting opens at once. Shown as
+        "Speed round" so the host can announce it before anyone sees the question."""
+        return self.read_time == 0
+
 
 @dataclass(frozen=True)
 class QuestionFile:

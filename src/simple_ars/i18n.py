@@ -30,6 +30,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "time_left_m": ("{t} left", "還剩 {t}"),
     "time_limit_short": ("Time limit: {n} seconds", "限時 {n} 秒"),
     "quick_fire_rule": ("Quick-fire: {r} s to read, {a} s to answer", "快問快答：閱讀 {r} 秒，作答 {a} 秒"),
+    "speed_round_rule": ("Speed round: {a} s to answer", "搶答：作答 {a} 秒"),
     "reading_in": ("Voting starts in {t} s", "{t} 秒後開始作答"),
     "you_are": ("You: {name}", "你：{name}"),
     "change": ("change", "修改"),
@@ -43,6 +44,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     # presenter
     "question_n_of_m": ("Question {n} of {m}", "第 {n} 題，共 {m} 題"),
     "quick_fire": ("Quick-fire", "快問快答"),
+    "speed_round": ("Speed round", "搶答"),
     "voting_starts_in": ("Voting starts in", "開始作答倒數"),
     "time_left_label": ("Time left", "剩餘時間"),
     "voting": ("Voting", "投票中"),
@@ -55,6 +57,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "previous": ("◀ Previous", "◀ 上一題"),
     "next": ("Next ▶", "下一題 ▶"),
     "next_quick_fire": ("Next: Quick-fire ▶", "下一題：快問快答 ▶"),
+    "next_speed_round": ("Next: Speed round ▶", "下一題：搶答 ▶"),
     "responses": ("responses", "份回應"),
     "response": ("response", "份回應"),
     "results_after_stop": ("Results will show when voting stops", "停止投票後顯示結果"),

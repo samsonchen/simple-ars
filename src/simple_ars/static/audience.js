@@ -96,7 +96,11 @@ function startCountdown() {
     // Before Start, a timed question says so: "Time limit: 20 seconds" (quick-fire: both times).
     const q = S && S.status === "idle" && S.question;
     const n = q && q.time_limit;
-    if (n) { if (q.read_time) say(t, "quick_fire_rule", { r: q.read_time, a: n }); else say(t, "time_limit_short", { n }); }
+    if (n) {
+      if (q.read_time === 0) say(t, "speed_round_rule", { a: n });
+      else if (q.read_time) say(t, "quick_fire_rule", { r: q.read_time, a: n });
+      else say(t, "time_limit_short", { n });
+    }
     t.hidden = !n;
     return;
   }

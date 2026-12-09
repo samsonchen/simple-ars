@@ -474,6 +474,9 @@ def test_time_left_strings():
     assert en["voting_starts_in"] == ["Voting starts in"] and zh["voting_starts_in"] == ["開始作答倒數"]
     assert en["quick_fire"] == ["Quick-fire"] and zh["quick_fire"] == ["快問快答"]
     assert en["next_quick_fire"] == ["Next: Quick-fire ▶"] and zh["next_quick_fire"] == ["下一題：快問快答 ▶"]
+    assert en["speed_round"] == ["Speed round"] and zh["speed_round"] == ["搶答"]
+    assert en["next_speed_round"] == ["Next: Speed round ▶"] and zh["next_speed_round"] == ["下一題：搶答 ▶"]
+    assert en["speed_round_rule"] == ["Speed round: {a} s to answer"] and zh["speed_round_rule"] == ["搶答：作答 {a} 秒"]
     assert en["time_left_label"] == ["Time left"] and zh["time_left_label"] == ["剩餘時間"]
 
 
@@ -737,6 +740,7 @@ def test_quick_fire_in_presenter_and_phone_state(engine_quick):
     p = presenter(app)
     body = p.get("/api/presenter/state").json()
     assert [x["quick_fire"] for x in body["questions"]] == [True, True, False]
+    assert [x["speed_round"] for x in body["questions"]] == [False, False, False]
     assert body["session"]["state"] == "reading" and body["session"]["results"] == {"counts": [0, 0, 0]}  # as idle
     q = body["question"]
     assert (q["time_limit"], q["read_time"], q["read_left_ms"], q["time_left_ms"]) == (20, 10, 10000, None)
@@ -757,6 +761,7 @@ def test_quick_fire_in_presenter_and_phone_state(engine_quick):
 def test_plain_questions_are_not_quick_fire(engine_timed):
     body = presenter(create_app(engine_timed)).get("/api/presenter/state").json()
     assert [x["quick_fire"] for x in body["questions"]] == [False, False, False]
+    assert [x["speed_round"] for x in body["questions"]] == [False, False, False]
     assert body["question"]["read_time"] is None and body["question"]["read_left_ms"] is None
     ph = phone(create_app(engine_timed)).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
     assert ph["question"]["read_time"] is None and "read_left_ms" not in ph
@@ -768,3 +773,9 @@ def test_action_checks_the_time_first(engine_quick):
     r = presenter(app).post("/api/presenter/action", json={"action": "stop", "session_id": engine_quick.session.id})
     assert r.status_code == 200  # Stop sees voting, not reading
     assert engine_quick.session.state == "stopped"
+
+
+def test_speed_round_is_marked_in_the_question_list(engine_quick0):
+    body = presenter(create_app(engine_quick0)).get("/api/presenter/state").json()
+    assert [x["speed_round"] for x in body["questions"]] == [True, True, False]
+    assert [x["quick_fire"] for x in body["questions"]] == [True, True, False]

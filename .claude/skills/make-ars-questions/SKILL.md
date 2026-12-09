@@ -96,7 +96,7 @@ Show the presenter the file as plain text, not YAML, and ask if it is right:
 - The look, if they chose one, in plain words with the hex codes: `Accent: deep blue #1f4e79 · Background: white #ffffff · Font: sans · Logo: logos/acme.png`. Otherwise "Look: default".
 - Each question in order: its type, title, options, and which option is correct (if any), marked with the word "(correct)", not a symbol or emoji. Scoreboards as "Scoreboard: <title>".
 
-After the summary, add one reminder line: if they want a time limit on some questions (`time_limit`, for example 20 seconds), or quick-fire questions (`time_limit: [read, answer]`, for example `[5, 20]`: 5 seconds to read, then voting opens and stops by itself), results hidden until Stop (`hide_results`), AI sorting of text answers (`sort_answers`), or other per-question settings, they can tell you and you will add them.
+After the summary, add one reminder line: if they want a time limit on some questions (`time_limit`, for example 20 seconds), or quick-fire questions (`time_limit: [read, answer]`, for example `[5, 20]`: 5 seconds to read, then voting opens and stops by itself), speed rounds (`[0, 20]`: no reading time, the host can announce "next is a speed round"), results hidden until Stop (`hide_results`), AI sorting of text answers (`sort_answers`), or other per-question settings, they can tell you and you will add them.
 
 Save only after they agree.
 
