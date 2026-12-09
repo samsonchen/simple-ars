@@ -361,7 +361,7 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     side_tasks.append(asyncio.create_task(ai_check()))
 
     async def time_limit_ticks() -> None:
-        # Stops timed votes on time even when nobody is polling (state.py check_deadline).
+        # Opens quick-fire votes and stops timed votes on time even when nobody is polling (state.py check_deadline).
         while True:
             await asyncio.sleep(0.25)
             try:

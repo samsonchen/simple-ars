@@ -723,3 +723,35 @@ def test_state_request_after_grace_shows_stopped(engine_timed):
     body = phone(app).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
     assert body["status"] == "stopped" and "time_left_ms" not in body
     assert presenter(app).get("/api/presenter/state").json()["session"]["state"] == "stopped"
+
+
+def test_quick_fire_in_presenter_and_phone_state(engine_quick):
+    app = create_app(engine_quick)
+    t = tok(engine_quick, "q1")
+    c = phone(app)
+    p = presenter(app)
+    body = p.get("/api/presenter/state").json()
+    assert [x["quick_fire"] for x in body["questions"]] == [True, True, False]
+    assert body["session"]["state"] == "reading" and body["session"]["results"] == {"counts": [0, 0, 0]}  # as idle
+    q = body["question"]
+    assert (q["time_limit"], q["read_time"], q["read_left_ms"], q["time_left_ms"]) == (20, 10, 10000, None)
+    engine_quick.clock.advance(3)
+    ph = c.get(f"/api/q/{t}/state").json()
+    assert ph["status"] == "reading" and ph["read_left_ms"] == 7000 and "time_left_ms" not in ph
+    assert ph["question"]["read_time"] == 10 and ph["question"]["time_limit"] == 20
+    assert c.get("/api/current").json()["state"] == "reading"
+    r = c.post(f"/api/q/{t}/vote", json={"session_id": ph["session_id"], "option": 0})
+    assert r.status_code == 409 and r.json()["error"] == "not_open"
+    engine_quick.clock.advance(7)  # reading over: the next state request opens voting
+    ph = c.get(f"/api/q/{t}/state").json()
+    assert ph["status"] == "voting" and ph["time_left_ms"] == 20000 and "read_left_ms" not in ph
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["read_left_ms"] is None and q["time_left_ms"] == 20000
+
+
+def test_plain_questions_are_not_quick_fire(engine_timed):
+    body = presenter(create_app(engine_timed)).get("/api/presenter/state").json()
+    assert [x["quick_fire"] for x in body["questions"]] == [False, False, False]
+    assert body["question"]["read_time"] is None and body["question"]["read_left_ms"] is None
+    ph = phone(create_app(engine_timed)).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
+    assert ph["question"]["read_time"] is None and "read_left_ms" not in ph

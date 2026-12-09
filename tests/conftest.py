@@ -136,3 +136,19 @@ def engine_timed_named(sink):
     e.start()
     e.action("next", None)
     return e
+
+
+QUICK = (SAMPLE.replace("    options: [A, B, C]\n", "    options: [A, B, C]\n    time_limit: [10, 20]\n")
+         .replace("    title: Second?\n", "    title: Second?\n    time_limit: [10, 20]\n"))
+
+
+@pytest.fixture
+def engine_quick(sink):
+    """q1 (choice) and q2 (text) are quick-fire, `time_limit: [10, 20]`; `e.clock` is a FakeClock.
+    Next from the title page has put q1 in `reading`."""
+    e = Engine(parse_questions(QUICK)[0], run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.clock = FakeClock()
+    e.start()
+    e.action("next", None)
+    return e

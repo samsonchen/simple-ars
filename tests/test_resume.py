@@ -11,7 +11,7 @@ from simple_ars.questions import parse_questions
 from simple_ars.state import Engine, make_token
 from simple_ars.storage import NullStorage, RunStorage, latest_run
 
-from conftest import NAMED, SAMPLE, TIMED
+from conftest import NAMED, QUICK, SAMPLE, TIMED
 
 
 def act(e, action):
@@ -286,3 +286,25 @@ def test_resume_after_deadline_stops_on_first_check(engine_timed):
     e.clock.advance(21)
     assert e.check_deadline() is True
     assert e.session.state == "stopped"
+
+
+def test_resume_during_reading_keeps_opens_at(engine_quick):
+    engine_quick.clock.advance(4)
+    opens_at = engine_quick.session.opens_at
+    e, where = restart(engine_quick, QUICK)
+    e.clock = engine_quick.clock
+    assert "reading" in where
+    assert e.session.state == "reading" and e.session.opens_at == opens_at and e.read_left_ms() == 6000
+    e.clock.advance(6)
+    assert e.check_deadline() is True and e.session.state == "voting" and e.time_left_ms() == 20000
+
+
+def test_resume_after_reading_and_answering_passed(engine_quick):
+    e, _ = restart(engine_quick, QUICK)
+    e.clock = engine_quick.clock
+    e.clock.advance(15)  # reading is over, answering is not: voting with the anchored deadline
+    assert e.check_deadline() is True and (e.session.state, e.time_left_ms()) == ("voting", 15000)
+    e2, _ = restart(engine_quick, QUICK)
+    e2.clock = engine_quick.clock
+    e2.clock.advance(20)  # 35 s after Next: both over
+    assert e2.check_deadline() is True and e2.session.state == "stopped"

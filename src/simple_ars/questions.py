@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -49,6 +50,12 @@ class Question:
     sort_answers: str = ""  # AI instruction for ordering revealed text answers; "" = no sort
     time_limit: int | None = None  # seconds (5-600) after which the vote stops by itself
     answer: int | None = None  # quiz: 0-based index of the correct option (choice questions only)
+    read_time: int | None = None  # quick-fire: seconds (3-60) to read before voting opens by itself
+
+    @property
+    def quick_fire(self) -> bool:
+        """`time_limit: [read, answer]`: reading time, then voting opens and closes by itself."""
+        return self.read_time is not None
 
 
 @dataclass(frozen=True)
@@ -80,6 +87,10 @@ class QuestionFileError(Exception):
     def __init__(self, errors: list[str]):
         self.errors = errors
         super().__init__("\n".join(errors))
+
+
+def _whole(value: Any, low: int, high: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
 
 
 def load_questions(path: str | Path) -> tuple[QuestionFile, list[str]]:
@@ -230,11 +241,18 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
                 sort_answers = value.strip()
 
         time_limit: int | None = None
+        read_time: int | None = None
         if "time_limit" in raw:
             value = raw["time_limit"]
             if qtype == "scoreboard":
                 errors.append(f"{label}: time_limit is not allowed on a scoreboard")
-            elif isinstance(value, int) and not isinstance(value, bool) and 5 <= value <= 600:
+            elif isinstance(value, list):
+                if len(value) == 2 and _whole(value[0], 3, 60) and _whole(value[1], 5, 600):
+                    read_time, time_limit = value
+                else:
+                    errors.append(f"{label}: time_limit must be one number (seconds to answer, 5 to 600) or two: "
+                                  "[seconds to read, 3 to 60, seconds to answer, 5 to 600]")
+            elif _whole(value, 5, 600):
                 time_limit = value
             else:
                 errors.append(f"{label}: time_limit must be a whole number of seconds from 5 to 600")
@@ -264,6 +282,7 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
                 sort_answers=sort_answers,
                 time_limit=time_limit,
                 answer=answer,
+                read_time=read_time,
             )
         )
 

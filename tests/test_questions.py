@@ -260,3 +260,20 @@ def test_time_limit_on_text_ok_on_scoreboard_error():
     msg = errs(board)
     assert "time_limit is not allowed on a scoreboard" in msg
     assert "from 5 to 600" not in msg
+
+
+def test_time_limit_pair_parsed():
+    base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
+    q = parse_questions(base + "    time_limit: [10, 20]\n")[0].questions[0]
+    assert (q.read_time, q.time_limit, q.quick_fire) == (10, 20, True)
+    q = parse_questions(base + "    time_limit: 20\n")[0].questions[0]
+    assert (q.read_time, q.time_limit, q.quick_fire) == (None, 20, False)
+    for ok in ("[3, 5]", "[60, 600]"):
+        assert parse_questions(base + f"    time_limit: {ok}\n")[0].questions[0].quick_fire
+    msg = ("time_limit must be one number (seconds to answer, 5 to 600) or two: "
+           "[seconds to read, 3 to 60, seconds to answer, 5 to 600]")
+    for bad in ("[5]", "[5, 20, 30]", "[2, 20]", "[5, true]", "[]", "[61, 20]", "[5, 4]", "[5, 601]", "[5.5, 20]",
+                '["5", 20]'):
+        out = errs(base + f"    time_limit: {bad}\n")
+        assert f"question 'q1': {msg}" in out, bad
+    assert "from 5 to 600" in errs(base + "    time_limit: 4\n")
