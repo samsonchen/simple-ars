@@ -130,11 +130,12 @@ function render() {
   const named = !!S.named && q.type !== "scoreboard";
   const me = S.me || null;
   needName = named && (!me || me.rejected);
+  if (!(me && me.can_change)) editingName = false; // names stay put during the questions
   const showBox = named && (needName || editingName);
 
   // Rebuild only when the view really changes, so typing and selection survive polls.
   // The name area has its own key, so a half-typed name survives the start of a new round.
-  const mk = [named, me && me.name, me && me.rejected, showBox].join("|");
+  const mk = [named, me && me.name, me && me.rejected, me && me.can_change, showBox].join("|");
   if (mk !== meKey) { meKey = mk; renderMe(named, me, showBox); }
   const k = [S.status, S.session_id, S.has_voted, JSON.stringify(S.you || null), q.type, q.options.join("\u0001"), needName].join("|");
   if (k === viewKey) return;
@@ -157,7 +158,8 @@ function render() {
   content.append(say(el("div", "msg"), "waiting"));
 }
 
-// Named runs: "You: Amy · change", or the name box when there is no usable name (or "change" was tapped).
+// Named runs: "You: Amy · change" ("change" only on the title page), or the name box when there is no usable
+// name (or "change" was tapped).
 function renderMe(named, me, showBox) {
   const area = $("me");
   area.textContent = "";
@@ -167,11 +169,13 @@ function renderMe(named, me, showBox) {
     return;
   }
   const line = el("div", "me-line");
-  line.append(say(el("span"), "you_are", { name: me.name }), " \u00b7 ");
-  const ch = say(el("button"), "change");
-  ch.type = "button";
-  ch.onclick = () => { editingName = true; meKey = null; render(); };
-  line.append(ch);
+  line.append(say(el("span"), "you_are", { name: me.name }));
+  if (me.can_change) { // only on the title page (the server says so)
+    const ch = say(el("button"), "change");
+    ch.type = "button";
+    ch.onclick = () => { editingName = true; meKey = null; render(); };
+    line.append(" \u00b7 ", ch);
+  }
   area.append(line);
 }
 
@@ -203,6 +207,7 @@ function nameBox(onSaved, btnKey, preset = "", rejected = false) {
     } catch {}
     btn.disabled = false;
     if (r && r.ok) { if (d.device) saveDevice(d.device); onSaved(); return; }
+    if (d.error === "name_locked") { onSaved(); return; } // the presenter moved on meanwhile: keep the old name
     err.hidden = false;
     say(err, d.error === "invalid" ? "choose_another" : "send_failed");
   };

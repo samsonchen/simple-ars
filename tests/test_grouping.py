@@ -464,6 +464,7 @@ def test_cancelled_grouping_call_does_not_leave_grouping_on_during_a_names_call(
 def test_rename_during_call_is_not_overwritten(engine_named):
     fake = FakeClaude(delay=0.05)
     g = make(engine_named, fake)
+    engine_named.action("prev", engine_named.session.id)  # renaming is allowed on the title page
     engine_named.set_name("d1", "Amy")
 
     async def go():

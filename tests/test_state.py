@@ -365,6 +365,21 @@ def test_set_name_only_in_named_runs(engine, engine_named):
     assert engine_named.sink.events[-1]["type"] == "name_set"
 
 
+def test_name_locked_during_questions(engine_named):
+    e = engine_named  # standing on q1
+    assert e.set_name("d1", "Amy") == "Amy"  # a newcomer may pick a name at any time
+    assert e.set_name("d1", "Amy") == "Amy"  # sending the same name again is harmless
+    with pytest.raises(VoteError) as err:
+        e.set_name("d1", "Amelia")
+    assert err.value.code == "name_locked"
+    assert e.players.guests["d1"].name == "Amy" and not e.can_change_name("d1")
+    assert e.can_change_name("d2")  # not joined yet
+    e.names_checked([("d1", "Amy", "rejected", "rude")], 0.1)
+    assert e.can_change_name("d1") and e.set_name("d1", "Amelia") == "Amelia"  # turned down: pick another
+    act(e, "prev")  # back on the title page: anyone may change
+    assert e.set_name("d1", "Mia") == "Mia"
+
+
 def test_vote_needs_a_name(engine_named):
     e = engine_named
     act(e, "start")
@@ -448,6 +463,7 @@ def test_answers_csv_anonymous_has_blank_name(engine, sink):
 
 def test_names_csv_has_history(engine_named, sink):
     e = engine_named
+    act(e, "prev")  # renaming is allowed on the title page
     e.set_name("d1", "Amy"); e.set_name("d1", "Amelia")
     e.shutdown()
     header, *rows = sink.files["names.csv"]

@@ -31,7 +31,7 @@ def me(engine: Engine, device: str | None) -> dict | None:
     guest = engine.players.guests.get(device)
     if guest is None:
         return None
-    return {"name": guest.name, "rejected": guest.check == "rejected"}
+    return {"name": guest.name, "rejected": guest.check == "rejected", "can_change": engine.can_change_name(device)}
 
 
 def _json(data: dict, status: int = 200, etag: str | None = None) -> JSONResponse:
