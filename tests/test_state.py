@@ -741,7 +741,7 @@ def test_start_during_reading_opens_now(engine_quick):
     assert e.check_deadline() is False and e.session.state == "voting"  # opens_at passing changes nothing
 
 
-def test_prev_and_clear_land_idle_then_start_reads(engine_quick):
+def test_prev_lands_idle_then_start_reads(engine_quick):
     e = engine_quick
     act(e, "start_now"); act(e, "stop"); act(e, "next")  # q2 reading
     act(e, "start_now"); act(e, "stop"); act(e, "prev")  # back to q1
@@ -750,10 +750,33 @@ def test_prev_and_clear_land_idle_then_start_reads(engine_quick):
     assert e.check_deadline() is False and e.session.state == "idle"
     act(e, "start")
     assert e.session.state == "reading" and e.read_left_ms() == 10000
-    act(e, "start_now"); act(e, "stop"); act(e, "clear")
-    assert e.session.state == "idle" and e.session.opens_at is None
+
+
+def test_clear_restarts_the_reading_time(engine_quick):
+    e = engine_quick
+    act(e, "start_now"); vote(e, "d1", option=0); act(e, "stop")
+    e.clock.advance(30)
+    act(e, "clear")
+    assert e.session.state == "reading" and e.read_left_ms() == 10000 and not e.session.votes
+    assert len(events(e, "reading_started")) == 2
+
+
+def test_zero_reading_time_opens_voting_at_once(engine_quick0):
+    e = engine_quick0  # Next from the title page
+    assert e.session.state == "voting" and e.time_left_ms() == 20000 and e.read_left_ms() is None
+    assert not events(e, "reading_started")
+    assert events(e, "voting_started")[-1]["by"] == "presenter"
+    act(e, "stop"); act(e, "next")  # Next from a question
+    assert e.current.id == "q2" and e.session.state == "voting" and e.time_left_ms() == 20000
+    act(e, "stop"); act(e, "clear")
+    assert e.session.state == "voting" and e.time_left_ms() == 20000
+    act(e, "stop"); act(e, "prev")
+    assert e.current.id == "q1" and e.session.state == "idle"
     act(e, "start")
-    assert e.session.state == "reading"
+    assert e.session.state == "voting" and e.time_left_ms() == 20000
+    with pytest.raises(ActionError) as err:
+        act(e, "start_now")
+    assert err.value.code == "not_allowed"
 
 
 def test_check_deadline_does_both_steps_at_once(engine_quick):
@@ -774,8 +797,8 @@ def test_session_opens_at_round_trips():
 
 def test_double_start_on_idle_quick_fire_keeps_reading(engine_quick):
     e = engine_quick
-    act(e, "start_now"); act(e, "stop"); act(e, "clear")
-    sid = e.session.id
+    act(e, "start_now"); act(e, "stop"); act(e, "next"); act(e, "start_now"); act(e, "stop"); act(e, "prev")
+    sid = e.session.id  # q1, idle
     e.action("start", sid)
     with pytest.raises(ActionError) as err:
         e.action("start", sid)  # the double tap
@@ -786,7 +809,8 @@ def test_double_start_on_idle_quick_fire_keeps_reading(engine_quick):
 def test_start_now_only_while_reading(engine_quick, engine_timed):
     for e in (engine_timed, engine_quick):
         if e is engine_quick:
-            act(e, "start_now"); act(e, "stop"); act(e, "clear")  # idle
+            act(e, "start_now"); act(e, "stop"); act(e, "next"); act(e, "start_now"); act(e, "stop")
+            act(e, "prev")  # idle
         with pytest.raises(ActionError) as err:
             act(e, "start_now")
         assert err.value.code == "not_allowed"

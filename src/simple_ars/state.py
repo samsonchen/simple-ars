@@ -427,6 +427,8 @@ class Engine:
             self.players.drop_record(s.question_id)
             self._end_session("clear")
             self._new_session()
+            if self.current is not None and self.current.quick_fire:
+                self._begin_reading()  # Clear runs a quick-fire question again, as Next onto it does
         elif action in ("next", "prev"):
             if s.state == "voting":
                 raise ActionError("not_allowed")
@@ -458,9 +460,13 @@ class Engine:
         self._changed()
 
     def _begin_reading(self) -> None:
-        """Quick-fire: show the question for its reading time; check_deadline() then opens voting."""
+        """Quick-fire: show the question for its reading time; check_deadline() then opens voting.
+        A reading time of 0 opens voting at once, with no reading view in between."""
         s, q = self.session, self.current
         assert s is not None and q is not None and q.read_time is not None
+        if q.read_time == 0:
+            self._open_voting("presenter")
+            return
         s.state = "reading"
         s.opens_at = (self.clock() + timedelta(seconds=q.read_time)).isoformat(timespec="milliseconds")
         self.sink.event("reading_started", session_id=s.id, question_id=s.question_id, read_time=q.read_time)

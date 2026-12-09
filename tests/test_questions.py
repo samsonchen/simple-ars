@@ -268,12 +268,21 @@ def test_time_limit_pair_parsed():
     assert (q.read_time, q.time_limit, q.quick_fire) == (10, 20, True)
     q = parse_questions(base + "    time_limit: 20\n")[0].questions[0]
     assert (q.read_time, q.time_limit, q.quick_fire) == (None, 20, False)
-    for ok in ("[3, 5]", "[60, 600]"):
+    for ok in ("[0, 20]", "[3, 5]", "[60, 600]"):
         assert parse_questions(base + f"    time_limit: {ok}\n")[0].questions[0].quick_fire
     msg = ("time_limit must be one number (seconds to answer, 5 to 600) or two: "
-           "[seconds to read, 3 to 60, seconds to answer, 5 to 600]")
-    for bad in ("[5]", "[5, 20, 30]", "[2, 20]", "[5, true]", "[]", "[61, 20]", "[5, 4]", "[5, 601]", "[5.5, 20]",
+           "[seconds to read, 0 to 60, seconds to answer, 5 to 600]")
+    for bad in ("[5]", "[5, 20, 30]", "[-1, 20]", "[5, true]", "[]", "[61, 20]", "[5, 4]", "[5, 601]", "[5.5, 20]",
                 '["5", 20]'):
         out = errs(base + f"    time_limit: {bad}\n")
         assert f"question 'q1': {msg}" in out, bad
     assert "from 5 to 600" in errs(base + "    time_limit: 4\n")
+
+
+def test_quick_fire_zero_reading_warns_on_short_answer_time():
+    base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
+    q, warnings = parse_questions(base + "    time_limit: [0, 5]\n")
+    assert q.questions[0].read_time == 0 and q.questions[0].quick_fire
+    assert any("phones may arrive 1-3 s late" in w for w in warnings)
+    for quiet in ("[0, 10]", "[3, 5]", "5"):
+        assert not any("phones may arrive" in w for w in parse_questions(base + f"    time_limit: {quiet}\n")[1]), quiet

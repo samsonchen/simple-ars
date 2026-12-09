@@ -50,7 +50,7 @@ class Question:
     sort_answers: str = ""  # AI instruction for ordering revealed text answers; "" = no sort
     time_limit: int | None = None  # seconds (5-600) after which the vote stops by itself
     answer: int | None = None  # quiz: 0-based index of the correct option (choice questions only)
-    read_time: int | None = None  # quick-fire: seconds (3-60) to read before voting opens by itself
+    read_time: int | None = None  # quick-fire: seconds (0-60) to read before voting opens by itself; 0 opens it at once
 
     @property
     def quick_fire(self) -> bool:
@@ -247,11 +247,14 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
             if qtype == "scoreboard":
                 errors.append(f"{label}: time_limit is not allowed on a scoreboard")
             elif isinstance(value, list):
-                if len(value) == 2 and _whole(value[0], 3, 60) and _whole(value[1], 5, 600):
+                if len(value) == 2 and _whole(value[0], 0, 60) and _whole(value[1], 5, 600):
                     read_time, time_limit = value
+                    if read_time == 0 and time_limit < 10:
+                        warnings.append(f"{label}: time_limit [0, {time_limit}] opens voting the moment you press "
+                                        "Next; phones may arrive 1-3 s late, so guests get less time to answer")
                 else:
                     errors.append(f"{label}: time_limit must be one number (seconds to answer, 5 to 600) or two: "
-                                  "[seconds to read, 3 to 60, seconds to answer, 5 to 600]")
+                                  "[seconds to read, 0 to 60, seconds to answer, 5 to 600]")
             elif _whole(value, 5, 600):
                 time_limit = value
             else:
