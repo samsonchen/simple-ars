@@ -32,7 +32,7 @@ uv run --with playwright python tools/phone_recovery_check.py   # phone page ret
 
 `--no-tunnel` (same-Wi-Fi, binds 0.0.0.0) is the easiest mode for local testing. Package layout is in design-plan §2.
 
-Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv run python tools/release.py [patch|minor|major]`; it writes each version's `CHANGELOG.md` section from the commit subjects since the last `Release X.Y.Z` commit, so write commit subjects in plain words that make sense to people running simple_ars. Bigger changes may also get a hand-written line under `## Unreleased`.
+Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv run python tools/release.py [patch|minor|major]`; it writes each version's `CHANGELOG.md` section from the commit subjects since the last `Release X.Y.Z` commit (summed up by `claude -p`, full list folded below; `--no-ai` for the plain list), so write commit subjects in plain words that make sense to people running simple_ars. Bigger changes may also get a hand-written line under `## Unreleased`.
 
 ## Architecture (big picture)
 
