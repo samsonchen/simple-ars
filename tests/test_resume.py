@@ -11,7 +11,7 @@ from simple_ars.questions import parse_questions
 from simple_ars.state import Engine, make_token
 from simple_ars.storage import NullStorage, RunStorage, latest_run
 
-from conftest import NAMED, SAMPLE
+from conftest import NAMED, SAMPLE, TIMED
 
 
 def act(e, action):
@@ -269,3 +269,20 @@ def test_players_survive_resume(engine_named):
     assert [(g.name, g.number, g.check) for g in e2.players.guests.values()] == [("Amy", 1, "ok"), ("Bo", 2, "rejected")]
     assert set(e2.players.records["q1"]["entries"]) == {"d1"}
     assert e2.display("d2") == "Guest 2"
+
+
+def test_resume_keeps_deadline(engine_timed):
+    act(engine_timed, "start")
+    engine_timed.clock.advance(8)
+    e, _ = restart(engine_timed, TIMED)
+    e.clock = engine_timed.clock
+    assert e.time_left_ms() == 12000
+
+
+def test_resume_after_deadline_stops_on_first_check(engine_timed):
+    act(engine_timed, "start")
+    e, _ = restart(engine_timed, TIMED)
+    e.clock = engine_timed.clock
+    e.clock.advance(21)
+    assert e.check_deadline() is True
+    assert e.session.state == "stopped"

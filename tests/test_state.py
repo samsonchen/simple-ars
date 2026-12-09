@@ -573,3 +573,83 @@ def test_scores_csv_has_correct_column(engine_quiz_named, sink):
     e.shutdown()
     assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "correct", "total_seconds"]
     assert sink.files["scores.csv"][1][3:6] == [1, 1, 1]
+
+
+# ---- timed questions ----
+
+def test_start_sets_deadline_and_time_left(engine_timed, engine):
+    e = engine_timed
+    act(e, "start")
+    assert e.session.deadline is not None
+    assert e.time_left_ms() == 20000
+    e.clock.advance(5.5)
+    assert e.time_left_ms() == 14500
+    act(engine, "start")  # no time_limit
+    assert engine.session.deadline is None and engine.time_left_ms() is None
+
+
+def test_time_stop_after_grace(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(20.9)
+    assert e.check_deadline() is False and e.session.state == "voting"
+    e.clock.advance(0.1)
+    v = e.v
+    assert e.check_deadline() is True and e.session.state == "stopped" and e.v > v
+    stops = [x for x in e.sink.events if x["type"] == "voting_stopped"]
+    assert len(stops) == 1 and stops[0]["by"] == "time"
+
+
+def test_time_stop_records_the_round_in_a_named_run(engine_timed_named):
+    n = engine_timed_named
+    n.set_name("d1", "Amy")
+    act(n, "start")
+    vote(n, "d1", option=0)
+    n.clock.advance(21)
+    assert n.check_deadline() is True
+    types = [x["type"] for x in n.sink.events]
+    assert types.count("round_recorded") == 1
+    assert n.players.guests["d1"]
+
+
+def test_vote_in_grace_is_accepted_after_is_not_open(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(20.5)
+    vote(e, "d1", option=0)
+    e.clock.advance(0.5)
+    with pytest.raises(VoteError) as err:
+        vote(e, "d2", option=1)
+    assert err.value.code == "not_open"
+    assert e.session.state == "stopped"
+
+
+def test_time_stop_then_presenter_stop_is_not_allowed(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(21)
+    e.check_deadline()
+    with pytest.raises(ActionError) as err:
+        act(e, "stop")
+    assert err.value.code == "not_allowed"
+    assert len([x for x in e.sink.events if x["type"] == "voting_stopped"]) == 1
+
+
+def test_presenter_stop_early(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(3)
+    act(e, "stop")
+    assert [x for x in e.sink.events if x["type"] == "voting_stopped"][-1]["by"] == "presenter"
+    e.clock.advance(100)
+    assert e.check_deadline() is False
+
+
+def test_clear_and_start_gives_fresh_deadline(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    act(e, "stop")
+    act(e, "clear")
+    e.clock.advance(100)
+    act(e, "start")
+    assert e.time_left_ms() == 20000

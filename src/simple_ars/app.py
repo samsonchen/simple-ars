@@ -180,6 +180,8 @@ def create_app(engine: Engine) -> FastAPI:
         if device is None:
             device = new_device = new_device_id()
         want_ui = request.query_params.get("ui") == "1"
+        async with lock:
+            engine.check_deadline()
         etag = f'"{engine.v}-{device}"'
         if not want_ui and new_device is None and from_cookie and _not_modified(request, etag):
             return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
@@ -194,6 +196,9 @@ def create_app(engine: Engine) -> FastAPI:
             "named": engine.named,
             "me": me(engine, device),
         }
+        left = engine.time_left_ms() if status == "voting" else None
+        if left is not None:
+            body["time_left_ms"] = left
         you = engine.quiz_result(q, device)
         if you is not None:
             body["you"] = you
@@ -278,6 +283,8 @@ def create_app(engine: Engine) -> FastAPI:
     async def presenter_state(request: Request) -> Response:
         if not check_key(request):
             return _json({"error": "forbidden"}, 403)
+        async with lock:
+            engine.check_deadline()
         etag = f'"{engine.v}"'
         if _not_modified(request, etag):
             return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
@@ -414,6 +421,8 @@ def presenter_payload(engine: Engine) -> dict:
             "hide_results": q.hide_results,
             "token": token,
             "quiz": quiz,
+            "time_limit": q.time_limit,
+            "time_left_ms": engine.time_left_ms(),
             **({"answer": q.answer} if quiz and s is not None and s.state == "stopped" else {}),
         },
         "session": session,

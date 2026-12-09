@@ -11,7 +11,9 @@ import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from .cloud import raw_term, raw_terms
@@ -23,6 +25,7 @@ from .storage import now_iso
 
 TEXT_MAX = 140
 MAX_SORT_TRIES = 2  # a sort call and one retry, then "Couldn't sort"
+GRACE_SECONDS = 1.0  # votes are still accepted this long after a timed question's deadline (slow phones)
 TITLE = -1  # current_index of the title page (no question, no session)
 
 
@@ -69,6 +72,7 @@ class Session:
     state: str = "idle"  # idle | voting | stopped
     started_at: str | None = None
     stopped_at: str | None = None
+    deadline: str | None = None  # ISO time the vote ends by itself (questions with time_limit)
     votes: dict[str, Vote] = field(default_factory=dict)
     hidden_terms: set[str] = field(default_factory=set)
     grouping: dict | None = None  # last good AI grouping (grouping.sanitize output), text questions only
@@ -83,6 +87,7 @@ class Session:
             "state": self.state,
             "started_at": self.started_at,
             "stopped_at": self.stopped_at,
+            "deadline": self.deadline,
             "votes": [vars(v) for v in self.votes.values()],
             "hidden_terms": sorted(self.hidden_terms),
             "grouping": self.grouping,
@@ -99,6 +104,7 @@ class Session:
             state=d["state"],
             started_at=d.get("started_at"),
             stopped_at=d.get("stopped_at"),
+            deadline=d.get("deadline"),
             hidden_terms=set(d.get("hidden_terms", [])),
             grouping=d.get("grouping"),
             ai_failures=d.get("ai_failures", 0),
@@ -161,6 +167,7 @@ class Engine:
         self.current_index = TITLE  # the run opens on the title page
         self.session_counter = 0
         self.session: Session | None = None
+        self.clock: Callable[[], datetime] = lambda: datetime.now().astimezone()  # tests replace it
         self.v = 1
         # Shown on the presenter screen; set by tunnel / AI / reload code.
         self.public_url: str | None = None
@@ -395,15 +402,13 @@ class Engine:
                 raise ActionError("not_allowed")
             s.state = "voting"
             s.started_at = now_iso()
+            limit = self.current.time_limit if self.current is not None else None
+            s.deadline = (self.clock() + timedelta(seconds=limit)).isoformat(timespec="milliseconds") if limit else None
             self.sink.event("voting_started", session_id=s.id, question_id=s.question_id)
         elif action == "stop":
             if s.state != "voting":
                 raise ActionError("not_allowed")
-            s.state = "stopped"
-            s.stopped_at = now_iso()
-            self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes))
-            if self.players.record_round(s):
-                self.sink.event("round_recorded", session_id=s.id, question_id=s.question_id, entries=len(s.votes))
+            self._stop("presenter")
         elif action == "clear":
             if s.state != "stopped":
                 raise ActionError("not_allowed")
@@ -438,6 +443,33 @@ class Engine:
             raise ActionError("invalid")
         self._changed()
 
+    def _stop(self, by: str) -> None:
+        """End the vote (by "presenter" or "time"). The caller calls _changed()."""
+        s = self.session
+        assert s is not None
+        s.state = "stopped"
+        s.stopped_at = now_iso()
+        self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes), by=by)
+        if self.players.record_round(s):
+            self.sink.event("round_recorded", session_id=s.id, question_id=s.question_id, entries=len(s.votes))
+
+    def check_deadline(self) -> bool:
+        """Stop a timed vote once its deadline and the grace have passed. True if it stopped."""
+        s = self.session
+        if s is None or s.state != "voting" or not s.deadline:
+            return False
+        if self.clock() < datetime.fromisoformat(s.deadline) + timedelta(seconds=GRACE_SECONDS):
+            return False
+        self._stop("time")
+        self._changed()
+        return True
+
+    def time_left_ms(self) -> int | None:
+        s = self.session
+        if s is None or s.state != "voting" or not s.deadline:
+            return None
+        return max(0, int((datetime.fromisoformat(s.deadline) - self.clock()).total_seconds() * 1000))
+
     # ---- voting ----------------------------------------------------------
 
     def status_for(self, q: Question) -> str:
@@ -463,6 +495,7 @@ class Engine:
         text: Any = None,
         ip: str | None = None,
     ) -> None:
+        self.check_deadline()
         s = self.session
         if s is None or self.current is None or q.id != self.current.id:
             raise VoteError("not_open")

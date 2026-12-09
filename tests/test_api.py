@@ -671,3 +671,35 @@ def test_audience_css_uses_on_accent_var():
     assert not re.search(r"(?<![-\w])color:\s*#fff(fff)?\b", rules, re.I)
     assert "color: var(--on-accent)" in rules
     assert "var(--font)" in rules
+
+
+def test_time_left_in_presenter_and_phone_state(engine_timed):
+    app = create_app(engine_timed)
+    t = tok(engine_timed, "q1")
+    c = phone(app)
+    p = presenter(app)
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] == 20 and q["time_left_ms"] is None
+    assert "time_left_ms" not in c.get(f"/api/q/{t}/state").json()
+    act(app, "start")
+    engine_timed.clock.advance(2)
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] == 20 and q["time_left_ms"] == 18000
+    assert c.get(f"/api/q/{t}/state").json()["time_left_ms"] == 18000
+
+
+def test_no_time_left_without_time_limit(engine):
+    app = create_app(engine)
+    act(app, "start")
+    q = presenter(app).get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] is None and q["time_left_ms"] is None
+    assert "time_left_ms" not in phone(app).get(f"/api/q/{tok(engine, 'q1')}/state").json()
+
+
+def test_state_request_after_grace_shows_stopped(engine_timed):
+    app = create_app(engine_timed)
+    act(app, "start")
+    engine_timed.clock.advance(21)
+    body = phone(app).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
+    assert body["status"] == "stopped" and "time_left_ms" not in body
+    assert presenter(app).get("/api/presenter/state").json()["session"]["state"] == "stopped"
