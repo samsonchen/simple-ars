@@ -111,7 +111,7 @@ questions:
 
 ## The samples
 
-Three samples, each in English and in Traditional Chinese (Taiwan), so six files in all. Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
+Four samples, each in English and in Traditional Chinese (Taiwan), so eight files in all. Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
 
 | File | For |
 |---|---|
@@ -121,6 +121,8 @@ Three samples, each in English and in Traditional Chinese (Taiwan), so six files
 | `sample-party.zh-TW.yaml` | The same party game in Traditional Chinese. |
 | `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`, a theme without a logo, and all three timing kinds: timed (`20`), quick-fire (`[5, 20]`) and a speed round (`[0, 20]`). |
 | `sample-quiz.zh-TW.yaml` | The same quiz in Traditional Chinese. |
+| `sample-pop-culture.yaml` | A named pop-culture quiz night (happy US moments, 1995–2005): every question quick-fire (`[3, 10]`) or a speed round (`[0, 15]`), a word cloud, two scoreboards, a theme without a logo. |
+| `sample-pop-culture.zh-TW.yaml` | The same kind of quiz night about Taiwan, in Traditional Chinese (its own questions, not a translation). |
 
 Never write over a sample; save a new file.
 

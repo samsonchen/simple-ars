@@ -582,7 +582,7 @@ Manrope has no CJK glyphs, so Chinese falls back to PingFang TC (macOS/iOS) or N
 - Rate limit votes: 10 per device per minute, and 60 per IP per second, as a sanity cap against scripts (not a vote rule).
 - Request body limit: 2 KB on vote endpoints.
 - No HTML from users is ever rendered: `textContent` only, and the cloud library is given plain strings.
-- `runs/` and any `questions/*.yaml` the user adds are gitignored. Only the three samples, `questions/sample.yaml`, `questions/sample-party.yaml` and `questions/sample-quiz.yaml`, are committed.
+- `runs/` and any `questions/*.yaml` the user adds are gitignored. Only the samples are committed: `questions/sample.yaml`, `questions/sample-party.yaml`, `questions/sample-quiz.yaml` and `questions/sample-pop-culture.yaml`, each with a `.zh-TW.yaml` version.
 - No secrets are committed. There are none to commit: no API keys are used.
 
 ## 14. Testing

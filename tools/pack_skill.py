@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack the /make-ars-questions skill and the six sample question files (and the two party logos) into a zip
+"""Pack the /make-ars-questions skill and the eight sample question files (and the two party logos) into a zip
 for the website. Standard library only (runs on the Pages runner's python3).
 
     python3 tools/pack_skill.py [--out PATH]
@@ -20,6 +20,8 @@ SAMPLES = (
     "sample-party.zh-TW.yaml",
     "sample-quiz.yaml",
     "sample-quiz.zh-TW.yaml",
+    "sample-pop-culture.yaml",
+    "sample-pop-culture.zh-TW.yaml",
 )
 LOGOS = ("sample-party.svg", "sample-party.zh-TW.svg")
 DEFAULT_OUT = ROOT / "site" / "downloads" / f"{NAME}.zip"

@@ -170,6 +170,8 @@ questions/*.yaml
 !questions/sample.zh-TW.yaml
 !questions/sample-party.zh-TW.yaml
 !questions/sample-quiz.zh-TW.yaml
+!questions/sample-pop-culture.yaml
+!questions/sample-pop-culture.zh-TW.yaml
 questions/logos/*
 !questions/logos/sample-party.svg
 !questions/logos/sample-party.zh-TW.svg
