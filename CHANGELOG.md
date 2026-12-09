@@ -6,12 +6,102 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
-- Quick-fire questions: write `time_limit: [5, 20]` (seconds to read, 0 to 60, then seconds to answer, 5 to 600; 0 makes a speed round: "Next: Speed round" opens voting at once). Press "Next: Quick-fire" and the question shows with a "Voting starts in" countdown on the projector and phones, then voting opens and stops by itself; [Start Vote] opens it early, and [Clear Vote] runs the question again from the reading time. The quiz and party samples show both forms, and `/make-ars-questions` can add it.
-- Timed questions: add `time_limit` (whole seconds, 5 to 600) to a choice or text question. A countdown shows on the projector and on every phone, and the vote stops by itself at zero (1 second of grace for slow phones); Stop Vote still ends it early. The quiz and party samples use it, and `/make-ars-questions` can add it.
-- `/make-ars-questions` now asks first, one question at a time with a suggested answer: named or anonymous, language, look, and anything in particular to cover.
-- Your own look: an optional `theme:` block in the question file sets the accent, background and text colors, a font style (`sans`, `serif`, `rounded`) and a logo for the projector and the phones. Ask `/make-ars-questions` to pick one. Colors that are hard to read only give a warning; files without `theme:` look as before. The party and quiz samples show a theme.
-- Easier question files: ask Claude. The `/make-ars-questions` skill writes a talk, party game or quiz file with you, from a description or step by step; it comes with the repo for Claude Code and is a zip download on the website for Claude Desktop, claude.ai and Cowork. `uv run simple-ars --check FILE` checks a file without starting anything.
-- Quizzes: add `answer:` to a choice question (the option's number, or its exact text). The projector hides the bars while voting and marks the correct option after Stop, each phone shows its own result, points count correct answers only, and `answers.csv` and `scores.csv` get a `correct` column. Try `questions/sample-quiz.yaml`.
+## 1.1.0 — 2026-12-09
+
+### New
+
+- Quick-fire questions: write `time_limit: [5, 20]` (seconds to read, 0 to 60, then seconds to answer, 5 to 600). A `0` reading time makes a speed round: "Next: Speed round" opens voting at once, so the host can announce it before anyone sees the question. Press "Next: Quick-fire" and the question shows with a "Voting starts in" countdown on the projector and phones. Then voting opens and stops by itself. [Start Vote] opens it early, and [Clear Vote] runs the question again from the reading time. The quiz and party samples show both forms, and `/make-ars-questions` can add it.
+- Timed questions: add `time_limit` (whole seconds, 5 to 600) to a choice or text question. A countdown shows on the projector and on every phone, and the vote stops by itself at zero (1 second of grace for slow phones). Stop Vote still ends it early. The projector shows the time limit under the question, then the time left with a shrinking bar. Phones show the limit before voting starts. The quiz and party samples use it, and `/make-ars-questions` can add it.
+- Quizzes: add `answer:` to a choice question (the option's number, or its exact text). The projector hides the bars while voting and marks the correct option after Stop. Each phone shows its own result: "Correct!" or the right answer. Points count correct answers only, and ties go to the faster total time. Text questions and questions without an `answer:` never count as correct. `answers.csv` and `scores.csv` get a `correct` column. Try `questions/sample-quiz.yaml`.
+- Your own look: an optional `theme:` block in the question file sets the accent, background and text colors, a font style (`sans`, `serif`, `rounded`) and a logo for the projector and the phones. Ask `/make-ars-questions` to pick one. Colors that are hard to read only give a warning, and `--check` warns too. Files without `theme:` look as before. The party and quiz samples show a theme, and the wedding sample has a logo.
+- Easier question files: ask Claude. The `/make-ars-questions` skill writes a talk, party game or quiz file with you, from a description or step by step. It comes with the repo for Claude Code and is a zip download on the website for Claude Desktop, claude.ai and Cowork. `uv run simple-ars --check FILE` checks a file without starting anything.
+- `/make-ars-questions` now asks first, one question at a time with a suggested answer: named or anonymous, language, look, and anything in particular to cover. It always changes Simplified Chinese to Traditional, with your OK.
+- Samples in Traditional Chinese: `questions/sample.zh-TW.yaml`, `sample-party.zh-TW.yaml` and `sample-quiz.zh-TW.yaml`. Each sample file now explains every question-file setting at the top.
+- The website has a Party games section with screenshots and quiz results, and shows quizzes and making questions with Claude among its features.
+
+### Changed
+
+- Party games and quizzes: guests can fix their name on the title page and see right away if it is turned down. They can change it only while the title page is up. Latecomers still pick one when they join.
+- The presenter screen shows the options while voting on quiz and `hide_results` questions, still without results.
+- Phones show a space between English and Chinese in the name line.
+
+### Fixed
+
+- Quick-fire questions: a double click or double tap on Start can't skip the reading time. Phones open the vote right when the countdown ends.
+- Timed questions: the timer keeps running after a rare error, and a phone clears its countdown on an unknown question.
+- A wrong `font` value in `theme:` gives an error instead of a crash.
+
+<details>
+<summary>All commits (66)</summary>
+
+- Website: a Party games section with screenshots of the guest list, fastest guests, scoreboard and phone name box (English and Chinese) (0005127)
+- README: party games, and which sample question file to start from (33518f2)
+- Docs: the quiz plan also updates the website's Party games section and screenshots (e7b522d)
+- Question files: choice questions can have a correct answer (a92cfae)
+- Quiz: points for correct answers, ties to the faster total time, and a correct column in the CSVs (e9e2d94)
+- Quiz: text questions and questions without an answer never count as correct (60d06d5)
+- Quiz: after Stop each phone gets its own result, and the projector gets the correct answer (ed0bffc)
+- Quiz screens: phones show "Correct!" or the right answer after Stop, and the projector marks the correct option (ffe6591)
+- Docs: quiz questions with a correct answer, and a separate quiz sample (8825e63)
+- Website: quiz results in the Party games section (8ddf601)
+- Docs: fix a repeated item in the product plan's non-goals (40249b2)
+- Phones: a space between English and Chinese in the name line; tidy a projector style; test quiz scoreboard order (1cf2b37)
+- Docs: the quiz is on main (c293615)
+- Samples and docs in English only, for international users (the Chinese website is unchanged) (f2865b7)
+- Samples in Traditional Chinese: questions/sample.zh-TW.yaml, sample-party.zh-TW.yaml and sample-quiz.zh-TW.yaml; the Chinese website points to them (72dc0a1)
+- Docs: design for one Claude skill that writes a presenter's question file (d2ad82f)
+- Docs: the question-file skill is named make-ars-questions (3b2e508)
+- Docs: build plan for the /make-ars-questions skill and simple-ars --check (009de7b)
+- New: simple-ars --check FILE checks a question file and exits without starting anything (d50f97d)
+- New: the /make-ars-questions skill writes a question file with you, by description or step by step (a4c4036)
+- Skill: Simplified Chinese is always changed to Traditional, with the presenter's OK; tighter skill tests (58dffd1)
+- Website: the deploy packs the /make-ars-questions skill into a zip to download (432e08a)
+- Website, README and manual: the easy way to make a question file is to ask Claude with /make-ars-questions (a295d5d)
+- Skill and docs: Cowork saves the file directly; the skill checks by hand when the app isn't reachable (fea06a6)
+- Website and README: the quick start with the samples comes first, then making your own questions with Claude (d62ad9f)
+- Website: What it's for shows eight features in two even rows, including quizzes and making questions with Claude (37d3085)
+- Design: presenter themes (colors, font style, logo) in the question file (077e767)
+- Design: the app warns about hard-to-read theme colors but always starts (629ed96)
+- Plan: presenter themes (5a35ab9)
+- New: a theme: block in the question file sets colors, a font style and a logo; --check warns about hard-to-read colors (0dcd7e9)
+- Theme: a wrong font value gives an error instead of a crash (91c4fa7)
+- The app serves the theme's colors and logo once per phone, cached for the whole talk (13c0695)
+- Presenter screen and phones show the theme's colors, font style and logo (6a4ff69)
+- Samples: the party game and quiz samples show their own themes; the wedding sample has a logo (23168fd)
+- Skill: /make-ars-questions can pick a theme (colors, font style, logo) that reads well (f57bf7e)
+- README, manual and website: how to give the screens your own colors, font style and logo (fb427df)
+- Themes: safer color suggestions in the skill and manual, and a clearer fix for look-alike color warnings (29d1cae)
+- Party games and quizzes: guests can change their name only while the title page is up; latecomers still pick one when they join (a90b1e1)
+- Party games and quizzes: on the title page, guests can fix their name and see right away when it is turned down (733417f)
+- Samples: each sample file now explains every question-file setting at the top, in its own language (b4c07ab)
+- Notes: themes and the name rule are on main (55f093f)
+- Design: questions can have a time limit that stops the vote by itself, with a countdown on the screen and on phones (c1c04c9)
+- Plan: build timed questions in four steps (b9e3184)
+- Question files: a question can have a time_limit in seconds (5 to 600) (fb59114)
+- Timed questions: the vote stops by itself when the time is up (1 second of grace for slow phones) (9db1b22)
+- Timed questions: a countdown on the presenter screen and on every phone (d706d57)
+- Skill: /make-ars-questions asks about names, language, look and must-have questions first, one at a time, with a suggested answer (0403fbf)
+- Timed questions: the samples, the skill and the docs explain time_limit (b066526)
+- Timed questions: the timer keeps running after a rare error, and a phone clears its countdown on an unknown question (6ee5e89)
+- Timed questions: the projector says the time limit under the question, then shows the time left with a shrinking bar; phones show the limit before voting starts (b46c149)
+- Design: quick-fire questions get reading time, then open and close voting by themselves (a784301)
+- Plan: build quick-fire questions in three steps (4890e16)
+- Quick-fire questions: time_limit: [read, answer] gives reading time, then voting opens and closes by itself (4245c12)
+- Quick-fire questions: a double-tapped Start can't skip the reading time, and actions see a time limit that just ran out (6a9173f)
+- Quick-fire questions: the Next button warns the room, and the projector and phones count down the reading time (51e1f51)
+- Quick-fire questions: samples, the skill and the docs explain time_limit: [read, answer] (49a7a3a)
+- Docs: the design plan's state machine includes quick-fire reading time (15d9d8e)
+- Quick-fire questions: a double click can't skip the reading time, and phones open the vote right when the countdown ends (25c684a)
+- Docs: decisions.md names the Start now button for quick-fire questions (cda4a7c)
+- Docs: timed and quick-fire questions are on main (7a0afe2)
+- Quick-fire questions: a reading time of 0 opens voting at once, and Clear Vote runs the question again from the reading time (d371577)
+- Quiz samples: the last question is quick-fire with no reading time, time_limit: [0, 20] (d3830ba)
+- Speed round: a quick-fire question with no reading time is called a speed round, so the host can announce it before anyone sees the question (d601577)
+- The presenter screen shows the options while voting on quiz and hide_results questions, still without results (bba9c83)
+- Release script: claude -p sums up the changelog section, with the full commit list folded below (625c2e5)
+- Tests: release script test loads the script safely (496f44a)
+
+</details>
 
 ## 1.0.0 — 2026-12-07
 
