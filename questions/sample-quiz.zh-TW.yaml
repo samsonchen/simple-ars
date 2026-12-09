@@ -48,6 +48,8 @@
 #   subtitle：      選填。第二行，例如翻譯。
 #   options：       只限選擇題，而且必填。2 到 8 個選項。
 #   hide_results：  true：按下「停止投票」前，講者畫面只顯示回答人數。
+#   time_limit：    選填，5 到 600 的整數秒數（選擇題與文字題）。投影畫面和手機會顯示倒數，
+#                  時間到自動停止投票；也可以提早按「停止投票」。
 #   answer：        只限選擇題。正確選項，可寫編號（2 = 第二個選項）或完全相同的選項文字。
 #                   寫了就成為測驗題：停止投票後，每支手機會看到自己是否答對，
 #                   得分只計算答對的題目。
@@ -80,6 +82,7 @@ questions:
       - "打開所有窗戶"
       - "去找起火原因"
     answer: 1           # 正確選項的編號（第一個 = 1）
+    time_limit: 20      # 秒；時間到自動停止投票
 
   - id: call-number
     type: choice
@@ -89,6 +92,7 @@ questions:
       - "119"
       - "165"
     answer: "119"       # 也可以直接寫正確選項的完整文字
+    time_limit: 20      # 秒；時間到自動停止投票
 
   - id: meeting-point
     type: choice
@@ -99,6 +103,7 @@ questions:
       - "指定的集合地點"
       - "直接回家"
     answer: 3
+    time_limit: 20      # 秒；時間到自動停止投票
 
   - id: lift
     type: choice
@@ -107,6 +112,7 @@ questions:
       - "搭電梯"
       - "走樓梯"
     answer: 2
+    time_limit: 20      # 秒；時間到自動停止投票
 
   - id: extinguisher
     type: choice
@@ -116,3 +122,4 @@ questions:
       - "二氧化碳"
       - "泡沫"
     answer: "二氧化碳"
+    time_limit: 20      # 秒；時間到自動停止投票

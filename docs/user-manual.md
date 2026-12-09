@@ -183,6 +183,7 @@ questions:
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
 | `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
+| `time_limit` | no | Choice and text questions only: whole seconds from 5 to 600. A countdown shows on the projector and on every phone, and the vote stops by itself at zero. See "Timed questions" in §4. |
 | `answer` | no | Choice questions only. The correct option: its number (`2` is the second option) or its exact text. Makes the question a quiz question; see "Quiz questions" in §4. |
 | `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
 
@@ -329,12 +330,23 @@ Each question has three states. Only the buttons allowed in that state are shown
 | Voting | Live results (or only the count, with `hide_results`) | Stop Vote |
 | Stopped | Final results | Clear Vote, ◀ Previous, Next ▶ |
 
+- A question with `time_limit` stops by itself; see "Timed questions" below.
 - When you go to a question, every phone with the page open moves to it by itself within about 2 seconds and waits for Start Vote. When you press Start Vote, phones can answer.
 - Each phone gets one vote per round.
 - **Clear Vote** needs two taps: the first changes it to "Tap again to clear". It starts a new round on the same question; everyone can vote again.
 - Leaving a question and coming back also starts a new round. Earlier rounds are kept in the results files.
 - ◀ Previous on question 1 goes back to the title page.
 - The same QR code and session code stay on screen on every question and in every state, so latecomers can join any time. They land on the question you are on.
+
+### Timed questions
+
+Add `time_limit` (whole seconds, 5 to 600) to a choice or text question, for example `time_limit: 20`. It is an error on a scoreboard.
+
+- When you press Start Vote, a countdown starts: large next to Stop Vote on the projector (the digits turn amber in the last 5 seconds), and a small line under the question on every phone ("12 s left", or "1:30 left" from 60 seconds). Phones show it whether or not the guest has answered.
+- At zero the server stops the vote by itself, exactly as if you had pressed Stop Vote. It waits 1 second after zero, so answers tapped at the last moment on a slow connection still count.
+- Stop Vote still ends the vote early. Clear Vote, then Start Vote, gives a fresh countdown.
+- `events.jsonl` records who stopped the vote: `by` is `presenter` or `time`.
+- With `--resume`, the deadline is kept: a question whose time ran out while simple_ars was closed is stopped at once.
 
 ### Text questions
 

@@ -49,6 +49,9 @@
 #   subtitle:      optional. A second line, e.g. a translation.
 #   options:       choice only, required there. 2 to 8 options.
 #   hide_results:  true: the presenter screen shows only the number of answers until Stop Vote.
+#   time_limit:    optional, whole seconds from 5 to 600 (choice and text). A countdown shows on
+#                  the screen and on phones; at zero the vote stops by itself. [Stop Vote] still
+#                  ends it early.
 #   answer:        choice only. The correct option, by number (2 = the second option) or its exact
 #                  text. Makes it a quiz question: after Stop each phone shows its own result, and
 #                  points count correct answers only.
@@ -81,6 +84,7 @@ questions:
       - "Open all the windows"
       - "Look for the cause"
     answer: 1           # the number of the correct option (first = 1)
+    time_limit: 20      # seconds; the vote stops by itself
 
   - id: extinguisher
     type: choice
@@ -90,6 +94,7 @@ questions:
       - "CO2"
       - "Foam"
     answer: "CO2"       # or write the correct option's text exactly
+    time_limit: 20      # seconds; the vote stops by itself
 
   - id: meeting-point
     type: choice
@@ -100,6 +105,7 @@ questions:
       - "The assembly point"
       - "Home"
     answer: 3
+    time_limit: 20      # seconds; the vote stops by itself
 
   - id: lift
     type: choice
@@ -108,6 +114,7 @@ questions:
       - "The lift"
       - "The stairs"
     answer: 2
+    time_limit: 20      # seconds; the vote stops by itself
 
   - id: drill
     type: choice
@@ -118,3 +125,4 @@ questions:
       - "Every year"
       - "Never"
     answer: 2
+    time_limit: 20      # seconds; the vote stops by itself

@@ -4,7 +4,7 @@
 #
 # ----------------------------------------------------------------------------------------------------
 # Every key a question file can use. Full reference: docs/user-manual.md §2.
-# Not used in this sample: audience, theme, type: scoreboard, answer.
+# Not used in this sample: audience, theme, type: scoreboard, answer, time_limit.
 # Check a file without starting anything: uv run simple-ars --check questions/my-file.yaml
 #
 # Top level
@@ -47,6 +47,9 @@
 #   subtitle:      optional. A second line, e.g. a translation.
 #   options:       choice only, required there. 2 to 8 options.
 #   hide_results:  true: the presenter screen shows only the number of answers until Stop Vote.
+#   time_limit:    optional, whole seconds from 5 to 600 (choice and text). A countdown shows on
+#                  the screen and on phones; at zero the vote stops by itself. [Stop Vote] still
+#                  ends it early.
 #   answer:        choice only. The correct option, by number (2 = the second option) or its exact
 #                  text. Makes it a quiz question: after Stop each phone shows its own result, and
 #                  points count correct answers only.

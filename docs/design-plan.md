@@ -91,11 +91,11 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, sort_answers?
+Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, time_limit? (5–600 s), sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|voting|stopped,
-            started_at?, stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
+            started_at?, deadline? (set at start when the question has time_limit), stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
             grouping: GroupingResult?, sorting: {order, picked, brief}?, sort_failures,
             version (int, bumped on every change)
 Vote        device_id, at, ip, option_index? | text?
@@ -128,8 +128,8 @@ Every move away from a question ends its session and logs it. Arriving at a ques
 
 | Action | Allowed in | Effect |
 |---|---|---|
-| `start` | idle | state → voting, `started_at` set |
-| `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass |
+| `start` | idle | state → voting, `started_at` set, and `deadline` = now + `time_limit` if the question has one |
+| `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass. Also done by the server itself, 1.0 s after `deadline` (`Engine.check_deadline`, run every 0.25 s and before each vote and state payload); `voting_stopped` carries `by: presenter | time` |
 | `clear` | stopped | log session end, new session (idle) on same question; removes the question's round record, so the next stopped round counts |
 | `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session |
 | `hide_term` | voting, stopped (text) | body adds `term`; add to `hidden_terms` |
@@ -156,6 +156,7 @@ questions:
     title: "Who should get the AI dividend, and why?"
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
     hide_results: false                # optional, default false
+    time_limit: 20                     # optional, choice and text only: whole seconds, 5–600 (§4.3)
     answer: 2                          # optional, choice only: 1-based option number or exact option text (quiz, §5.2)
     sort_answers: "pick the 3 most innovative answers"   # optional, text only, 1–200 chars (§8.8)
     cloud_language: bilingual          # optional, text only; default = language
@@ -215,12 +216,14 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
   "status": "idle | voting | stopped | not_current",
   "session_id": 17,
   "has_voted": false,
+  "time_left_ms": 12000,
   "current": {"token": "k3j9x2ab"},
   "ui": {"waiting": "...", "voted": "...", "...": "..."}
 }
 ```
 
 - `current` appears only when the presenter is on a different question or on the title page: `{token, title, state}`, with `token: null` and `state: "title"` on the title page. Phones move to `token` by themselves (changed 2026-12-02).
+- `time_left_ms` appears only while this question is voting and has a `time_limit` (`max(0, deadline − now)`). The phone counts down locally from it, corrected by half the request round trip, and re-syncs on every fresh reply; it never compares server times with its own clock. The server accepts votes for 1.0 s after zero (grace for slow phones).
 - `ui` is sent only when the client asks with `?ui=1` (first load), to keep poll replies small.
 - `v` is the global state version. The client sends `If-None-Match: "<v>-<device>"`, and the server replies `304` when nothing relevant changed.
 
@@ -239,7 +242,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 ### 6.3 Presenter API
 
-`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
+`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, `time_limit` and `time_left_ms` (null unless the question is voting with a deadline), the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
 
 `POST /api/presenter/action`: see [§4.3](#43-actions).
 

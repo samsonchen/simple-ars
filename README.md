@@ -36,6 +36,8 @@ Claude Code (or Antigravity) is optional. It runs only on the presenter's laptop
   - **Automatic hiding of abusive answers.** Every answer can reach the projector.
   - **Sorting the revealed answers** (`sort_answers`). They stay in the order they came in.
 
+Timed questions: add `time_limit: 20` (whole seconds, 5 to 600) to a choice or text question. A countdown shows on the projector and on every phone, and the vote stops by itself at zero; [Stop Vote] still ends it early.
+
 Tips: add `hide_results: true` to a text question so only the count shows until Stop, and check the answers under [Show answers] before revealing. Click a word in the cloud to hide it. Short "one word" questions give the best plain cloud.
 
 ## Quick start
