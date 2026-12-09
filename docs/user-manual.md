@@ -182,7 +182,7 @@ questions:
 | `title` | yes | The question. |
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
-| `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
+| `hide_results` | no | `true` shows the options and the response count, but no counts per option, until you press Stop Vote. |
 | `time_limit` | no | Choice and text questions only. One number: whole seconds to answer, 5 to 600; a countdown shows on the projector and on every phone, and the vote stops by itself at zero. Two numbers, `[5, 20]`: a quick-fire question, seconds to read (0 to 60) then seconds to answer (5 to 600). See "Timed questions" and "Quick-fire questions" in §4. |
 | `answer` | no | Choice questions only. The correct option: its number (`2` is the second option) or its exact text. Makes the question a quiz question; see "Quiz questions" in §4. |
 | `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
@@ -393,7 +393,7 @@ Add `answer:` to a choice question and it has a correct answer. Start from `ques
 ```
 
 - **The answer.** A number counts from 1. A text must be exactly one option's text. `answer:` on a text question or a scoreboard is an error ("answer is only for choice questions"), and so is a number outside 1 to the number of options.
-- **While voting.** The projector shows only the response count and "results after Stop", like `hide_results`, so nobody can see which option leads.
+- **While voting.** The projector shows the options (numbered, without bars), the response count and "results after Stop", like `hide_results`, so the room can read the options but nobody can see which one leads.
 - **After Stop Vote.** The correct option's bar is green, labeled "Correct". In a named file the "Fastest" panel reads "Fastest correct" and lists only guests who answered correctly.
 - **On phones.** After Stop, each phone shows only its own result: "Correct! 3.1 s", "Not this time. The answer was: …", or "You didn't answer this one. The answer was: …". In a named file it adds "You're #2 · 3 points". Phones never show counts, bars or other guests' names.
 - **Points.** If any question in the file has an `answer:`, points are correct answers only. Ties go to the lower total time over the correct answers, then to the guest who answered more. Text questions and choice questions without `answer:` never score. A file with no `answer:` keeps the old rule: one point per answered question. The scoreboard works as described under "Party games" below, but anonymous quiz files have no scoreboard; the result is on each phone and in the files.
