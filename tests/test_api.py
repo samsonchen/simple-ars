@@ -318,6 +318,17 @@ def test_rename_is_409_during_questions(client_named, engine_named):
     assert c.post("/api/name", json={"name": "Amelia"}).status_code == 200
 
 
+def test_current_carries_me_in_named_runs(client_named, engine_named):
+    engine_named.action("prev", engine_named.session.id)  # title page
+    c = phone(client_named)
+    assert c.get("/api/current").json()["me"] is None
+    c.post("/api/name", json={"name": "Amy"})
+    assert c.get("/api/current").json()["me"] == {"name": "Amy", "rejected": False, "can_change": True}
+    did = next(iter(engine_named.players.guests))
+    engine_named.names_checked([(did, "Amy", "rejected", "rude")], 0.1)
+    assert c.get("/api/current").json()["me"]["rejected"] is True  # the landing page asks for another name
+
+
 def test_anonymous_state_has_no_me(app, engine):
     c = phone(app)
     s = c.get(f"/api/q/{tok(engine, 'q1')}/state").json()
