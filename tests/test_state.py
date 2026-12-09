@@ -668,7 +668,7 @@ def test_next_onto_quick_fire_starts_reading(engine_quick):
     assert events(e, "reading_started")[-1]["question_id"] == "q1"
     e.clock.advance(4)
     assert e.read_left_ms() == 6000
-    act(e, "start"); act(e, "stop"); act(e, "next")  # Next from a question
+    act(e, "start_now"); act(e, "stop"); act(e, "next")  # Next from a question
     assert e.current.id == "q2" and e.session.state == "reading" and e.read_left_ms() == 10000
     assert len(events(e, "reading_started")) == 2
 
@@ -683,7 +683,7 @@ def test_no_reading_on_plain_or_untimed_questions(engine_timed, engine):
 
 def test_reading_blocks_navigation_and_votes(engine_quick):
     e = engine_quick
-    for action in ("next", "prev", "stop", "clear", "hide_term", "unhide_term"):
+    for action in ("start", "next", "prev", "stop", "clear", "hide_term", "unhide_term"):
         with pytest.raises(ActionError) as err:
             act(e, action, **({"term": "x"} if "term" in action else {}))
         assert err.value.code == "not_allowed", action
@@ -695,7 +695,7 @@ def test_reading_blocks_navigation_and_votes(engine_quick):
 
 def test_double_next_onto_quick_fire_never_skips_it(engine_quick):
     e = engine_quick
-    act(e, "start"); act(e, "stop")
+    act(e, "start_now"); act(e, "stop")
     sid = e.session.id
     e.action("next", sid)
     with pytest.raises(ActionError) as err:
@@ -734,7 +734,7 @@ def test_vote_opens_voting_when_reading_is_over(engine_quick):
 def test_start_during_reading_opens_now(engine_quick):
     e = engine_quick
     e.clock.advance(3)
-    act(e, "start")
+    act(e, "start_now")
     assert e.session.state == "voting" and e.time_left_ms() == 20000
     assert events(e, "voting_started")[-1]["by"] == "presenter"
     e.clock.advance(10)
@@ -743,14 +743,14 @@ def test_start_during_reading_opens_now(engine_quick):
 
 def test_prev_and_clear_land_idle_then_start_reads(engine_quick):
     e = engine_quick
-    act(e, "start"); act(e, "stop"); act(e, "next")  # q2 reading
-    act(e, "start"); act(e, "stop"); act(e, "prev")  # back to q1
+    act(e, "start_now"); act(e, "stop"); act(e, "next")  # q2 reading
+    act(e, "start_now"); act(e, "stop"); act(e, "prev")  # back to q1
     assert e.current.id == "q1" and e.session.state == "idle" and e.read_left_ms() is None
     e.clock.advance(60)
     assert e.check_deadline() is False and e.session.state == "idle"
     act(e, "start")
     assert e.session.state == "reading" and e.read_left_ms() == 10000
-    act(e, "start"); act(e, "stop"); act(e, "clear")
+    act(e, "start_now"); act(e, "stop"); act(e, "clear")
     assert e.session.state == "idle" and e.session.opens_at is None
     act(e, "start")
     assert e.session.state == "reading"
@@ -770,3 +770,29 @@ def test_session_opens_at_round_trips():
     s = Session(id=1, question_id="q1", state="reading", opens_at="2026-12-09T12:00:10.000+08:00")
     assert Session.from_dict(s.to_dict()).opens_at == s.opens_at
     assert Session.from_dict({"id": 1, "question_id": "q1", "state": "idle"}).opens_at is None
+
+
+def test_double_start_on_idle_quick_fire_keeps_reading(engine_quick):
+    e = engine_quick
+    act(e, "start_now"); act(e, "stop"); act(e, "clear")
+    sid = e.session.id
+    e.action("start", sid)
+    with pytest.raises(ActionError) as err:
+        e.action("start", sid)  # the double tap
+    assert err.value.code == "not_allowed"
+    assert e.session.state == "reading" and e.read_left_ms() == 10000
+
+
+def test_start_now_only_while_reading(engine_quick, engine_timed):
+    for e in (engine_timed, engine_quick):
+        if e is engine_quick:
+            act(e, "start_now"); act(e, "stop"); act(e, "clear")  # idle
+        with pytest.raises(ActionError) as err:
+            act(e, "start_now")
+        assert err.value.code == "not_allowed"
+
+
+def test_unknown_action_in_reading_is_invalid(engine_quick):
+    with pytest.raises(ActionError) as err:
+        act(engine_quick, "bogus")
+    assert err.value.code == "invalid"

@@ -755,3 +755,11 @@ def test_plain_questions_are_not_quick_fire(engine_timed):
     assert body["question"]["read_time"] is None and body["question"]["read_left_ms"] is None
     ph = phone(create_app(engine_timed)).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
     assert ph["question"]["read_time"] is None and "read_left_ms" not in ph
+
+
+def test_action_checks_the_time_first(engine_quick):
+    app = create_app(engine_quick)
+    engine_quick.clock.advance(10)  # reading is over, no tick has run
+    r = presenter(app).post("/api/presenter/action", json={"action": "stop", "session_id": engine_quick.session.id})
+    assert r.status_code == 200  # Stop sees voting, not reading
+    assert engine_quick.session.state == "stopped"

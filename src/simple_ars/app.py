@@ -305,6 +305,7 @@ def create_app(engine: Engine) -> FastAPI:
         if not isinstance(data, dict):
             return _json({"error": "invalid"}, 400)
         async with lock:
+            engine.check_deadline()  # an action just after a reading or answering time ended sees the true state
             try:
                 engine.action(str(data.get("action", "")), data.get("session_id"), data.get("term"))
             except ActionError as e:

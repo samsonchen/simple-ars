@@ -37,7 +37,7 @@ class Sink(Protocol):
     def ai_call(self, record: dict) -> None: ...
 
 
-ACTIONS = ("start", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
+ACTIONS = ("start", "start_now", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
 
 
 class ActionError(Exception):
@@ -402,15 +402,21 @@ class Engine:
             return
         if session_id != s.id:
             raise ActionError("stale")
-        if s.state == "reading" and action != "start":
-            raise ActionError("not_allowed")  # a quick-fire question can only be started early while it is read
+        if action not in ACTIONS:
+            raise ActionError("invalid")
+        if (s.state == "reading") != (action == "start_now"):
+            # While a quick-fire question is read, the only move is "start now". A separate action, so a
+            # double-tapped Start (idle → reading) can't skip the reading time.
+            raise ActionError("not_allowed")
         if action == "start":
-            if s.state not in ("idle", "reading") or (self.current is not None and self.current.type == "scoreboard"):
+            if s.state != "idle" or (self.current is not None and self.current.type == "scoreboard"):
                 raise ActionError("not_allowed")
-            if s.state == "idle" and self.current is not None and self.current.quick_fire:
+            if self.current is not None and self.current.quick_fire:
                 self._begin_reading()
             else:
                 self._open_voting("presenter")
+        elif action == "start_now":
+            self._open_voting("presenter")
         elif action == "stop":
             if s.state != "voting":
                 raise ActionError("not_allowed")

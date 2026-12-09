@@ -512,7 +512,7 @@ def test_grouper_ignores_reading(engine_quick):
     from simple_ars.state import Vote
 
     e = engine_quick
-    act(e, "start"); act(e, "stop"); act(e, "next")  # q2, the quick-fire text question, now reading
+    act(e, "start_now"); act(e, "stop"); act(e, "next")  # q2, the quick-fire text question, now reading
     assert e.current.type == "text" and e.session.state == "reading"
     e.session.votes["d1"] = Vote(device_id="d1", at="2026-12-09T12:00:00.000+08:00", text="one")  # cannot happen; proves the check
     fake = FakeClaude()
