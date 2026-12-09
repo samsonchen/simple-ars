@@ -14,6 +14,7 @@ Results appear only on the projector, never on phones. The one exception is a qu
 | A talk or lecture | `questions/sample.yaml` | Anonymous polls and word clouds, with AI grouping and sorted answers. |
 | A party game (wedding, team night) | `questions/sample-party.yaml` | Guests type a name; fastest guests after each question, scoreboards with a countdown. Choice questions have a correct answer. |
 | A quiz for a class or training | `questions/sample-quiz.yaml` | Anonymous. Each choice question has a correct answer; each phone shows its own result after Stop. |
+| A fast quiz night | `questions/sample-pop-culture.yaml` | Named. Pop culture from 1995 to 2005; every question is quick-fire or a speed round. The Chinese version is about Taiwan. |
 
 ---
 

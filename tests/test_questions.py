@@ -200,7 +200,7 @@ def test_samples_come_in_english_and_traditional_chinese():
 
     from simple_ars.questions import load_questions
 
-    for en in ("sample", "sample-party", "sample-quiz"):
+    for en in ("sample", "sample-party", "sample-quiz", "sample-pop-culture"):
         assert load_questions(f"questions/{en}.yaml")[0].language == "en"
         assert load_questions(f"questions/{en}.zh-TW.yaml")[0].language == "zh-TW"
 

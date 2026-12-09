@@ -46,7 +46,8 @@
 #   title:         required. The question.
 #   subtitle:      optional. A second line, e.g. a translation.
 #   options:       choice only, required there. 2 to 8 options.
-#   hide_results:  true: the presenter screen shows only the number of answers until Stop Vote.
+#   hide_results:  true: until Stop Vote the presenter screen shows the options and the number of
+#                  answers, but not the votes for each option.
 #   time_limit:    optional (choice and text). One number, 20: whole seconds to answer, 5 to 600.
 #                  A countdown shows on the screen and on phones; at zero the vote stops by
 #                  itself. [Stop Vote] still ends it early. Two numbers, [5, 20]: quick-fire.
@@ -92,7 +93,7 @@ questions:
     type: text
     title: "If AI doubles your productivity, who should get the gain, and why?"
     subtitle: "One sentence."
-    hide_results: true          # only the response count shows until Stop
+    hide_results: true          # no votes per option until Stop
     sort_answers: "pick the 3 most convincing answers"  # a pick
 
   - id: compas-95
