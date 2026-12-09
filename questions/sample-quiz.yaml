@@ -129,4 +129,4 @@ questions:
       - "Every year"
       - "Never"
     answer: 2
-    time_limit: 20      # seconds; the vote stops by itself
+    time_limit: [0, 20] # quick-fire with no reading time: Next opens voting at once, 20 s to answer
