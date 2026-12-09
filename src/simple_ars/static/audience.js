@@ -58,6 +58,9 @@ function visiblePoll(fn, ms) {
 }
 
 // ---------- page ----------
+// Theme logo (only when the question file sets one): first thing on the page, above the title.
+const logoMeta = document.querySelector('meta[name="ars-logo"]');
+if (logoMeta) { const img = document.createElement("img"); img.className = "logo"; img.alt = ""; img.src = logoMeta.content; document.querySelector("main").prepend(img); }
 const token = location.pathname.split("/").filter(Boolean).pop();
 const $ = (id) => document.getElementById(id);
 const content = $("content"), note = $("note");

@@ -29,7 +29,7 @@ html, body { margin: 0; height: 100%; background: var(--surface-slide); color: v
   background-size: 22px 22px; }
 
 .banner { position: absolute; left: 0; right: 0; top: 0; padding: 8px var(--slide-pad-x);
-  background: var(--terracotta-600); color: var(--on-accent); font-size: 15px; font-weight: 700; z-index: 5; }
+  background: var(--terracotta-600); color: #ffffff; font-size: 15px; font-weight: 700; z-index: 5; }
 .banner.amber { background: var(--amber-400); color: var(--text-primary); }
 .banner[hidden] { display: none; }
 
@@ -47,6 +47,10 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .body { flex: 1; min-height: 0; margin-top: var(--title-gap); display: flex; gap: var(--col-gap); overflow: hidden; }
+
+/* Theme logo (only when the question file sets one). Question screens: top right, next to the session
+   code, the one corner every state leaves free; negative margins keep the head row as tall as the chip. */
+.logo-corner { display: block; max-height: 40px; max-width: 160px; margin: -6px 0 -6px auto; align-self: center; }
 
 /* QR */
 .qrbox { background: #fff; padding: 16px; border-radius: var(--radius-sm); flex: none; border: 1px solid var(--border-hairline); }
@@ -100,7 +104,7 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 .btn.primary { background: var(--blue-400); border-color: var(--blue-400); color: var(--on-accent); }
 .btn.primary:hover { background: var(--blue-300); border-color: var(--blue-300); }
 .btn.primary:active { background: var(--blue-600); }
-.btn.armed { background: var(--terracotta-600); border-color: var(--terracotta-600); color: var(--on-accent); }
+.btn.armed { background: var(--terracotta-600); border-color: var(--terracotta-600); color: #ffffff; }  /* fixed: not the theme's accent */
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .status { margin-top: 10px; font-size: 13px; color: var(--text-muted); display: flex; gap: 18px; }
@@ -150,6 +154,7 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 /* Title page */
 .title-page { flex: 1; min-height: 0; display: flex; align-items: center; gap: 64px; }
 .title-page .tp-text { flex: 1; min-width: 0; }
+.title-page .logo-title { display: block; max-height: 120px; max-width: 360px; margin-bottom: 28px; align-self: flex-start; }
 .title-page h1.title { font-size: 56px; -webkit-line-clamp: 3; margin: 0; }
 .title-page .subtitle { font-size: 26px; white-space: normal; margin-top: 16px; }
 .title-page .tp-join { margin-top: 40px; font-size: 22px; color: var(--text-secondary); font-weight: 600; }
@@ -167,6 +172,7 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 .title-page.named .tp-text { display: flex; flex-direction: column; max-height: 100%; }
 .title-page.named .tp-text > * { flex: none; }
 .title-page.named .tp-join { margin-top: 28px; }
+.title-page.named .logo-title { max-height: 72px; margin-bottom: 16px; }  /* leaves room for the name wall */
 .title-page.named .tp-code { margin-top: 16px; align-self: flex-start; }
 .title-page.named .tp-text > .lobby { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 24px; }
 .lobby-count { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--blue-400); }

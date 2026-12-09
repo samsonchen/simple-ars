@@ -145,6 +145,7 @@ questions:
       <li><b>Talks, party games and quizzes</b>From a few sentences, your slides or your notes, in English or Traditional Chinese.</li>
       <li><b>Your wording stays yours</b>It asks whether to keep your questions exactly or suggest changes, and shows each change next to your original. It never makes up answers about real people.</li>
       <li><b>Ready to run</b>It shows the questions in plain text before saving, then checks the file with <code>simple-ars --check</code> and fixes it until it loads.</li>
+      <li><b>Your own look, if you want one</b>At the end it asks whether you want your own colors, font style and logo, and picks colors that read well. See <a href="#theme">Your own look</a>.</li>
     </ul>
     <p>Two ways, and you can switch at any time: <b>describe it</b> in a few sentences and Claude drafts the whole file, then asks only what is missing (such as the correct answers); or go <b>step by step</b>, one question at a time.</p>
 <pre><code>You:    Make a wedding game for Amy and Ben: four questions about how
@@ -171,6 +172,30 @@ Claude: Saved and checked:
       </ul>
       <p class="note">Upload steps from Claude's help page <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>. On a Team or Enterprise plan, an owner may need to allow skills first.</p>
     </div>
+  </section>
+
+  <section id="theme">
+    <h2>Your own look</h2>
+    <p class="sub">Your event's colors, a font style and a logo, on the projector and on every phone. The layout stays the same.</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="img/en/theme-present.png" width="1920" height="1080" loading="lazy"
+             alt="A poll during voting in deep teal on a pale background, with a rounded font and a small Riverside logo next to the session code.">
+        <figcaption><b>Presenter screen.</b> Bars and buttons in your accent color, the logo in the corner.</figcaption>
+      </figure>
+      <figure class="phone-cell">
+        <div class="phone"><img src="img/en/theme-phone.png" width="780" height="1360" loading="lazy" alt="Phone with the Riverside logo at the top, four options with one selected in deep teal, and a deep teal Send vote button."></div>
+        <figcaption><b>On the phone.</b> The same colors and logo. Each phone downloads the logo once for the whole talk.</figcaption>
+      </figure>
+    </div>
+    <p>The easiest way: ask Claude. At the end, <code>/make-ars-questions</code> asks whether you want your own look. Describe it ("our company blue", "sage and gold for the wedding") or give it your logo, and it adds a <code>theme:</code> block to the question file:</p>
+<pre><code>theme:
+  accent: "#0f5b66"        # buttons and bars; colors are hex codes in quotes
+  background: "#f4f8f7"    # page background
+  font: rounded            # sans (default) | serif | rounded
+  logo: logos/riverside.svg  # PNG, JPEG, WebP or SVG, at most 1 MB</code></pre>
+    <p>Every line is optional, the logo too. Colors that are hard to read, such as light text on a light background, give a warning when the app starts or with <code>simple-ars --check</code>, but the app always starts. The QR code stays black on white and the correct-answer green never changes. Full rules are in the <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#2-write-your-question-file">user manual</a>.</p>
+    <p class="note">The teal above suits a plain poll; in a quiz or party file with <code>answer</code>, teal, green and brown accents can look like the correct-answer green or the error red and give a warning. Without <code>theme:</code> nothing changes: the screens keep the standard look.</p>
   </section>
 
   <section id="presenter">

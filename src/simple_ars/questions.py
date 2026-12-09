@@ -8,13 +8,15 @@ from pathlib import Path
 
 import yaml
 
+from .theme import Theme, parse_theme
+
 LANGUAGES = ("en", "zh-TW", "bilingual")
 AUDIENCES = ("anonymous", "named")
 TYPES = ("choice", "text", "scoreboard")
 ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
-TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions"}
+TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions", "theme"}
 QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers", "answer"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
@@ -56,6 +58,7 @@ class QuestionFile:
     subtitle: str = ""        # shown on the title page
     code: str | None = None   # session code, shown on every screen; None → the engine makes one up at start
     audience: str = "anonymous"  # "named" = guests give a name (party games)
+    theme: Theme | None = None   # optional colors, font style and logo; None = today's look
 
     @property
     def named(self) -> bool:
@@ -86,10 +89,11 @@ def load_questions(path: str | Path) -> tuple[QuestionFile, list[str]]:
         raise QuestionFileError([f"cannot read {path}: {e.strerror or e}"]) from e
     except UnicodeDecodeError as e:
         raise QuestionFileError([f"{path} is not UTF-8: {e}"]) from e
-    return parse_questions(text)
+    return parse_questions(text, base_dir=Path(path).parent)
 
 
-def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
+def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFile, list[str]]:
+    """base_dir is the question file's folder (for the theme logo); None skips the logo file checks."""
     try:
         data = yaml.load(text, Loader=_Loader)  # noqa: S506 - SafeLoader subclass
     except yaml.YAMLError as e:
@@ -255,10 +259,15 @@ def parse_questions(text: str) -> tuple[QuestionFile, list[str]]:
         errors.append("scoreboard items need `audience: named` at the top of the file")
     if old_codes:
         warnings.append(QUESTION_CODE_RETIRED.format(where=", ".join(old_codes)))
+    theme, theme_errors, theme_warnings = parse_theme(
+        data.get("theme"), base_dir, has_quiz=any(q.answer is not None for q in questions))
+    errors += theme_errors
+    warnings += theme_warnings
     if errors:
         raise QuestionFileError(errors)
     qf = QuestionFile(
         title=title.strip(), language=language, questions=tuple(questions),
         subtitle=file_subtitle.strip(), code=session_code, audience=audience,
+        theme=theme,
     )
     return qf, warnings

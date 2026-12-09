@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack the /make-ars-questions skill and the six sample question files into a zip
+"""Pack the /make-ars-questions skill and the six sample question files (and the two party logos) into a zip
 for the website. Standard library only (runs on the Pages runner's python3).
 
     python3 tools/pack_skill.py [--out PATH]
@@ -21,6 +21,7 @@ SAMPLES = (
     "sample-quiz.yaml",
     "sample-quiz.zh-TW.yaml",
 )
+LOGOS = ("sample-party.svg", "sample-party.zh-TW.svg")
 DEFAULT_OUT = ROOT / "site" / "downloads" / f"{NAME}.zip"
 
 
@@ -31,6 +32,7 @@ def main() -> int:
 
     entries = [(SKILL_DIR / n, f"{NAME}/{n}") for n in SKILL_FILES]
     entries += [(ROOT / "questions" / n, f"{NAME}/examples/{n}") for n in SAMPLES]
+    entries += [(ROOT / "questions" / "logos" / n, f"{NAME}/examples/logos/{n}") for n in LOGOS]
     missing = [str(src) for src, _ in entries if not src.is_file()]
     if missing:
         print("pack_skill: missing files:\n  " + "\n  ".join(missing), file=sys.stderr)

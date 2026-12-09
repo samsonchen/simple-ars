@@ -541,3 +541,110 @@ questions:
     by = {r["name"]: r for r in rows}
     assert by["Later"]["points"] == 1 and by["Early"]["points"] == 0
     assert by["Later"]["place"] < by["Early"]["place"]
+
+
+# ---- theme ---------------------------------------------------------------
+
+import hashlib
+import re
+from dataclasses import replace
+
+from simple_ars import app as app_module
+from simple_ars.state import Engine
+from simple_ars.theme import Theme, theme_css
+
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'
+
+
+def themed_engine(qfile, sink, theme):
+    e = Engine(replace(qfile, theme=theme), run_secret=b"s" * 32, presenter_key=KEY, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    return e
+
+
+def theme_pages(engine, app):
+    c = TestClient(app)
+    t = engine.token_for("q1")
+    return [c.get("/"), c.get(f"/q/{t}"), c.get(f"/present?key={KEY}")]
+
+
+def test_pages_unchanged_without_theme(app, engine):
+    t = engine.token_for("q1")
+    c = TestClient(app)
+    for url, name in (("/", "landing.html"), (f"/q/{t}", "audience.html"), (f"/present?key={KEY}", "present.html")):
+        assert c.get(url).content == (app_module.STATIC / name).read_bytes()
+
+
+def test_theme_link_and_logo_meta(qfile, sink, tmp_path):
+    logo = tmp_path / "logo.svg"
+    logo.write_bytes(SVG)
+    theme = Theme(accent="#8a6d3b", background=None, text=None, logo=logo)
+    e = themed_engine(qfile, sink, theme)
+    app = create_app(e)
+    css = theme_css(theme)
+    h = hashlib.sha256(css.encode()).hexdigest()[:10]
+    lh = hashlib.sha256(SVG).hexdigest()[:10]
+    for r in theme_pages(e, app):
+        assert r.status_code == 200
+        assert f'<link rel="stylesheet" href="/theme.{h}.css">' in r.text
+        assert f'<meta name="ars-logo" content="/theme/logo.{lh}.svg">' in r.text
+        assert r.headers["cache-control"] == "no-store"
+    c = TestClient(app)
+    r = c.get(f"/theme.{h}.css")
+    assert r.status_code == 200 and r.text == css
+    assert r.headers["content-type"].startswith("text/css")
+    assert "immutable" in r.headers["cache-control"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+    r = c.get(f"/theme/logo.{lh}.svg")
+    assert r.status_code == 200 and r.content == SVG
+    assert r.headers["content-type"].startswith("image/svg+xml")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["content-security-policy"] == "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    assert "immutable" in r.headers["cache-control"]
+
+
+def test_logo_only_theme(qfile, sink, tmp_path):
+    logo = tmp_path / "logo.png"
+    logo.write_bytes(b"\x89PNG fake")
+    e = themed_engine(qfile, sink, Theme(accent=None, background=None, text=None, logo=logo))
+    for r in theme_pages(e, create_app(e)):
+        assert 'name="ars-logo"' in r.text
+        assert "/theme." not in r.text
+    lh = hashlib.sha256(b"\x89PNG fake").hexdigest()[:10]
+    r = TestClient(create_app(e)).get(f"/theme/logo.{lh}.png")
+    assert r.headers["content-type"] == "image/png" and "content-security-policy" not in r.headers
+
+
+def test_stale_hash_404(qfile, sink, tmp_path, engine):
+    logo = tmp_path / "logo.svg"
+    logo.write_bytes(SVG)
+    e = themed_engine(qfile, sink, Theme(accent="#8a6d3b", background=None, text=None, logo=logo))
+    c = TestClient(create_app(e))
+    assert c.get("/theme.0000000000.css").status_code == 404
+    assert c.get("/theme/logo.0000000000.svg").status_code == 404
+    plain = TestClient(create_app(engine))
+    assert plain.get("/theme.0000000000.css").status_code == 404
+    assert plain.get("/theme/logo.0000000000.svg").status_code == 404
+
+
+def test_phone_budget_with_theme(qfile, sink):
+    theme = Theme(accent="#8a6d3b", background="#101010", text="#eeeeee", font="rounded")
+    e = themed_engine(qfile, sink, theme)
+    body = TestClient(create_app(e)).get(f"/q/{e.token_for('q1')}").content
+    total = len(body) + len(theme_css(theme).encode())
+    total += sum((app_module.STATIC / n).stat().st_size for n in ("audience.css", "audience.js"))
+    assert total < 51_200
+
+
+def test_audience_css_uses_on_accent_var():
+    # Button text follows the theme (--on-accent); the font comes from --font.
+    css = (app_module.STATIC / "audience.css").read_text()
+    root = re.search(r":root\s*\{(.*?)\}", css, re.S).group(1)
+    assert re.search(r"--on-accent:\s*#ffffff", root)
+    assert re.search(r"--font:\s*-apple-system", root)
+    rules = css[css.index("}", css.index(":root")) + 1:]
+    assert not re.search(r"(?<![-\w])color:\s*#fff(fff)?\b", rules, re.I)
+    assert "color: var(--on-accent)" in rules
+    assert "var(--font)" in rules

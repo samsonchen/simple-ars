@@ -69,11 +69,22 @@ Start from the sample that matches the kind of event and the language (the Engli
 
 rules.md lists what each sample is for. If you can read neither, the complete examples in rules.md are enough.
 
+## Your own look (optional)
+
+After the questions are agreed, ask once: "Do you want your own look (colors, a font style, a logo), or the default?" The default is fine and quick; for the default, write no `theme:` block.
+
+- From a description ("our company blue", "sage and gold"), a brand color or a logo they give (read the image if you can), pick `accent`, `background`, optionally `text`, and `font`. The rules are in the "Theme" section of rules.md.
+- Propose only themes that give no `--check` warnings: always a clearly light background, and the contrast and color rules in rules.md. Where you cannot run `--check`, work the contrast out by hand with the formula there.
+- If they insist on colors that break the rules, say why once, then write what they asked.
+- Logo: where you can write files, copy their logo into `questions/logos/` (never over an existing file; pick another name) and write `logo: logos/<name>`. In a chat app, tell them to put the file in `questions/logos/` of simple-ars under the name you wrote.
+- "Use the theme from my last talk": copy the `theme:` block from that file as it is.
+
 ## Before saving: a plain-text summary
 
 Show the presenter the file as plain text, not YAML, and ask if it is right:
 
 - Title, subtitle, code, language, audience (anonymous or named).
+- The look, if they chose one, in plain words with the hex codes: `Accent: deep blue #1f4e79 · Background: white #ffffff · Font: sans · Logo: logos/acme.png`. Otherwise "Look: default".
 - Each question in order: its type, title, options, and which option is correct (if any), marked with the word "(correct)", not a symbol or emoji. Scoreboards as "Scoreboard: <title>".
 
 Save only after they agree.
@@ -94,7 +105,7 @@ uv run simple-ars --check questions/<name>.yaml
 ```
 
 - `OK: ...` with no warnings: done.
-- Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first.
+- Errors (exit 2) or warnings: fix them and run it again, until it prints OK with no warnings. If a fix would change the presenter's wording, ask first. A `theme:` color warning means: change the colors, unless the presenter insisted on them. For a contrast warning, keep the hue and make the background lighter or the accent darker. For a "looks like the correct-answer green" or "looks like the error red" warning, pick another hue (for example navy or plum).
 
 If `uv` or `simple-ars` is not available (for example "command not found" in a sandbox), do the manual check against rules.md instead. Do not treat that as a file error, and do not retry the command.
 

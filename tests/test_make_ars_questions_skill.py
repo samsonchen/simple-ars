@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from simple_ars.questions import QUESTION_KEYS, TOP_KEYS, QuestionFileError, parse_questions
+from simple_ars.theme import FONTS, THEME_KEYS
 
 SKILL = Path(__file__).resolve().parent.parent / ".claude" / "skills" / "make-ars-questions"
 FILES = ("SKILL.md", "rules.md")
@@ -51,13 +52,14 @@ def test_yaml_blocks_load():
 
 def test_rules_mention_every_key():
     rules = _read("rules.md")
-    missing = [k for k in sorted(TOP_KEYS | QUESTION_KEYS) if f"`{k}`" not in rules]
+    missing = [k for k in sorted(TOP_KEYS | QUESTION_KEYS | THEME_KEYS | set(FONTS)) if f"`{k}`" not in rules]
     assert missing == []
 
 
 def test_rules_state_the_limits():
     rules = _read("rules.md")
-    for text in ("200", "2–8", "80", "[a-z0-9-]{1,40}", "4 digits", "audience: named"):
+    for text in ("200", "2–8", "80", "[a-z0-9-]{1,40}", "4 digits", "audience: named",
+                 "4.5:1", "3:1", "1 MB", "200 KB", "#2f7d60", "#b04e2c", "30°", "0.15"):
         assert text in rules, text
 
 
@@ -71,3 +73,21 @@ def test_skill_points_to_examples():
     text = _read("SKILL.md")
     assert "examples/" in text
     assert "questions/sample" in text
+
+
+def test_wrong_examples_cover_theme_errors():
+    wrong = [b for _, _, b in _yaml_blocks() if b.startswith("# wrong:") and "theme:" in b]
+    assert wrong, "need a # wrong: example with a theme block"
+    errors = []
+    for block in wrong:
+        with pytest.raises(QuestionFileError) as e:
+            parse_questions(block)
+        errors += e.value.errors
+    assert any("quoted hex color" in m for m in errors), errors
+    assert any("font must be one of" in m for m in errors), errors
+
+
+def test_skill_offers_a_theme():
+    text = _read("SKILL.md")
+    for phrase in ("own look", "questions/logos/", "--check", "last talk"):
+        assert phrase in text, phrase

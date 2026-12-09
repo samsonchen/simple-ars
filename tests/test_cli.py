@@ -79,3 +79,11 @@ def test_check_starts_nothing(monkeypatch, capsys):
     monkeypatch.setattr(m, "QuickTunnel", boom)
     monkeypatch.setattr(m, "check_available", boom)
     assert _run_check(["--check", "questions/sample.yaml"]) == 0
+
+
+def test_check_prints_theme_warnings(tmp_path, capsys):
+    f = tmp_path / "q.yaml"
+    f.write_text('title: T\nquestions:\n  - {id: a, type: choice, title: Q, options: [x, y]}\n'
+                 'theme:\n  background: "#ffffff"\n  text: "#bbbbbb"\n', encoding="utf-8")
+    assert _run_check(["--check", str(f)]) == 0
+    assert "\n  warning: theme: text on background" in capsys.readouterr().out

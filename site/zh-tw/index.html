@@ -145,6 +145,7 @@ questions:
       <li><b>演講、派對遊戲、測驗都可以</b>幾句話的描述、你的投影片或筆記都能拿來出題，可以用繁體中文或英文。</li>
       <li><b>你的用字由你決定</b>它會先問你要一字不改，還是可以提出修改建議；每個建議都會和你的原文並列，讓你決定要不要用。關於真人的事（例如新人怎麼認識），它不會自己編答案。</li>
       <li><b>做好就能用</b>存檔前先用一般文字列出所有題目給你確認，存檔後用 <code>simple-ars --check</code> 檢查，有錯就修到能正常載入為止。</li>
+      <li><b>也能幫你挑外觀</b>最後它會問你要不要自訂顏色、字體風格和 logo，並挑選容易閱讀的配色。請見<a href="#theme">自訂外觀</a>。</li>
     </ul>
     <p>有兩種方式，隨時可以切換：<b>直接描述</b>，用幾句話說明你要什麼，Claude 先寫出整份草稿，再只問缺少的部分（例如正確答案）；或是<b>一步一步來</b>，一次回答一個問題。</p>
 <pre><code>你：    幫我做小安和阿哲的婚禮小遊戲：四題關於他們怎麼認識的，
@@ -170,6 +171,30 @@ Claude：已存檔並檢查：
       </ul>
       <p class="note">上傳步驟參考 Claude 說明頁面 <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（英文）。Team 或 Enterprise 方案可能要先請管理者開放 skill。選單名稱依 Claude 介面語言而不同。</p>
     </div>
+  </section>
+
+  <section id="theme">
+    <h2>自訂外觀</h2>
+    <p class="sub">用你活動的顏色、字體風格和 logo，投影畫面和每支手機都看得到。版面不會改變。</p>
+    <div class="grid2">
+      <figure>
+        <img class="shot" src="../img/zh-TW/theme-present.png" width="1920" height="1080" loading="lazy"
+             alt="投票中的選擇題，淺色背景配深青色長條，圓體字，場次代碼旁有小小的「河濱」logo。">
+        <figcaption><b>講者畫面。</b>長條和按鈕用你的主色，logo 在角落。</figcaption>
+      </figure>
+      <figure class="phone-cell">
+        <div class="phone"><img src="../img/zh-TW/theme-phone.png" width="780" height="1360" loading="lazy" alt="手機最上方是「河濱」logo，四個選項中選了一個，以深青色標示，下方是深青色的「送出投票」按鈕。"></div>
+        <figcaption><b>手機上。</b>同樣的顏色和 logo。每支手機整場只下載一次 logo。</figcaption>
+      </figure>
+    </div>
+    <p>最簡單的方式：請 Claude 幫你挑。<code>/make-ars-questions</code> 最後會問你要不要自訂外觀。描述你想要的樣子（「我們公司的藍色」、「婚禮用鼠尾草綠配金色」），或直接給它你的 logo，它就會在題目檔加上 <code>theme:</code> 區塊：</p>
+<pre><code>theme:
+  accent: "#0f5b66"        # 按鈕與長條；顏色用加上引號的色碼
+  background: "#f4f8f7"    # 頁面背景
+  font: rounded            # sans（預設）| serif | rounded
+  logo: logos/riverside.svg  # PNG、JPEG、WebP 或 SVG，最大 1 MB</code></pre>
+    <p>每一行都可以省略，logo 也是。不容易閱讀的配色，例如淺色背景配淺色文字，會在啟動時或用 <code>simple-ars --check</code> 檢查時顯示警告，但程式一定會照常啟動。QR code 維持白底黑字，正確答案的綠色也不會改變。完整規則請見<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#2-write-your-question-file">使用手冊</a>（英文）。</p>
+    <p class="note">上面的藍綠色適合一般投票；在有 <code>answer</code> 的測驗或派對檔中，藍綠、綠色與棕色的主色可能看起來像「正確答案的綠色」或「錯誤的紅色」而出現警告。沒有加 <code>theme:</code> 就一切照舊：畫面維持標準外觀。</p>
   </section>
 
   <section id="presenter">

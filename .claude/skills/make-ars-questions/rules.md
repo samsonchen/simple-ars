@@ -14,6 +14,7 @@ The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitle
 | `language` | no | `en`, `zh-TW` or `bilingual`. Default `bilingual`. Sets the app's fixed text on phones and the projector and the language of AI theme labels. It does not translate the questions: write them in the language of the audience (for `bilingual`, put one language in `title` and the other in `subtitle`). |
 | `audience` | no | `anonymous` (default) or `named`. `audience: named` makes guests type a name (1 to 20 characters) before answering, shows a "Fastest" podium after each question, and allows scoreboards. |
 | `questions` | yes | A list of 1 to 200 questions, in presentation order. |
+| `theme` | no | Optional look: colors, a font style and a logo. See "Theme" below. Leave it out for the standard look. |
 
 Any other top-level key is ignored with a warning. Do not add one.
 
@@ -51,6 +52,60 @@ A named file without any `answer` is also fine (points for answering), and a tal
 
 An item with `type: scoreboard` has only `id`, `type`, `title` and an optional `subtitle`. It shows the top 10 guests when the presenter arrives on it. Scoreboards are allowed only with `audience: named` at the top of the file.
 
+## Theme
+
+The optional `theme:` block gives the event its own look on the projector and on phones. Every key is optional; leave out the whole block (or any key) for the standard look. An empty `theme:` is the same as none.
+
+| Key | Rule |
+|---|---|
+| `accent` | Buttons, bars and highlights. A hex color in double quotes: `"#1f4e79"` or the short form `"#fff"`. Default `"#2c5ea8"`. |
+| `background` | The page background. Same form. Default `"#f7f6f3"` (warm white). |
+| `text` | The main text color. Same form. Left out: `#111111` or `#f7f6f3`, whichever reads better on the background. |
+| `font` | `sans` (default, the standard system font), `serif` (a book-like style) or `rounded` (a friendly rounded style). System fonts only; no font files. |
+| `logo` | A path to a `.png`, `.jpg`, `.jpeg`, `.webp` or `.svg` file, relative to the question file's folder (`logo: logos/acme.png`). At most 1 MB. Shown large on the title page and small in a corner of the other screens and on phones. |
+
+Errors (the file does not start):
+
+- A color that is not a quoted `#rgb` or `#rrggbb` hex code. Without quotes, YAML reads everything after `#` as a comment, so `accent: #1f4e79` is empty. Always write `accent: "#1f4e79"`.
+- A `font` other than `sans`, `serif` or `rounded`.
+- A `logo` that does not exist, is not a file, has another extension, or is over 1 MB.
+
+Warnings (the file starts, but fix them; propose only themes that give none):
+
+- Any other key under `theme:` is ignored.
+- A logo over 200 KB: phones download it once; smaller loads faster.
+- `text` on `background` below 4.5:1 contrast: hard to read.
+- `accent` on `background` below 3:1 contrast: bars and buttons fade.
+- Button text on `accent` below 4.5:1 contrast. Button text is white (`#ffffff`) or near-black (`#111111`), whichever has more contrast on the accent, so a middle-bright accent fails with both.
+- Only in files with any `answer`: an accent that looks like the correct-answer green `#2f7d60` or the error red (terracotta) `#b04e2c`. "Looks like" means all three: HSL saturation at least 0.15, hue within 30° of that color, and HSL lightness within 0.15 of it. Grays never match.
+- A dark background (relative luminance below 0.2): not fully supported; some parts stay light.
+
+The correct-answer green, the error and warning colors and the QR code (black on white) never change with the theme.
+
+Contrast is the WCAG ratio. For each color, take each channel c = value / 255, make it linear (c / 12.92 if c <= 0.04045, else ((c + 0.055) / 1.055) ^ 2.4), and get the relative luminance L = 0.2126 R + 0.7152 G + 0.0722 B. The ratio of two colors is (L of the lighter + 0.05) / (L of the darker + 0.05), from 1:1 to 21:1.
+
+Safe choices: a clearly light background (near white, a light cream or a light gray-blue), dark text (or leave `text` out), and a deep accent (navy, indigo, plum, deep blue; these give no warning in any file). Avoid middle-bright accents (orange, light green, sky blue). Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files with `answer` (they look like the correct-answer green or the error red), so do not use them in quiz or party files.
+
+A talk with a theme:
+
+```yaml
+title: "Acme Sales Kickoff"
+code: "2207"
+language: en
+
+theme:
+  accent: "#1f4e79"
+  background: "#ffffff"
+  font: sans
+  logo: logos/acme.png
+
+questions:
+  - id: best-quarter
+    type: choice
+    title: "Which quarter was our best?"
+    options: ["Q1", "Q2", "Q3", "Q4"]
+```
+
 ## The samples
 
 Three samples, each in English and in Traditional Chinese (Taiwan), so six files in all. Start from the one that matches the event and the language. They are in `examples/` next to SKILL.md (the downloaded skill), or in `questions/` of the simple-ars folder.
@@ -59,9 +114,9 @@ Three samples, each in English and in Traditional Chinese (Taiwan), so six files
 |---|---|
 | `sample.yaml` | A talk: choice polls, text questions, `hide_results`, `sort_answers`. |
 | `sample.zh-TW.yaml` | The same talk in Traditional Chinese. |
-| `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards. |
+| `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards, a theme with a logo. |
 | `sample-party.zh-TW.yaml` | The same party game in Traditional Chinese. |
-| `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`. |
+| `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`, a theme without a logo. |
 | `sample-quiz.zh-TW.yaml` | The same quiz in Traditional Chinese. |
 
 Never write over a sample; save a new file.
@@ -190,7 +245,21 @@ questions:
     answer: 4
 ```
 
-The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remove `answer` from text questions; ids like `question-one`; 2–8 options; `answer` from 1 to the number of options, or an option's exact text.
+```yaml
+# wrong: the accent color is not quoted, an unknown font
+title: "Team Night"
+
+theme:
+  accent: #6b3a5b
+  font: handwriting
+
+questions:
+  - id: first
+    type: text
+    title: "Best moment this year?"
+```
+
+The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remove `answer` from text questions; ids like `question-one`; 2–8 options; `answer` from 1 to the number of options, or an option's exact text; `accent: "#6b3a5b"` in quotes; `font` is `sans`, `serif` or `rounded`.
 
 ## Checking
 

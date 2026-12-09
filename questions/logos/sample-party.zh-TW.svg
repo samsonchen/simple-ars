@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80">
+  <g fill="none" stroke="#94476f" stroke-width="1.2">
+    <path d="M14 40h38M188 40h38"/>
+    <circle cx="120" cy="40" r="35"/>
+    <circle cx="120" cy="40" r="31" stroke-width="0.6"/>
+  </g>
+  <text x="120" y="51" text-anchor="middle" font-family="Georgia, 'Songti TC', 'Noto Serif TC', serif" font-size="30" fill="#7d3a4d">安&amp;哲</text>
+</svg>

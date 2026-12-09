@@ -1,13 +1,16 @@
 /* Phone pages: system fonts only, no web fonts, one file (design-plan §10.4). Light theme, same tokens as the presenter. */
 :root { --bg: #f7f6f3; --card: #ffffff; --raised: #eef3fb; --line: #e0ddd7; --strong: #c4c0b8;
   --text: #111111; --body: #333333; --sec: #5c5c5c; --muted: #6b6b6b;
-  --blue: #2c5ea8; --blue-hi: #3f72bf; --blue-lo: #1f4682; --terra: #b04e2c; --amber: #8a5a00; }
+  --blue: #2c5ea8; --blue-hi: #3f72bf; --blue-lo: #1f4682; --terra: #b04e2c; --amber: #8a5a00; --on-accent: #ffffff;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--body);
-  font: 17px/1.45 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; }
+  font: 17px/1.45 var(--font); }
 main { max-width: 520px; margin: 0 auto; padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }  /* credit line sits at the bottom */
+/* Theme logo (only when the question file sets one): centered above the title */
+.logo { display: block; max-height: 36px; max-width: 60%; margin: 0 auto 14px; }
 h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
 .subtitle { margin-top: 6px; color: var(--sec); font-size: 17px; }
 .opts { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
@@ -22,7 +25,7 @@ textarea:focus, .opt:focus-visible, .btn:focus-visible, input:focus { outline: 1
 .counter.over { color: var(--terra); }
 .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 52px;
   margin-top: 16px; padding: 8px 16px; font: inherit; font-weight: 600; border-radius: 10px; cursor: pointer;
-  background: var(--blue); color: #fff; border: 1px solid var(--blue); -webkit-tap-highlight-color: transparent; }
+  background: var(--blue); color: var(--on-accent); border: 1px solid var(--blue); -webkit-tap-highlight-color: transparent; }
 .btn:active { background: var(--blue-lo); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn .sub, .msg .sub { font-size: 0.82em; font-weight: 500; opacity: 0.85; }

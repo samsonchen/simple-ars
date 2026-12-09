@@ -7,9 +7,10 @@ simulated phones vote over HTTP.
     uv run --with playwright python tools/site/screens.py            # en and zh-TW
     uv run --with playwright python tools/site/screens.py zh-TW      # one language
     uv run --with playwright python tools/site/screens.py --party    # only the party screenshots
+    uv run --with playwright python tools/site/screens.py --theme    # only the theme screenshots
 
-Needs network for `claude -p` (run outside the Claude Code sandbox) and a Playwright
-Chromium (`uv run --with playwright playwright install chromium`).
+Needs network for `claude -p` (run outside the Claude Code sandbox; `--theme` alone needs no AI)
+and a Playwright Chromium (`uv run --with playwright playwright install chromium`).
 """
 
 from __future__ import annotations
@@ -68,8 +69,8 @@ async def vote(client: httpx.AsyncClient, token: str, session_id: int, **body) -
     await asyncio.sleep(0.03)  # stay under the per-IP rate limit
 
 
-async def start_app(demo: str):
-    """Start the real app in-process on PORT with a demo question file and real `claude -p`."""
+async def start_app(demo: str, ai: bool = True):
+    """Start the real app in-process on PORT with a demo question file and real `claude -p` (if ai)."""
     path = str(Path(__file__).parent / demo)
     qfile, _ = load_questions(path)
     engine = Engine(qfile, run_secret=secrets.token_bytes(32), presenter_key=secrets.token_urlsafe(18),
@@ -83,13 +84,15 @@ async def start_app(demo: str):
     while not server.started:
         await asyncio.sleep(0.05)
 
-    runner = ClaudeRunner()
-    ok, why = await check_available(runner)
-    if not ok:
-        raise SystemExit(f"claude -p is not available: {why}")
-    engine.ai_available = True
-    grouper = Grouper(engine, app.state.lock, runner)
-    group_task = asyncio.create_task(grouper.loop())
+    grouper = group_task = None
+    if ai:
+        runner = ClaudeRunner()
+        ok, why = await check_available(runner)
+        if not ok:
+            raise SystemExit(f"claude -p is not available: {why}")
+        engine.ai_available = True
+        grouper = Grouper(engine, app.state.lock, runner)
+        group_task = asyncio.create_task(grouper.loop())
     client = httpx.AsyncClient(base_url=BASE)
 
     async def act(action: str) -> None:
@@ -101,8 +104,9 @@ async def start_app(demo: str):
 
     async def stop() -> None:
         await client.aclose()
-        grouper.stop()
-        group_task.cancel()
+        if grouper:
+            grouper.stop()
+            group_task.cancel()
         server.should_exit = True
         await serve
         engine.shutdown()
@@ -263,14 +267,58 @@ async def run_party(lang: str) -> None:
     await stop()
 
 
+async def run_theme(lang: str) -> None:
+    """A question file with a theme: the presenter screen while voting and the phone's vote page."""
+    out = ROOT / "site" / "img" / lang
+    out.mkdir(parents=True, exist_ok=True)
+    engine, _, client, act, stop = await start_app(f"demo.theme.{lang}.yaml", ai=False)
+    key = engine.presenter_key
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch()
+        pres = await browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        phone_ctx = await browser.new_context(viewport={"width": 390, "height": 680}, device_scale_factor=2,
+                                              is_mobile=True, has_touch=True)
+        phone = await phone_ctx.new_page()
+
+        async def shot(page, name: str) -> None:
+            await page.wait_for_timeout(600)
+            await page.screenshot(path=str(out / f"{name}.png"))
+            print(f"  {lang}/{name}.png")
+
+        await pres.goto(f"{BASE}/present?key={key}")
+        await pres.wait_for_timeout(1500)
+        await act("next")
+        await act("start")
+        token = engine.token_for(engine.current.id)
+        await phone.goto(f"{BASE}/q/{token}")
+        await phone.wait_for_timeout(1500)
+        await phone.locator("button.opt").nth(1).click()
+        await shot(phone, "theme-phone")
+        for i in CHOICE_VOTES:
+            await vote(client, token, engine.session.id, option=(i + 1) % 4)
+        await pres.wait_for_timeout(2000)
+        await shot(pres, "theme-present")
+
+        await browser.close()
+
+    await stop()
+
+
 async def main() -> None:
     args = sys.argv[1:]
     party_only = "--party" in args
-    for lang in [a for a in args if a != "--party"] or ["en", "zh-TW"]:
+    theme_only = "--theme" in args
+    for lang in [a for a in args if a not in ("--party", "--theme")] or ["en", "zh-TW"]:
         print(lang)
+        if theme_only:
+            await run_theme(lang)
+            continue
         if not party_only:
             await run(lang)
         await run_party(lang)
+        if not party_only:
+            await run_theme(lang)
 
 
 if __name__ == "__main__":

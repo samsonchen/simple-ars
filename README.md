@@ -142,6 +142,21 @@ questions:
 
 List order is presentation order. There is one code for the whole talk; questions don't have their own. Leave out `code` and a random one is made up at each start (printed in the terminal), so set it if you print it on a handout. Full rules: [docs/design-plan.md §5](docs/design-plan.md#5-question-file).
 
+## Your own look
+
+An optional `theme:` block gives the projector and the phones your event's colors, a font style and a logo:
+
+```yaml
+theme:
+  accent: "#1f4e79"        # buttons and bars; colors are hex codes in quotes
+  background: "#ffffff"    # page background
+  text: "#222222"          # optional; left out, near-black or near-white, whichever reads better
+  font: serif              # optional; sans (default) | serif | rounded
+  logo: logos/acme.png     # optional; PNG, JPEG, WebP or SVG relative to the question file, at most 1 MB
+```
+
+The easiest way is to ask Claude: `/make-ars-questions` offers a look at the end ("our company blue", "match this logo") and picks colors that read well. Every key is optional, and a file without `theme:` looks as before. Colors that are hard to read only give a warning (from `--check` and at startup); the app still starts. The layout, the QR code and the correct-answer green never change. Details: [user manual §2](docs/user-manual.md#2-write-your-question-file).
+
 ## Results
 
 Every run writes `runs/<YYYYMMDD-HHMMSS>/`:
