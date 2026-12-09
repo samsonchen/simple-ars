@@ -609,7 +609,7 @@ def test_time_stop_records_the_round_in_a_named_run(engine_timed_named):
     assert n.check_deadline() is True
     types = [x["type"] for x in n.sink.events]
     assert types.count("round_recorded") == 1
-    assert n.players.guests["d1"]
+    assert set(n.players.records["q1"]["entries"]) == {"d1"}
 
 
 def test_vote_in_grace_is_accepted_after_is_not_open(engine_timed):

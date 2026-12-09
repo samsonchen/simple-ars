@@ -242,7 +242,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 ### 6.3 Presenter API
 
-`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, `time_limit` and `time_left_ms` (null unless the question is voting with a deadline), the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
+`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, the current `question` (with `question.time_limit` and `question.time_left_ms`, the latter null unless the question is voting with a deadline), the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
 
 `POST /api/presenter/action`: see [§4.3](#43-actions).
 

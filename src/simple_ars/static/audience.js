@@ -113,7 +113,7 @@ async function refresh() {
   if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
   const data = await r.json();
   if (data.ui) { UI = data.ui; haveUI = true; }
-  if (r.status === 404) { $("title").textContent = ""; showOnly("unknown_question"); return; }
+  if (r.status === 404) { $("title").textContent = ""; syncDeadline(null, 0); showOnly("unknown_question"); return; }
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;
