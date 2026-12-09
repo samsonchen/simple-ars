@@ -17,7 +17,7 @@ ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
 TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions", "theme"}
-QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers", "answer"}
+QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers", "answer", "time_limit"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
 QUESTION_CODE_RETIRED = ("per-question `code` is no longer used (ignored in {where}); people join with the one "
@@ -47,6 +47,7 @@ class Question:
     options: tuple[str, ...] = ()
     hide_results: bool = False
     sort_answers: str = ""  # AI instruction for ordering revealed text answers; "" = no sort
+    time_limit: int | None = None  # seconds (5-600) after which the vote stops by itself
     answer: int | None = None  # quiz: 0-based index of the correct option (choice questions only)
 
 
@@ -228,6 +229,16 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
             else:
                 sort_answers = value.strip()
 
+        time_limit: int | None = None
+        if "time_limit" in raw:
+            value = raw["time_limit"]
+            if qtype == "scoreboard":
+                errors.append(f"{label}: time_limit is not allowed on a scoreboard")
+            elif isinstance(value, int) and not isinstance(value, bool) and 5 <= value <= 600:
+                time_limit = value
+            else:
+                errors.append(f"{label}: time_limit must be a whole number of seconds from 5 to 600")
+
         answer: int | None = None
         if "answer" in raw:
             value = raw["answer"]
@@ -251,6 +262,7 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
                 options=opts,
                 hide_results=hide,
                 sort_answers=sort_answers,
+                time_limit=time_limit,
                 answer=answer,
             )
         )

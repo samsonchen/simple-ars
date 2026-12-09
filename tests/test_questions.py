@@ -238,3 +238,25 @@ def test_answer_allowed_in_anonymous_file():
 def test_no_answer_means_no_quiz():
     qf, _ = parse_questions("title: X\nquestions:\n  - {id: q, type: choice, title: T, options: [A, B]}\n")
     assert qf.questions[0].answer is None and not qf.has_quiz
+
+
+def test_time_limit_parsed_and_checked():
+    base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
+    qf, _ = parse_questions(base + "    time_limit: 20\n")
+    assert qf.questions[0].time_limit == 20
+    qf, _ = parse_questions(base)
+    assert qf.questions[0].time_limit is None
+    for v in ("5", "600"):
+        assert parse_questions(base + f"    time_limit: {v}\n")[0].questions[0].time_limit == int(v)
+    for bad in ("true", "4", "601", "20.5", '"30"', "0", "-5"):
+        assert "time_limit must be a whole number of seconds from 5 to 600" in errs(base + f"    time_limit: {bad}\n")
+
+
+def test_time_limit_on_text_ok_on_scoreboard_error():
+    text = 'title: "T"\nquestions:\n  - id: q1\n    type: text\n    title: "Q"\n    time_limit: 30\n'
+    assert parse_questions(text)[0].questions[0].time_limit == 30
+    board = ('title: "T"\naudience: named\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n'
+             '    options: ["a", "b"]\n  - id: b\n    type: scoreboard\n    title: "S"\n    time_limit: 30\n')
+    msg = errs(board)
+    assert "time_limit is not allowed on a scoreboard" in msg
+    assert "from 5 to 600" not in msg
