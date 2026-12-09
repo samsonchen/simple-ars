@@ -52,9 +52,10 @@
 #   time_limit:    optional (choice and text). One number, 20: whole seconds to answer, 5 to 600.
 #                  A countdown shows on the screen and on phones; at zero the vote stops by
 #                  itself. [Stop Vote] still ends it early. Two numbers, [5, 20]: quick-fire.
-#                  Seconds to read (3 to 60), then seconds to answer (5 to 600). Press
+#                  Seconds to read (0 to 60), then seconds to answer (5 to 600). Press
 #                  [Next: Quick-fire] and the question is shown for the reading time, then
-#                  voting opens and stops by itself.
+#                  voting opens and stops by itself. [0, 20] opens voting at once, with no
+#                  reading countdown. [Clear Vote] runs the question again from the reading time.
 #   answer:        choice only. The correct option, by number (2 = the second option) or its exact
 #                  text. Makes it a quiz question: after Stop each phone shows its own result, and
 #                  points count correct answers only.

@@ -91,7 +91,7 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, time_limit? (5–600 s), read_time? (3–60 s, quick-fire only), sort_answers?
+Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, time_limit? (5–600 s), read_time? (0–60 s, quick-fire only; 0 = no reading state, voting opens at once), sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
 Session     id (int, increments per run), question_id, state: idle|reading|voting|stopped,
@@ -118,10 +118,11 @@ stateDiagram-v2
   Idle --> Voting: Start
   Voting --> Stopped: Stop
   Stopped --> Idle: Clear<br/>(end session, new session)
+  Stopped --> Reading: Clear on a quick-fire question
   Idle --> [*]: Prev / Next
   Stopped --> [*]: Prev / Next
   note right of Voting: Prev / Next / Clear rejected
-  note right of Reading: Prev / Next / Clear / Stop rejected
+  note right of Reading: Prev / Next / Clear / Stop rejected.<br/>read_time 0 skips Reading: straight to Voting
 ```
 
 Every move away from a question ends its session and logs it. Arriving at a question always creates a new empty session. That gives "come back to Q1 = fresh".
@@ -135,8 +136,8 @@ Every move away from a question ends its session and logs it. Arriving at a ques
 | `start` | idle | quick-fire question (`read_time` set): state → reading, `opens_at` = now + `read_time`, event `reading_started`; otherwise state → voting, `started_at` set, and `deadline` = now + `time_limit` if the question has one |
 | `start_now` | reading | the reading view's button, labelled "Start now"; opens voting before the reading time is over (`voting_started` with `by: presenter`). A separate action so a double-tapped Start (idle → reading) can't skip the reading time. In `reading` every other action is `409 not_allowed`. When `opens_at` passes, `check_deadline` opens voting itself (`by: time`, `started_at` = `opens_at`, `deadline` = `opens_at` + `time_limit`, no grace before opening) |
 | `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass. Also done by the server itself, 1.0 s after `deadline` (`Engine.check_deadline`, run every 0.25 s and before each vote and state payload); `voting_stopped` carries `by: presenter | time` |
-| `clear` | stopped | log session end, new session (idle) on same question; removes the question's round record, so the next stopped round counts |
-| `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session; arriving on a quick-fire question with `next` goes straight to `reading`, with `prev` (or after `clear`) it stays `idle` |
+| `clear` | stopped | log session end, new session on same question (idle; on a quick-fire question it goes straight to `reading`, as with `next`); removes the question's round record, so the next stopped round counts |
+| `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session; arriving on a quick-fire question with `next` goes straight to `reading`, with `prev` it stays `idle`. With `read_time` 0 there is no `reading`: wherever reading would start, voting opens at once (`by: presenter`, no `reading_started`) |
 | `hide_term` | voting, stopped (text) | body adds `term`; add to `hidden_terms` |
 | `unhide_term` | voting, stopped (text) | remove from `hidden_terms` |
 
@@ -162,7 +163,7 @@ questions:
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
     hide_results: false                # optional, default false
     time_limit: 20                     # optional, choice and text only: whole seconds, 5–600 (§4.3)
-    # time_limit: [5, 20]              # quick-fire: seconds to read (3–60), then to answer (5–600)
+    # time_limit: [5, 20]              # quick-fire: seconds to read (0–60), then to answer (5–600)
     answer: 2                          # optional, choice only: 1-based option number or exact option text (quiz, §5.2)
     sort_answers: "pick the 3 most innovative answers"   # optional, text only, 1–200 chars (§8.8)
     cloud_language: bilingual          # optional, text only; default = language

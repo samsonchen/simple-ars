@@ -152,3 +152,17 @@ def engine_quick(sink):
     e.start()
     e.action("next", None)
     return e
+
+
+QUICK0 = QUICK.replace("time_limit: [10, 20]", "time_limit: [0, 20]")
+
+
+@pytest.fixture
+def engine_quick0(sink):
+    """Like engine_quick, but `time_limit: [0, 20]`: Next from the title page has opened voting on q1."""
+    e = Engine(parse_questions(QUICK0)[0], run_secret=b"s" * 32, presenter_key="k" * 24, sink=sink)
+    e.public_url = "http://test.local"
+    e.clock = FakeClock()
+    e.start()
+    e.action("next", None)
+    return e

@@ -183,7 +183,7 @@ questions:
 | `subtitle` | no | A second line, e.g. a translation. |
 | `options` | for `choice` | 2 to 8 options. |
 | `hide_results` | no | `true` shows only the response count until you press Stop Vote. |
-| `time_limit` | no | Choice and text questions only. One number: whole seconds to answer, 5 to 600; a countdown shows on the projector and on every phone, and the vote stops by itself at zero. Two numbers, `[5, 20]`: a quick-fire question, seconds to read (3 to 60) then seconds to answer (5 to 600). See "Timed questions" and "Quick-fire questions" in §4. |
+| `time_limit` | no | Choice and text questions only. One number: whole seconds to answer, 5 to 600; a countdown shows on the projector and on every phone, and the vote stops by itself at zero. Two numbers, `[5, 20]`: a quick-fire question, seconds to read (0 to 60) then seconds to answer (5 to 600). See "Timed questions" and "Quick-fire questions" in §4. |
 | `answer` | no | Choice questions only. The correct option: its number (`2` is the second option) or its exact text. Makes the question a quiz question; see "Quiz questions" in §4. |
 | `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
 
@@ -351,13 +351,14 @@ Add `time_limit` (whole seconds, 5 to 600) to a choice or text question, for exa
 
 ### Quick-fire questions
 
-Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (3 to 60), then seconds to answer (5 to 600). Use it when the room must read the question first, then answer fast.
+Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (0 to 60), then seconds to answer (5 to 600). Use it when the room must read the question first, then answer fast. With `[0, 20]` there is no reading time: Next opens voting at once. Phones need 1 to 3 seconds to follow you to a new question, so with 0 guests lose that much answer time; `simple-ars --check` warns when the answer time is under 10 seconds.
 
 - The [Next] button before a quick-fire question reads "Next: Quick-fire ▶" (also on the title page and on scoreboards), so you know the next press starts a countdown.
 - Pressing it shows the question at once. The projector shows "Voting starts in 5" with a bar (the small line above the title says "Quick-fire"); phones show the options grayed out and "Voting starts in 5 s".
 - When the reading time ends, voting opens by itself and counts down as described under "Timed questions", then stops by itself.
 - During the reading time, the button is labelled [Start now] and opens voting early. Previous and Next are blocked until voting has started.
-- If you reach a quick-fire question with ◀ Previous, or after Clear Vote, nothing starts by itself. Both screens say "Quick-fire: 5 s to read, 20 s to answer", and [Start Vote] runs the reading time, then the answering time.
+- Clear Vote on a quick-fire question runs it again: the votes are cleared and the reading countdown starts at once, as with Next.
+- If you reach a quick-fire question with ◀ Previous, nothing starts by itself. Both screens say "Quick-fire: 5 s to read, 20 s to answer", and [Start Vote] runs the reading time, then the answering time.
 - `events.jsonl` records `reading_started`, and `voting_started` and `voting_stopped` carry `by`: `presenter` or `time`.
 
 ### Text questions
