@@ -13,6 +13,8 @@ A small self-hosted audience response system for talks, classes and meetups of u
 
 It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
 
+☕ simple-ars is free. If it helped you, you can [buy me a coffee](https://paypal.me/samsonchensc/5USD).
+
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (installs Python 3.12+ for you)
