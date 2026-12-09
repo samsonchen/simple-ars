@@ -14,6 +14,7 @@
   <div class="wrap">
     <a class="brand" href="./">simple-ars</a>
     <nav>
+      <a class="sec" href="#types">Question types</a>
       <a class="sec" href="#start">Quick start</a>
       <a class="sec" href="#make-ars-questions">Make questions</a>
       <a class="sec" href="#presenter">Presenter</a>
@@ -52,6 +53,24 @@
       <li><b>Runs on your laptop</b>Phones reach it through a free Cloudflare Quick Tunnel. No cloud database.</li>
       <li><b>Results to keep</b>CSV files that open in Excel, and an optional PDF report with an AI summary.</li>
       <li class="free"><b>Free and open source</b>MIT License: use it, change it and share it at no cost. No paid plan. Word-cloud grouping runs through your own Claude Code or Antigravity login; simple-ars never asks for an API key.</li>
+    </ul>
+  </section>
+
+  <section id="types">
+    <h2>Question types</h2>
+    <p class="sub">Each question in your file is one of four types. A few optional settings change how a question runs. <a href="#make-ars-questions">Claude</a> can set all of them for you.</p>
+    <ul class="points four">
+      <li><b>Multiple choice</b><code>type: choice</code>, 2–8 options. The projector shows a live bar chart as votes come in.</li>
+      <li><b>Open answer</b><code>type: text</code>. Short answers in English or Chinese become a word cloud, grouped by AI. Add <code>sort_answers</code> and the AI picks or ranks the answers after Stop.</li>
+      <li><b>Quiz question</b>A multiple-choice question with <code>answer:</code>. The options stay on the projector, the results wait until Stop, and each phone then shows whether it was right.</li>
+      <li><b>Scoreboard</b><code>type: scoreboard</code>, in party games with guest names. A slide with the ranking so far, counting down to first place.</li>
+    </ul>
+    <h3>Ways to run a question</h3>
+    <ul class="points four">
+      <li><b>Hidden results</b><code>hide_results: true</code>. The room sees the options and how many have answered, but not the votes, until you press Stop.</li>
+      <li><b>Timed</b><code>time_limit: 20</code>. You press Start, a countdown shows on the projector and every phone, and the vote stops by itself.</li>
+      <li><b>Quick-fire</b><code>time_limit: [5, 20]</code>. The Next button says "Quick-fire". Everyone reads for 5 seconds, then voting opens and stops by itself after 20.</li>
+      <li><b>Speed round</b><code>time_limit: [0, 20]</code>. The Next button says "Speed round", so you can announce it before anyone sees the question. Voting opens at once: a race.</li>
     </ul>
   </section>
 
