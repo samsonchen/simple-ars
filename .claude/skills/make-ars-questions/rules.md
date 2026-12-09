@@ -27,10 +27,12 @@ Any other top-level key is ignored with a warning. Do not add one.
 | `title` | yes | The question, 1–200 characters. |
 | `subtitle` | no | At most 200 characters. A hint ("Pick one.", "One sentence.") or a translation. |
 | `options` | `choice` only | A list of 2–8 options, each 1–80 characters. Not allowed on `text` or `scoreboard`. |
-| `hide_results` | no | `true` or `false`. `true` shows only the response count until the presenter stops the vote. Not allowed on `scoreboard`. |
+| `hide_results` | no | `true` or `false`. `true` hides the results (the count and bar for each option) until the presenter stops the vote; the options themselves and the total response count stay on the screen. Quiz questions (with `answer`) do the same by themselves. Not allowed on `scoreboard`. |
 | `sort_answers` | no | `text` only, 1–200 characters. An instruction for the AI to order the answers after the vote stops. Two kinds: a pick, `"pick the 3 most innovative answers"` (the picks first, highlighted), or a ranking, `"most practical first"` (all answers numbered). |
-| `time_limit` | no | `choice` or `text` only. Two forms. One number, `time_limit: 20`: whole seconds to answer, 5–600; the presenter starts the vote, and at zero it stops by itself; a countdown shows on the screen and on phones. Two numbers, `time_limit: [5, 20]`: a quick-fire question; seconds to read (0–60; 0 makes a speed round: no reading time, [Next: Speed round] opens voting at once), then seconds to answer (5–600). Next onto it (or Clear Vote) starts the reading countdown at once; then voting opens and closes by itself. |
+| `time_limit` | no | `choice` or `text` only. Three kinds. **Timed**, one number, `time_limit: 20`: whole seconds to answer, 5–600; the presenter presses Start Vote, a countdown shows on the screen and on phones, and at zero the vote stops by itself. **Quick-fire**, two numbers, `time_limit: [5, 20]`: seconds to read (1–60), then seconds to answer (5–600); the Next button before it says "Next: Quick-fire", pressing it shows the question with a reading countdown, then voting opens and stops by itself. **Speed round**, reading time 0, `time_limit: [0, 20]`: the Next button says "Next: Speed round", so the host can announce it before anyone sees the question, and pressing it opens voting at once. For a speed round use at least 10 seconds to answer: phones need 1–3 seconds to reach a new question, and `--check` warns below 10. Clear Vote on a quick-fire question or speed round runs it again from the start. |
 | `answer` | no | `choice` only. The correct option: its number counting from 1 (`2` is the second option), or its exact text. Makes the question a quiz question. |
+
+Which timing to suggest: a plain question needs none. Timed (`20`) keeps a talk or quiz moving. Quick-fire (`[5, 20]`) suits quiz rounds where everyone should read first, then answer fast. A speed round (`[0, 20]`) is a race; it fits named party games best, where the fastest guests appear after Stop. In an anonymous file it still works, but no one is named as the fastest. Suggest timing only when the presenter wants it; never add it unasked.
 
 Any other question key is ignored with a warning. A `code` on a question is an old form: it is ignored with a warning. Never write one.
 
@@ -115,9 +117,9 @@ Three samples, each in English and in Traditional Chinese (Taiwan), so six files
 |---|---|
 | `sample.yaml` | A talk: choice polls, text questions, `hide_results`, `sort_answers`. |
 | `sample.zh-TW.yaml` | The same talk in Traditional Chinese. |
-| `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards, a theme with a logo. |
+| `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards, a theme with a logo, one timed question (`time_limit: 20`) and one quick-fire question (`[5, 20]`). |
 | `sample-party.zh-TW.yaml` | The same party game in Traditional Chinese. |
-| `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`, a theme without a logo. |
+| `sample-quiz.yaml` | An anonymous training check: five choice questions with `answer`, a theme without a logo, and all three timing kinds: timed (`20`), quick-fire (`[5, 20]`) and a speed round (`[0, 20]`). |
 | `sample-quiz.zh-TW.yaml` | The same quiz in Traditional Chinese. |
 
 Never write over a sample; save a new file.
@@ -266,5 +268,5 @@ The fixes: `code: "0520"`; add `audience: named` or remove the scoreboard; remov
 
 `uv run simple-ars --check questions/<name>.yaml` loads the file the same way the app does and exits without starting anything.
 
-- Valid: `OK: questions/<name>.yaml: 6 questions (party, quiz), language en` (the kinds are `talk`, or `party` and/or `quiz`), then any `  warning: ...` lines. Exit 0. Fix warnings too: they mean a key is ignored.
+- Valid: `OK: questions/<name>.yaml: 6 questions (party, quiz), language en` (the kinds are `talk`, or `party` and/or `quiz`), then any `  warning: ...` lines. Exit 0. Fix warnings too: most mean a key is ignored; a `time_limit [0, N]` warning means the speed round's answer time is under 10 seconds.
 - Invalid: `Question file ... has errors:` and one `  - ...` line per problem. Exit 2.
