@@ -91,3 +91,12 @@ def test_skill_offers_a_theme():
     text = _read("SKILL.md")
     for phrase in ("own look", "questions/logos/", "--check", "last talk"):
         assert phrase in text, phrase
+
+
+def test_skill_asks_four_settings_first():
+    text = _read("SKILL.md")
+    assert "Four settings first" in text
+    for phrase in ("named or anonymous", "bilingual", "Look:", "Anything in particular", "one per message",
+                   "(recommended)", "`time_limit`", "`hide_results`", "`sort_answers`"):
+        assert phrase in text, phrase
+    assert text.index("Four settings first") < text.index("## Describe-it path")
