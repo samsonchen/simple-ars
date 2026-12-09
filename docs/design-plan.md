@@ -94,8 +94,8 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, time_limit? (5–600 s), read_time? (3–60 s, quick-fire only), sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
-Session     id (int, increments per run), question_id, state: idle|voting|stopped,
-            started_at?, deadline? (set at start when the question has time_limit), stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
+Session     id (int, increments per run), question_id, state: idle|reading|voting|stopped,
+            opens_at? (set when reading starts; voting opens at it), started_at?, deadline? (set at start when the question has time_limit), stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
             grouping: GroupingResult?, sorting: {order, picked, brief}?, sort_failures,
             version (int, bumped on every change)
 Vote        device_id, at, ip, option_index? | text?
@@ -112,12 +112,16 @@ Only **one live session** exists at a time: the one on the presenter's current q
 ```mermaid
 stateDiagram-v2
   [*] --> Idle: arrive at question<br/>(new session)
+  [*] --> Reading: Next onto a quick-fire question
+  Idle --> Reading: Start on a quick-fire question
+  Reading --> Voting: opens_at passes / start_now
   Idle --> Voting: Start
   Voting --> Stopped: Stop
   Stopped --> Idle: Clear<br/>(end session, new session)
   Idle --> [*]: Prev / Next
   Stopped --> [*]: Prev / Next
   note right of Voting: Prev / Next / Clear rejected
+  note right of Reading: Prev / Next / Clear / Stop rejected
 ```
 
 Every move away from a question ends its session and logs it. Arriving at a question always creates a new empty session. That gives "come back to Q1 = fresh".
@@ -214,11 +218,12 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 ```json
 {
   "v": 42,
-  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"], "time_limit": 20},
-  "status": "idle | voting | stopped | not_current",
+  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"], "time_limit": 20, "read_time": null},
+  "status": "idle | reading | voting | stopped | not_current",
   "session_id": 17,
   "has_voted": false,
-  "time_left_ms": 12000,
+  "read_left_ms": 4000,   // only while reading (quick-fire)
+  "time_left_ms": 12000,  // only while voting with a time_limit
   "current": {"token": "k3j9x2ab"},
   "ui": {"waiting": "...", "voted": "...", "...": "..."}
 }
