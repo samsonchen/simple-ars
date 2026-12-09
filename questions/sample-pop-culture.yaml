@@ -1,7 +1,7 @@
 # simple_ars sample for a pop-culture party quiz: happy US moments from 1995 to 2005. `audience: named`
-# makes guests type a name; every question is quick-fire (time_limit: [3, 10], 3 s to read, then 10 s
-# to answer) or a speed round (time_limit: [0, 15], voting opens the moment you press Next), so the
-# fastest guests win. Two scoreboards show the standings.
+# makes guests type a name; every question is quick-fire (time_limit: [3, 5], 3 s to read, then 5 s
+# to answer) or a speed round (time_limit: [0, 10], voting opens the moment you press Next), so the
+# fastest guests win. The word cloud gets [3, 10]: typing takes longer than tapping. Two scoreboards show the standings.
 # Copy it, edit it, run your copy: cp questions/sample-pop-culture.yaml questions/my-quiz-night.yaml
 #   uv run simple-ars questions/my-quiz-night.yaml
 #
@@ -91,7 +91,7 @@ questions:
       - "Antz"
       - "Shrek"
     answer: 1
-    time_limit: [3, 10]   # quick-fire: 3 s to read, then 10 s to answer
+    time_limit: [3, 5]   # quick-fire: 3 s to read, then 5 s to answer
 
   - id: titanic
     type: choice
@@ -102,7 +102,7 @@ questions:
       - "As Good as It Gets"
       - "Men in Black"
     answer: 1
-    time_limit: [0, 15]   # speed round: voting opens at once, 15 s to answer
+    time_limit: [0, 10]   # speed round: voting opens at once, 10 s to answer
 
   - id: bye-bye-bye
     type: choice
@@ -113,7 +113,7 @@ questions:
       - "98 Degrees"
       - "Westlife"
     answer: 1
-    time_limit: [0, 15]
+    time_limit: [0, 10]
 
   - id: halftime
     type: scoreboard
@@ -129,7 +129,7 @@ questions:
       - "Walkman"
       - "Zune"
     answer: 1
-    time_limit: [3, 10]
+    time_limit: [3, 5]
 
   - id: american-idol
     type: choice
@@ -140,7 +140,7 @@ questions:
       - "Carrie Underwood"
       - "Fantasia Barrino"
     answer: 1
-    time_limit: [3, 10]
+    time_limit: [3, 5]
 
   - id: favorite
     type: text

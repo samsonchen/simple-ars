@@ -1,6 +1,6 @@
 # simple_ars 流行文化派對問答範例（繁體中文版）：1995 到 2005 年華語流行的快樂回憶。`audience: named`
-# 讓賓客先輸入名字；每一題都是快問快答（time_limit: [3, 10]，閱讀 3 秒、作答 10 秒）或搶答
-# （time_limit: [0, 15]，按下「下一題」立刻開放作答），比誰最快。兩個排行榜公布名次。
+# 讓賓客先輸入名字；每一題都是快問快答（time_limit: [3, 5]，閱讀 3 秒、作答 5 秒）或搶答
+# （time_limit: [0, 10]，按下「下一題」立刻開放作答），比誰最快。文字雲是 [3, 10]：打字比點選慢。兩個排行榜公布名次。
 # 複製一份、修改、再用你的版本啟動：cp questions/sample-pop-culture.zh-TW.yaml questions/my-quiz-night.yaml
 #   uv run simple-ars questions/my-quiz-night.yaml
 #
@@ -86,7 +86,7 @@ questions:
       - "《八度空間》"
       - "《葉惠美》"
     answer: 1
-    time_limit: [3, 10]   # 快問快答：閱讀 3 秒，作答 10 秒
+    time_limit: [3, 5]   # 快問快答：閱讀 3 秒，作答 5 秒
 
   - id: meteor-garden
     type: choice
@@ -97,7 +97,7 @@ questions:
       - "飛輪海"
       - "183 Club"
     answer: 1
-    time_limit: [0, 15]   # 搶答：立刻開放作答，作答 15 秒
+    time_limit: [0, 10]   # 搶答：立刻開放作答，作答 10 秒
 
   - id: kangxi
     type: choice
@@ -108,7 +108,7 @@ questions:
       - "陶晶瑩"
       - "吳宗憲"
     answer: 1
-    time_limit: [0, 15]
+    time_limit: [0, 10]
 
   - id: halftime
     type: scoreboard
@@ -124,7 +124,7 @@ questions:
       - "Sharon、Heidi、Elva"
       - "Sophie、Hana、Eva"
     answer: 1
-    time_limit: [3, 10]
+    time_limit: [3, 5]
 
   - id: hello-kitty-magnets
     type: choice
@@ -135,7 +135,7 @@ questions:
       - "史努比"
       - "皮卡丘"
     answer: 1
-    time_limit: [3, 10]
+    time_limit: [3, 5]
 
   - id: favorite
     type: text
