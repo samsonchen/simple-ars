@@ -177,15 +177,13 @@ def test_quiz_sample_loads(path):
 
 
 def test_talk_samples_stay_simple():
-    from pathlib import Path
-
     from simple_ars.questions import load_questions
 
     for path in ("questions/sample.yaml", "questions/sample.zh-TW.yaml", "docs/questions.sample.yaml"):
         qf, _ = load_questions(path)
         assert not qf.named
         assert not any(q.type == "scoreboard" for q in qf.questions)
-        assert "answer:" not in Path(path).read_text(encoding="utf-8")
+        assert all(q.answer is None for q in qf.questions)  # the header explains `answer:`, no question uses it
 
 
 def test_every_sample_says_what_it_is_for():
