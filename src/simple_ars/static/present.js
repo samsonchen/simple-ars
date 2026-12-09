@@ -121,6 +121,8 @@ function timeBox(q, state) {
     refs.timeFill = el("div", "fill");
     bar.append(refs.timeFill);
     box.append(el("span", "lbl", inline(refs.reading ? "voting_starts_in" : "time_left_label")), refs.timer, bar);
+  } else if (state === "idle" && q.read_time === 0) {
+    box.append(el("span", "lbl", inline("speed_round_rule", { a: q.time_limit })));
   } else if (state === "idle" && q.read_time) {
     box.append(el("span", "lbl", inline("quick_fire_rule", { r: q.read_time, a: q.time_limit })));
   } else {
@@ -129,10 +131,11 @@ function timeBox(q, state) {
   return box;
 }
 
-// Next button label: it warns the room when the next question is quick-fire.
+// Next button label: it warns the room when the next question is quick-fire or a speed round (reading time 0),
+// so the host can announce it before anyone sees the question.
 function nextButton(fn) {
   const nq = S.questions[S.current_index + 1];  // from the title page (index -1) this is the first question
-  const b = stacked(el("button", "btn"), nq && nq.quick_fire ? "next_quick_fire" : "next");
+  const b = stacked(el("button", "btn"), nq && nq.speed_round ? "next_speed_round" : nq && nq.quick_fire ? "next_quick_fire" : "next");
   b.type = "button";
   b.onclick = fn;
   return b;
@@ -296,6 +299,7 @@ function build() {
   const eb = el("div", "eyebrow");
   eb.append(document.createTextNode(inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
   if (state === "reading") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("quick_fire"))); }
+  if (state === "voting" && q.read_time === 0) { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("speed_round"))); }
   if (state === "voting") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("voting"))); }
   if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
   left.append(eb);

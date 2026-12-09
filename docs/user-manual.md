@@ -351,7 +351,7 @@ Add `time_limit` (whole seconds, 5 to 600) to a choice or text question, for exa
 
 ### Quick-fire questions
 
-Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (0 to 60), then seconds to answer (5 to 600). Use it when the room must read the question first, then answer fast. With `[0, 20]` there is no reading time: Next opens voting at once. Phones need 1 to 3 seconds to follow you to a new question, so with 0 guests lose that much answer time; `simple-ars --check` warns when the answer time is under 10 seconds.
+Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (0 to 60), then seconds to answer (5 to 600). Use it when the room must read the question first, then answer fast. With `[0, 20]` there is no reading time, and the question is a **speed round** (the Chinese screens call it by its Chinese name): the [Next] button reads "Next: Speed round ▶", so the host can announce it before anyone sees the question; pressing it opens voting at once, and the line above the title says "Speed round · Voting". If you reach it with ◀ Previous, both screens say "Speed round: 20 s to answer". Phones need 1 to 3 seconds to follow you to a new question, so with 0 guests lose that much answer time; `simple-ars --check` warns when the answer time is under 10 seconds.
 
 - The [Next] button before a quick-fire question reads "Next: Quick-fire ▶" (also on the title page and on scoreboards), so you know the next press starts a countdown.
 - Pressing it shows the question at once. The projector shows "Voting starts in 5" with a bar (the small line above the title says "Quick-fire"); phones show the options grayed out and "Voting starts in 5 s".

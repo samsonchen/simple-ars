@@ -122,7 +122,7 @@ stateDiagram-v2
   Idle --> [*]: Prev / Next
   Stopped --> [*]: Prev / Next
   note right of Voting: Prev / Next / Clear rejected
-  note right of Reading: Prev / Next / Clear / Stop rejected.<br/>read_time 0 skips Reading: straight to Voting
+  note right of Reading: Prev / Next / Clear / Stop rejected.<br/>read_time 0 (speed round) skips Reading: straight to Voting
 ```
 
 Every move away from a question ends its session and logs it. Arriving at a question always creates a new empty session. That gives "come back to Q1 = fresh".

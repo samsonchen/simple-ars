@@ -371,7 +371,8 @@ def presenter_payload(engine: Engine) -> dict:
         "title": qf.title,
         "language": qf.language,
         "ui": ui_strings(qf.language),
-        "questions": [{"id": x.id, "title": x.title, "type": x.type, "quick_fire": x.quick_fire} for x in qf.questions],
+        "questions": [{"id": x.id, "title": x.title, "type": x.type, "quick_fire": x.quick_fire,
+                       "speed_round": x.speed_round} for x in qf.questions],
         "code": code,  # the session code, shown on every screen
         "qr": qr,      # the one QR code, shown on every screen
         "current_index": engine.current_index,

@@ -282,7 +282,8 @@ def test_time_limit_pair_parsed():
 def test_quick_fire_zero_reading_warns_on_short_answer_time():
     base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
     q, warnings = parse_questions(base + "    time_limit: [0, 5]\n")
-    assert q.questions[0].read_time == 0 and q.questions[0].quick_fire
+    assert q.questions[0].read_time == 0 and q.questions[0].quick_fire and q.questions[0].speed_round
+    assert not parse_questions(base + "    time_limit: [3, 5]\n")[0].questions[0].speed_round
     assert any("phones may arrive 1-3 s late" in w for w in warnings)
     for quiet in ("[0, 10]", "[3, 5]", "5"):
         assert not any("phones may arrive" in w for w in parse_questions(base + f"    time_limit: {quiet}\n")[1]), quiet
