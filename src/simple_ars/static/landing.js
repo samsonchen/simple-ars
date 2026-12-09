@@ -61,6 +61,34 @@ function nameBox(onSaved, btnKey, preset = "", rejected = false) {
   return box;
 }
 
+// Named runs, after joining: "You: Amy · change" while the presenter is on the title page, or the name box
+// when there is no usable name yet (first visit, or the AI turned the name down) or "change" was tapped.
+let named = false, me = null, editing = false, meKey = null;
+function renderMe() {
+  const key = [me && me.name, me && me.rejected, me && me.can_change, editing].join("|");
+  if (key === meKey) return; // rebuild only on a real change, so typing survives polls
+  meKey = key;
+  const area = $("me");
+  area.textContent = "";
+  const needName = !me || me.rejected;
+  if (needName || editing) {
+    const done = () => { editing = false; meKey = null; showJoined(); tick(); };
+    area.append(nameBox(done, needName && !me ? "join_btn" : "save_name", me && !me.rejected ? me.name : "", !!(me && me.rejected)));
+    return;
+  }
+  const line = document.createElement("div");
+  line.className = "me-line";
+  line.append(say(document.createElement("span"), "you_are", { name: me.name }));
+  if (me.can_change) {
+    const ch = say(document.createElement("button"), "change");
+    ch.type = "button";
+    ch.onclick = () => { editing = true; renderMe(); };
+    line.append(" \u00b7 ", ch);
+  }
+  area.append(line);
+}
+const needsName = () => named && (!me || me.rejected);
+
 async function loadMeta() {
   const r = await fetch("/api/meta", { cache: "no-store", credentials: "same-origin", headers: getDevice() ? { "X-ARS-Device": getDevice() } : {} });
   const m = await r.json();
@@ -70,19 +98,14 @@ async function loadMeta() {
   say($("lbl"), "enter_code");
   if (new URLSearchParams(location.search).get("joined") === "1") {
     $("form").hidden = true; // session code accepted: nothing more to type
-    if (m.named && (!m.me || m.me.rejected)) {
-      // Named run: ask for a name first; start following the presenter only after it is saved.
-      const box = nameBox(() => { box.remove(); showJoined(); tick(); }, "join_btn", "", !!(m.me && m.me.rejected));
-      $("joined").before(box);
-      return true;
-    }
-    showJoined();
+    named = !!m.named; me = m.me || null;
+    if (named) renderMe();
+    if (!needsName()) showJoined(); // named run without a name: ask for one before anything else
   }
   if (new URLSearchParams(location.search).get("err") === "unknown_code") {
     $("err").hidden = false;
     say($("err"), "unknown_code");
   }
-  return false;
 }
 function showJoined() { $("joined").hidden = false; say($("joined"), "joined"); }
 
@@ -90,9 +113,17 @@ async function pollCurrent() {
   try {
     const c0 = new AbortController();
     const t = setTimeout(() => c0.abort(), 10000); // give up after 10s; the next poll tries again
-    const r = await fetch("/api/current", { cache: "no-store", signal: c0.signal }).finally(() => clearTimeout(t));
+    const h = getDevice() ? { "X-ARS-Device": getDevice() } : {};
+    const r = await fetch("/api/current", { cache: "no-store", credentials: "same-origin", headers: h, signal: c0.signal }).finally(() => clearTimeout(t));
     const c = await r.json();
-    if (c.token) location.replace(`/q/${c.token}`);
+    if (named && "me" in c) {
+      me = c.me || null;
+      if (!(me && me.can_change)) editing = false;
+      if (needsName()) $("joined").hidden = true;
+      renderMe(); // shows the name box again if the AI turned the name down
+    }
+    // Follow the presenter, but a guest still without a usable name stays here to type it first.
+    if (c.token && !needsName()) location.replace(`/q/${c.token}`);
   } catch {}
 }
 
@@ -104,4 +135,4 @@ function tick() {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(timer); timer = null; } else tick(); });
 
-loadMeta().catch(() => false).then((needName) => { if (!needName) tick(); });
+loadMeta().catch(() => {}).then(tick);

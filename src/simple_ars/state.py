@@ -501,10 +501,19 @@ class Engine:
             raise VoteError("invalid")
         if not self.device_limiter.allow(device_id) or (ip and not self.ip_limiter.allow(ip)):
             raise VoteError("rate_limited")
+        known = self.players.guests.get(device_id)
+        if known is not None and known.name != name and not self.can_change_name(device_id):
+            raise VoteError("name_locked")
         guest = self.players.set_name(device_id, name, now_iso())
         self.sink.event("name_set", device_id=device_id, name=name, number=guest.number)
         self._changed()
         return name
+
+    def can_change_name(self, device_id: str) -> bool:
+        """A guest picks a name freely the first time; after that only on the title page, or when the
+        AI turned the name down. Names stay put during the questions (decisions.md Q37)."""
+        guest = self.players.guests.get(device_id)
+        return guest is None or self.on_title or guest.check == "rejected"
 
     def names_checked(self, results: list[tuple[str, str, str, str]], seconds: float) -> None:
         for device_id, name, check, reason in results:

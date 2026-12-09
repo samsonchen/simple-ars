@@ -39,7 +39,7 @@ def me(engine: Engine, device: str | None) -> dict | None:
     guest = engine.players.guests.get(device)
     if guest is None:
         return None
-    return {"name": guest.name, "rejected": guest.check == "rejected"}
+    return {"name": guest.name, "rejected": guest.check == "rejected", "can_change": engine.can_change_name(device)}
 
 
 def _json(data: dict, status: int = 200, etag: str | None = None) -> JSONResponse:
@@ -154,8 +154,13 @@ def create_app(engine: Engine) -> FastAPI:
     # ---- audience API ----------------------------------------------------
 
     @app.get("/api/current")
-    async def current() -> JSONResponse:
-        return _json(current_info(engine))
+    async def current(request: Request) -> JSONResponse:
+        """Where the presenter is; in named runs also the guest's own name, for the landing page."""
+        body = current_info(engine)
+        if engine.named:
+            device, _ = read_device(request)
+            body["me"] = me(engine, device)
+        return _json(body)
 
     @app.get("/api/meta")
     async def meta(request: Request) -> JSONResponse:

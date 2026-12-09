@@ -266,7 +266,8 @@ def _name(app, name, c=None):
     return c, r
 
 
-def test_name_endpoint_named_and_anonymous(app, client_named):
+def test_name_endpoint_named_and_anonymous(app, client_named, engine_named):
+    engine_named.action("prev", engine_named.session.id)  # title page: renaming allowed
     r = phone(app).post("/api/name", json={"name": "Amy"})
     assert r.status_code == 409 and r.json() == {"error": "not_named"}
     c = phone(client_named)
@@ -283,7 +284,8 @@ def test_name_endpoint_named_and_anonymous(app, client_named):
     assert phone(client_named).post("/api/name", content=b"x" * 3000).status_code == 400
 
 
-def test_name_rate_limited(client_named):
+def test_name_rate_limited(client_named, engine_named):
+    engine_named.action("prev", engine_named.session.id)
     c = phone(client_named)
     codes = {c.post("/api/name", json={"name": f"n{i}"}).status_code for i in range(60)}
     assert 429 in codes
@@ -296,14 +298,35 @@ def test_state_and_meta_carry_me(client_named, engine_named):
     s = c.get(f"/api/q/{t}/state").json()
     assert s["named"] is True and s["me"] is None
     c.post("/api/name", json={"name": "Amy"})
-    assert c.get("/api/meta").json()["me"] == {"name": "Amy", "rejected": False}
+    assert c.get("/api/meta").json()["me"] == {"name": "Amy", "rejected": False, "can_change": False}
     s = c.get(f"/api/q/{t}/state").json()
-    assert s["me"] == {"name": "Amy", "rejected": False}
+    assert s["me"] == {"name": "Amy", "rejected": False, "can_change": False}
     did = next(iter(engine_named.players.guests))
     engine_named.names_checked([(did, "Amy", "rejected", "rude")], 0.1)
-    assert c.get(f"/api/q/{t}/state").json()["me"] == {"name": "Amy", "rejected": True}
+    assert c.get(f"/api/q/{t}/state").json()["me"] == {"name": "Amy", "rejected": True, "can_change": True}
     tb = tok(engine_named, "board")
     assert c.get(f"/api/q/{tb}/state").json()["question"]["type"] == "scoreboard"
+
+
+def test_rename_is_409_during_questions(client_named, engine_named):
+    c = phone(client_named)
+    assert c.post("/api/name", json={"name": "Amy"}).status_code == 200  # newcomer on q1
+    r = c.post("/api/name", json={"name": "Amelia"})
+    assert r.status_code == 409 and r.json() == {"error": "name_locked"}
+    engine_named.action("prev", engine_named.session.id)
+    assert c.get("/api/meta").json()["me"] == {"name": "Amy", "rejected": False, "can_change": True}
+    assert c.post("/api/name", json={"name": "Amelia"}).status_code == 200
+
+
+def test_current_carries_me_in_named_runs(client_named, engine_named):
+    engine_named.action("prev", engine_named.session.id)  # title page
+    c = phone(client_named)
+    assert c.get("/api/current").json()["me"] is None
+    c.post("/api/name", json={"name": "Amy"})
+    assert c.get("/api/current").json()["me"] == {"name": "Amy", "rejected": False, "can_change": True}
+    did = next(iter(engine_named.players.guests))
+    engine_named.names_checked([(did, "Amy", "rejected", "rude")], 0.1)
+    assert c.get("/api/current").json()["me"]["rejected"] is True  # the landing page asks for another name
 
 
 def test_anonymous_state_has_no_me(app, engine):
