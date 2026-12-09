@@ -74,7 +74,8 @@ async function poll(force = false) {
     if (!r.ok) throw new Error(r.status);
     etag = r.headers.get("ETag");
     S = await r.json();
-    syncDeadline(S.question && S.question.time_left_ms, performance.now() - sent);
+    const q0 = S.question;  // reading counts down the reading time, voting the answer time
+    syncDeadline(q0 && (typeof q0.read_left_ms === "number" ? q0.read_left_ms : q0.time_left_ms), performance.now() - sent);
     render();
   } catch {
     updateStatus();
@@ -96,27 +97,40 @@ function syncDeadline(ms, rtt) {
 function drawCountdown() {
   if (localDeadline === null || !refs.timer) return;
   const left = localDeadline - performance.now();
-  const warn = Math.ceil(left / 1000) <= 5;
+  const warn = !refs.reading && Math.ceil(left / 1000) <= 5;  // amber only while voting
   refs.timer.textContent = formatLeft(left);
   refs.timeBox.classList.toggle("warn", warn);
   refs.timeFill.style.width = `${Math.max(0, Math.min(1, left / refs.limitMs)) * 100}%`;
 }
-// Timed questions: a line under the title that the whole room can read. Before Start it says the rule;
-// while voting, "Time left", the big number and a shrinking bar; after Stop, the limit.
+// Timed questions: a line under the title that the whole room can read. Before Start it says the limit
+// (a quick-fire question says both times); while reading, "Voting starts in" with the big number and a
+// shrinking bar; while voting, "Time left" likewise; after Stop, the limit.
 function timeBox(q, state) {
   const box = el("div", `timebox ${state}`);
-  if (state === "voting") {
+  if (state === "voting" || state === "reading") {
     refs.timeBox = box;
-    refs.limitMs = q.time_limit * 1000;
+    refs.reading = state === "reading";
+    refs.limitMs = (refs.reading ? q.read_time : q.time_limit) * 1000;
     refs.timer = el("span", "countdown", formatLeft(refs.limitMs));
     const bar = el("div", "timebar");
     refs.timeFill = el("div", "fill");
     bar.append(refs.timeFill);
-    box.append(el("span", "lbl", inline("time_left_label")), refs.timer, bar);
+    box.append(el("span", "lbl", inline(refs.reading ? "voting_starts_in" : "time_left_label")), refs.timer, bar);
+  } else if (state === "idle" && q.read_time) {
+    box.append(el("span", "lbl", inline("quick_fire_rule", { r: q.read_time, a: q.time_limit })));
   } else {
-    box.append(el("span", "lbl", inline(state === "idle" ? "time_limit_rule" : "time_limit_short", { n: q.time_limit })));
+    box.append(el("span", "lbl", inline("time_limit_short", { n: q.time_limit })));
   }
   return box;
+}
+
+// Next button label: it warns the room when the next question is quick-fire.
+function nextButton(fn) {
+  const nq = S.questions[S.current_index + 1];  // from the title page (index -1) this is the first question
+  const b = stacked(el("button", "btn"), nq && nq.quick_fire ? "next_quick_fire" : "next");
+  b.type = "button";
+  b.onclick = fn;
+  return b;
 }
 
 async function act(action, extra = {}) {
@@ -165,7 +179,7 @@ function render() {
   const hideNow = (q.hide_results || q.quiz) && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
     S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
-    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length), q.time_limit].join("|");
+    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length), q.time_limit, q.read_time].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
     if (q.type === "scoreboard") buildScoreboard(); else build();
@@ -248,10 +262,7 @@ function buildTitlePage() {
 
   const foot = el("div", "foot");
   const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
-  const b = stacked(el("button", "btn"), "next");
-  b.type = "button";
-  b.onclick = () => act("next");
-  r.append(b);
+  r.append(nextButton(() => act("next")));
   foot.append(l, c, r);
   stage.append(foot);
   stage.append(statusRow());
@@ -274,6 +285,7 @@ function build() {
   const left = el("div");
   const eb = el("div", "eyebrow");
   eb.append(document.createTextNode(inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
+  if (state === "reading") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("quick_fire"))); }
   if (state === "voting") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("voting"))); }
   if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
   left.append(eb);
@@ -289,7 +301,7 @@ function build() {
 
   // Body
   const body = el("div", "body");
-  if (state === "idle") {
+  if (state === "idle" || state === "reading") {
     body.append(qrBlock("idle-left"));
     const pv = el("div", "preview");
     if (q.type === "choice") {
@@ -351,9 +363,10 @@ function build() {
   const btn = (k, cls, fn) => { const b = stacked(el("button", "btn " + (cls || "")), k); b.type = "button"; b.onclick = fn; return b; };
   if (state === "idle" || state === "stopped") {
     l.append(btn("previous", "", () => act("prev"))); // from question 1 it goes back to the title page
-    if (!last) r.append(btn("next", "", () => act("next")));
+    if (!last) r.append(nextButton(() => act("next")));
   }
   if (state === "idle") c.append(btn("start_vote", "primary", () => act("start")));
+  if (state === "reading") c.append(btn("start_vote", "primary", () => act("start_now")));  // start early
   if (state === "voting") c.append(btn("stop_vote", "primary", () => act("stop")));
   if (state === "stopped") {
     const b = btn("clear_vote", "", () => {
@@ -555,9 +568,11 @@ function buildScoreboard() {
 
   const foot = el("div", "foot");
   const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
-  const btn = (k, fn) => { const b = stacked(el("button", "btn"), k); b.type = "button"; b.onclick = fn; return b; };
-  l.append(btn("previous", () => act("prev")));
-  if (S.current_index < S.questions.length - 1) r.append(btn("next", () => act("next")));
+  const prev = stacked(el("button", "btn"), "previous");
+  prev.type = "button";
+  prev.onclick = () => act("prev");
+  l.append(prev);
+  if (S.current_index < S.questions.length - 1) r.append(nextButton(() => act("next")));
   foot.append(l, c, r);
   stage.append(foot);
   stage.append(statusRow());

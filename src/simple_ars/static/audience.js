@@ -92,9 +92,10 @@ function startCountdown() {
   clearInterval(countdownTimer); countdownTimer = null;
   const t = $("timer");
   if (localDeadline === null) {
-    // Before Start, a timed question says so: "Time limit: 20 seconds".
-    const n = S && S.status === "idle" && S.question && S.question.time_limit;
-    if (n) say(t, "time_limit_short", { n });
+    // Before Start, a timed question says so: "Time limit: 20 seconds" (quick-fire: both times).
+    const q = S && S.status === "idle" && S.question;
+    const n = q && q.time_limit;
+    if (n) { if (q.read_time) say(t, "quick_fire_rule", { r: q.read_time, a: n }); else say(t, "time_limit_short", { n }); }
     t.hidden = !n;
     return;
   }
@@ -105,7 +106,9 @@ function startCountdown() {
 function drawCountdown() {
   const s = Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
   const t = $("timer");
-  say(t, s < 60 ? "time_left_s" : "time_left_m", { t: s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
+  const shown = s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (S && S.status === "reading") say(t, "reading_in", { t: shown });
+  else say(t, s < 60 ? "time_left_s" : "time_left_m", { t: shown });
   t.hidden = false;
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) startCountdown(); else { clearInterval(countdownTimer); countdownTimer = null; } });
@@ -123,7 +126,7 @@ async function refresh() {
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;
-  syncDeadline(data.time_left_ms, performance.now() - sent);
+  syncDeadline(data.status === "reading" ? data.read_left_ms : data.time_left_ms, performance.now() - sent);
   render();
 }
 
@@ -182,14 +185,14 @@ function render() {
   if (S.status === "stopped" && S.you) return showResult(S.you);
   if (S.status === "stopped") return showOnly("closed");
   if (S.status === "not_current") return showOnly("not_current");
-  // idle: question visible, options greyed out
+  // idle or reading: question visible, options greyed out (reading: the timer line counts down)
   content.textContent = "";
   if (q.type === "choice") {
     const list = el("div", "opts");
     q.options.forEach((o) => { const b = el("button", "opt", o); b.disabled = true; list.append(b); });
     content.append(list);
   }
-  content.append(say(el("div", "msg"), "waiting"));
+  if (S.status !== "reading") content.append(say(el("div", "msg"), "waiting"));
 }
 
 // Named runs: "You: Amy · change" ("change" only on the title page), or the name box when there is no usable

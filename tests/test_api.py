@@ -467,8 +467,13 @@ def test_time_left_strings():
     assert en["time_left_s"] == ["{t} s left"] and en["time_left_m"] == ["{t} left"]
     assert zh["time_left_s"] == ["還剩 {t} 秒"] and zh["time_left_m"] == ["還剩 {t}"]
     assert en["time_limit_short"] == ["Time limit: {n} seconds"] and zh["time_limit_short"] == ["限時 {n} 秒"]
-    assert en["time_limit_rule"] == ["Time limit: {n} seconds. Voting stops by itself at 0"]
-    assert zh["time_limit_rule"] == ["限時 {n} 秒，倒數到 0 自動停止投票"]
+    assert "time_limit_rule" not in en
+    assert en["quick_fire_rule"] == ["Quick-fire: {r} s to read, {a} s to answer"]
+    assert zh["quick_fire_rule"] == ["快問快答：閱讀 {r} 秒，作答 {a} 秒"]
+    assert en["reading_in"] == ["Voting starts in {t} s"] and zh["reading_in"] == ["{t} 秒後開始作答"]
+    assert en["voting_starts_in"] == ["Voting starts in"] and zh["voting_starts_in"] == ["開始作答倒數"]
+    assert en["quick_fire"] == ["Quick-fire"] and zh["quick_fire"] == ["快問快答"]
+    assert en["next_quick_fire"] == ["Next: Quick-fire ▶"] and zh["next_quick_fire"] == ["下一題：快問快答 ▶"]
     assert en["time_left_label"] == ["Time left"] and zh["time_left_label"] == ["剩餘時間"]
 
 
