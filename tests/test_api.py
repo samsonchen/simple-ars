@@ -453,6 +453,14 @@ def test_audience_pages_stay_small():
         assert key in i18n.STRINGS, key
 
 
+def test_time_left_strings():
+    from simple_ars import i18n
+
+    en, zh = i18n.ui_strings("en"), i18n.ui_strings("zh-TW")
+    assert en["time_left_s"] == ["{t} s left"] and en["time_left_m"] == ["{t} left"]
+    assert zh["time_left_s"] == ["還剩 {t} 秒"] and zh["time_left_m"] == ["還剩 {t}"]
+
+
 # ---- quiz -----------------------------------------------------------------
 
 

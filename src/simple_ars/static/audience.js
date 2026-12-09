@@ -81,9 +81,33 @@ async function refreshSafe() {
   }
 }
 
+// Countdown line: counts down on performance.now() (half the round trip taken off); redraws the one text
+// node every 200 ms and not at all while the tab is hidden. It never triggers a re-render.
+let localDeadline = null, countdownTimer = null;
+function syncDeadline(ms, rtt) {
+  localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  startCountdown();
+}
+function startCountdown() {
+  clearInterval(countdownTimer); countdownTimer = null;
+  const t = $("timer");
+  if (localDeadline === null) { t.hidden = true; return; }
+  if (document.hidden) return;
+  drawCountdown();
+  countdownTimer = setInterval(drawCountdown, 200);
+}
+function drawCountdown() {
+  const s = Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
+  const t = $("timer");
+  say(t, s < 60 ? "time_left_s" : "time_left_m", { t: s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` });
+  t.hidden = false;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) startCountdown(); else { clearInterval(countdownTimer); countdownTimer = null; } });
+
 async function refresh() {
   const h = headers();
   if (etag && haveUI) h["If-None-Match"] = etag;
+  const sent = performance.now();
   const r = await fetchT(`/api/q/${token}/state${haveUI ? "" : "?ui=1"}`, { headers: h, cache: "no-store", credentials: "same-origin" });
   if (r.status === 304) return;
   if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
@@ -93,6 +117,7 @@ async function refresh() {
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;
+  syncDeadline(data.time_left_ms, performance.now() - sent);
   render();
 }
 

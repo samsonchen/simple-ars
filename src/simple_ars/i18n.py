@@ -26,6 +26,8 @@ STRINGS: dict[str, tuple[str, str]] = {
     "join_btn": ("Join", "加入"),
     "save_name": ("Save", "儲存"),
     "name_shown": ("Your name will be shown on the screen.", "你的名字會顯示在投影畫面上"),
+    "time_left_s": ("{t} s left", "還剩 {t} 秒"),
+    "time_left_m": ("{t} left", "還剩 {t}"),
     "you_are": ("You: {name}", "你：{name}"),
     "change": ("change", "修改"),
     "choose_another": ("Please choose another name", "請換一個名字"),

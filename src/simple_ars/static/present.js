@@ -66,6 +66,7 @@ async function poll(force = false) {
   try {
     const headers = { "X-ARS-Key": key };
     if (etag && !force) headers["If-None-Match"] = etag;
+    const sent = performance.now();
     const r = await fetch("/api/presenter/state", { headers, cache: "no-store" });
     if (r.status === 403) { showFatal("Wrong presenter key. Open the presenter URL printed in the terminal."); return; }
     lastOk = Date.now();
@@ -73,10 +74,30 @@ async function poll(force = false) {
     if (!r.ok) throw new Error(r.status);
     etag = r.headers.get("ETag");
     S = await r.json();
+    syncDeadline(S.question && S.question.time_left_ms, performance.now() - sent);
     render();
   } catch {
     updateStatus();
   }
+}
+
+// Countdown: the server sends the time left; we count down on our own performance.now() clock
+// (half the round trip is taken off), and never compare Date.now() with server times.
+let localDeadline = null, countdownTimer = null;
+function formatLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function syncDeadline(ms, rtt) {
+  localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  if (localDeadline === null) { clearInterval(countdownTimer); countdownTimer = null; return; }
+  if (!countdownTimer) countdownTimer = setInterval(drawCountdown, 200);
+}
+function drawCountdown() {
+  if (localDeadline === null || !refs.timer) return;
+  const left = localDeadline - performance.now();
+  refs.timer.textContent = formatLeft(left);
+  refs.timer.classList.toggle("warn", Math.ceil(left / 1000) <= 5);
 }
 
 async function act(action, extra = {}) {
@@ -125,7 +146,7 @@ function render() {
   const hideNow = (q.hide_results || q.quiz) && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
     S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
-    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length)].join("|");
+    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length), q.time_limit].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
     if (q.type === "scoreboard") buildScoreboard(); else build();
@@ -326,6 +347,7 @@ function build() {
     });
     c.append(b);
   }
+  if (state === "voting" && q.time_limit) { refs.timer = el("div", "countdown", ""); r.append(refs.timer); } else refs.timer = null;
   foot.append(l, c, r);
   stage.append(foot);
 
@@ -334,6 +356,7 @@ function build() {
 
 function update() {
   const q = S.question, s = S.session;
+  drawCountdown();
   if (refs.lobbyNames) updateLobby();
   if (refs.podium && s && s.fastest) updatePodium(s.fastest);
   if (refs.board) updateScoreboard();
