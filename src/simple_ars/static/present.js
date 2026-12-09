@@ -335,7 +335,22 @@ function build() {
     refs.n = el("span", "n", "0");
     refs.nl = el("span", "l", "");
     cnt.append(refs.n, refs.nl);
-    if (hideNow) {
+    if (hideNow && q.type === "choice") {
+      // Results hidden until Stop (quiz or hide_results): show the options, numbered as on the idle
+      // screen, but no counts or bars, so the room can read them without seeing how others voted.
+      const top = el("div", "hidden-top");
+      top.append(cnt, el("div", "hidden-note", inline("results_after_stop")));
+      res.append(top);
+      const list = el("div", `preview hidden-opts${q.options.length > 4 ? " two-col" : ""}`);  // 5-8 options: two columns
+      q.options.forEach((o, i) => {
+        const row = el("div", "opt");
+        const txt = el("span", "opt-text", o);
+        txt.title = o;
+        row.append(el("span", "num", String(i + 1)), txt);
+        list.append(row);
+      });
+      res.append(list);
+    } else if (hideNow) {
       const big = el("div", "big-count");
       big.append(cnt);
       big.append(el("div", "hidden-note", inline("results_after_stop")));

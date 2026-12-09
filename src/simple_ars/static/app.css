@@ -84,6 +84,12 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 .bar .c { color: var(--text-primary); }
 .bar .p { color: var(--text-secondary); }
 .hidden-note { margin-top: 18px; font-size: 22px; color: var(--text-secondary); font-weight: 600; }
+.hidden-top { display: flex; align-items: baseline; gap: 28px; flex-wrap: wrap; }
+.hidden-top .hidden-note { margin-top: 0; }
+.hidden-opts { flex: 1; justify-content: flex-start; gap: 12px; margin-top: 26px; }
+.hidden-opts .opt { font-size: 26px; min-width: 0; }
+.hidden-opts.two-col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 12px; align-content: start; }
+.hidden-opts .opt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .big-count { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .big-count .n { font-size: 120px; }
 

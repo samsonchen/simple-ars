@@ -132,7 +132,7 @@ questions:
   - id: ai-dividend
     type: text
     title: "Who should get the AI dividend, and why?"
-    hide_results: true  # only the response count shows until Stop
+    hide_results: true  # the options and the response count show, no results until Stop
     sort_answers: "pick the 3 most convincing answers"  # optional: on Stop, the AI orders the answers
 ```
 
