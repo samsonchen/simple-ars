@@ -238,3 +238,42 @@ def test_answer_allowed_in_anonymous_file():
 def test_no_answer_means_no_quiz():
     qf, _ = parse_questions("title: X\nquestions:\n  - {id: q, type: choice, title: T, options: [A, B]}\n")
     assert qf.questions[0].answer is None and not qf.has_quiz
+
+
+def test_time_limit_parsed_and_checked():
+    base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
+    qf, _ = parse_questions(base + "    time_limit: 20\n")
+    assert qf.questions[0].time_limit == 20
+    qf, _ = parse_questions(base)
+    assert qf.questions[0].time_limit is None
+    for v in ("5", "600"):
+        assert parse_questions(base + f"    time_limit: {v}\n")[0].questions[0].time_limit == int(v)
+    for bad in ("true", "4", "601", "20.5", '"30"', "0", "-5"):
+        assert "time_limit must be a whole number of seconds from 5 to 600" in errs(base + f"    time_limit: {bad}\n")
+
+
+def test_time_limit_on_text_ok_on_scoreboard_error():
+    text = 'title: "T"\nquestions:\n  - id: q1\n    type: text\n    title: "Q"\n    time_limit: 30\n'
+    assert parse_questions(text)[0].questions[0].time_limit == 30
+    board = ('title: "T"\naudience: named\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n'
+             '    options: ["a", "b"]\n  - id: b\n    type: scoreboard\n    title: "S"\n    time_limit: 30\n')
+    msg = errs(board)
+    assert "time_limit is not allowed on a scoreboard" in msg
+    assert "from 5 to 600" not in msg
+
+
+def test_time_limit_pair_parsed():
+    base = 'title: "T"\nquestions:\n  - id: q1\n    type: choice\n    title: "Q"\n    options: ["a", "b"]\n'
+    q = parse_questions(base + "    time_limit: [10, 20]\n")[0].questions[0]
+    assert (q.read_time, q.time_limit, q.quick_fire) == (10, 20, True)
+    q = parse_questions(base + "    time_limit: 20\n")[0].questions[0]
+    assert (q.read_time, q.time_limit, q.quick_fire) == (None, 20, False)
+    for ok in ("[3, 5]", "[60, 600]"):
+        assert parse_questions(base + f"    time_limit: {ok}\n")[0].questions[0].quick_fire
+    msg = ("time_limit must be one number (seconds to answer, 5 to 600) or two: "
+           "[seconds to read, 3 to 60, seconds to answer, 5 to 600]")
+    for bad in ("[5]", "[5, 20, 30]", "[2, 20]", "[5, true]", "[]", "[61, 20]", "[5, 4]", "[5, 601]", "[5.5, 20]",
+                '["5", 20]'):
+        out = errs(base + f"    time_limit: {bad}\n")
+        assert f"question 'q1': {msg}" in out, bad
+    assert "from 5 to 600" in errs(base + "    time_limit: 4\n")

@@ -360,6 +360,20 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
 
     side_tasks.append(asyncio.create_task(ai_check()))
 
+    async def time_limit_ticks() -> None:
+        # Opens quick-fire votes and stops timed votes on time even when nobody is polling (state.py check_deadline).
+        while True:
+            await asyncio.sleep(0.25)
+            try:
+                async with app.state.lock:
+                    engine.check_deadline()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # never let the timer die
+                engine.sink.event("time_limit_tick_failed", detail=str(e))
+
+    side_tasks.append(asyncio.create_task(time_limit_ticks()))
+
     if cloudflared and args.cloudflare_tunnel_config:
         print(f"Starting Cloudflare named tunnel for {engine.public_url}…", flush=True)
         tunnel = NamedTunnel(cloudflared, args.cloudflare_tunnel_config, engine.public_url or "", engine.set_tunnel)

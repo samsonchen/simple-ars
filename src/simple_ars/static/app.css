@@ -94,6 +94,15 @@ h1.title { margin: 12px 0 0; font-size: 40px; line-height: 1.18; font-weight: 80
 /* Footer */
 .foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-4); margin-top: 16px; }
 .foot .l { justify-self: start; } .foot .r { justify-self: end; }
+/* Timed questions: one line under the title. */
+.timebox { margin-top: 14px; display: flex; align-items: center; gap: 18px; font-size: 22px; font-weight: 700; color: var(--blue-400); }
+.timebox.stopped { color: var(--text-muted); font-weight: 600; }
+.timebox .countdown { font-family: var(--font-mono); font-size: 52px; line-height: 1; color: var(--text-primary);
+  font-variant-numeric: tabular-nums; min-width: 2.6ch; text-align: right; }
+.timebox .timebar { flex: 1; height: 14px; border-radius: 7px; background: var(--surface-track); overflow: hidden; }
+.timebox .timebar .fill { height: 100%; width: 100%; background: var(--blue-400); transition: width 0.2s linear; }
+.timebox.warn, .timebox.warn .countdown { color: var(--amber-text); }
+.timebox.warn .timebar .fill { background: var(--amber-text); }
 .btn { height: 56px; min-width: 180px; padding: 0 26px; border-radius: var(--radius-md); font: 600 18px/1.1 var(--font-sans);
   border: 1px solid var(--border-strong); background: var(--surface-card); color: var(--text-primary); cursor: pointer;
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }

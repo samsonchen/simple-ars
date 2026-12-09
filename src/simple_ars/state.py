@@ -11,7 +11,9 @@ import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from .cloud import raw_term, raw_terms
@@ -23,6 +25,7 @@ from .storage import now_iso
 
 TEXT_MAX = 140
 MAX_SORT_TRIES = 2  # a sort call and one retry, then "Couldn't sort"
+GRACE_SECONDS = 1.0  # votes are still accepted this long after a timed question's deadline (slow phones)
 TITLE = -1  # current_index of the title page (no question, no session)
 
 
@@ -34,7 +37,7 @@ class Sink(Protocol):
     def ai_call(self, record: dict) -> None: ...
 
 
-ACTIONS = ("start", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
+ACTIONS = ("start", "start_now", "stop", "clear", "next", "prev", "hide_term", "unhide_term")
 
 
 class ActionError(Exception):
@@ -66,9 +69,11 @@ class Vote:
 class Session:
     id: int
     question_id: str
-    state: str = "idle"  # idle | voting | stopped
+    state: str = "idle"  # idle | reading (quick-fire questions) | voting | stopped
     started_at: str | None = None
     stopped_at: str | None = None
+    deadline: str | None = None  # ISO time the vote ends by itself (questions with time_limit)
+    opens_at: str | None = None  # ISO time voting opens by itself after the reading time (quick-fire questions)
     votes: dict[str, Vote] = field(default_factory=dict)
     hidden_terms: set[str] = field(default_factory=set)
     grouping: dict | None = None  # last good AI grouping (grouping.sanitize output), text questions only
@@ -83,6 +88,8 @@ class Session:
             "state": self.state,
             "started_at": self.started_at,
             "stopped_at": self.stopped_at,
+            "deadline": self.deadline,
+            "opens_at": self.opens_at,
             "votes": [vars(v) for v in self.votes.values()],
             "hidden_terms": sorted(self.hidden_terms),
             "grouping": self.grouping,
@@ -99,6 +106,8 @@ class Session:
             state=d["state"],
             started_at=d.get("started_at"),
             stopped_at=d.get("stopped_at"),
+            deadline=d.get("deadline"),
+            opens_at=d.get("opens_at"),
             hidden_terms=set(d.get("hidden_terms", [])),
             grouping=d.get("grouping"),
             ai_failures=d.get("ai_failures", 0),
@@ -161,6 +170,7 @@ class Engine:
         self.current_index = TITLE  # the run opens on the title page
         self.session_counter = 0
         self.session: Session | None = None
+        self.clock: Callable[[], datetime] = lambda: datetime.now().astimezone()  # tests replace it
         self.v = 1
         # Shown on the presenter screen; set by tunnel / AI / reload code.
         self.public_url: str | None = None
@@ -386,24 +396,31 @@ class Engine:
             self.current_index = 0
             self.sink.event("left_title_page")
             self._new_session()
+            if self.current.quick_fire:
+                self._begin_reading()
             self._changed()
             return
         if session_id != s.id:
             raise ActionError("stale")
+        if action not in ACTIONS:
+            raise ActionError("invalid")
+        if (s.state == "reading") != (action == "start_now"):
+            # While a quick-fire question is read, the only move is "start now". A separate action, so a
+            # double-tapped Start (idle → reading) can't skip the reading time.
+            raise ActionError("not_allowed")
         if action == "start":
             if s.state != "idle" or (self.current is not None and self.current.type == "scoreboard"):
                 raise ActionError("not_allowed")
-            s.state = "voting"
-            s.started_at = now_iso()
-            self.sink.event("voting_started", session_id=s.id, question_id=s.question_id)
+            if self.current is not None and self.current.quick_fire:
+                self._begin_reading()
+            else:
+                self._open_voting("presenter")
+        elif action == "start_now":
+            self._open_voting("presenter")
         elif action == "stop":
             if s.state != "voting":
                 raise ActionError("not_allowed")
-            s.state = "stopped"
-            s.stopped_at = now_iso()
-            self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes))
-            if self.players.record_round(s):
-                self.sink.event("round_recorded", session_id=s.id, question_id=s.question_id, entries=len(s.votes))
+            self._stop("presenter")
         elif action == "clear":
             if s.state != "stopped":
                 raise ActionError("not_allowed")
@@ -422,6 +439,8 @@ class Engine:
                 self.sink.event("back_to_title_page")
             else:
                 self._new_session()
+                if action == "next" and self.current.quick_fire:
+                    self._begin_reading()
                 if self.current.type == "scoreboard":
                     self._changed()  # so the ranking is fresh when it is written
                     self._write_scores()
@@ -437,6 +456,73 @@ class Engine:
         else:
             raise ActionError("invalid")
         self._changed()
+
+    def _begin_reading(self) -> None:
+        """Quick-fire: show the question for its reading time; check_deadline() then opens voting."""
+        s, q = self.session, self.current
+        assert s is not None and q is not None and q.read_time is not None
+        s.state = "reading"
+        s.opens_at = (self.clock() + timedelta(seconds=q.read_time)).isoformat(timespec="milliseconds")
+        self.sink.event("reading_started", session_id=s.id, question_id=s.question_id, read_time=q.read_time)
+
+    def _open_voting(self, by: str) -> None:
+        """Start the vote (by "presenter", or "time" when a quick-fire reading time ends). The caller calls
+        _changed(). By time, the vote is counted from opens_at, so a late tick or a resume gives no extra time."""
+        s = self.session
+        assert s is not None
+        if by == "time":
+            assert s.opens_at is not None
+            start = datetime.fromisoformat(s.opens_at)
+            s.started_at = s.opens_at
+        else:
+            start = self.clock()
+            s.started_at = now_iso()
+        s.state = "voting"
+        limit = self.current.time_limit if self.current is not None else None
+        s.deadline = (start + timedelta(seconds=limit)).isoformat(timespec="milliseconds") if limit else None
+        self.sink.event("voting_started", session_id=s.id, question_id=s.question_id, by=by)
+
+    def _stop(self, by: str) -> None:
+        """End the vote (by "presenter" or "time"). The caller calls _changed()."""
+        s = self.session
+        assert s is not None
+        s.state = "stopped"
+        s.stopped_at = now_iso()
+        self.sink.event("voting_stopped", session_id=s.id, question_id=s.question_id, total=len(s.votes), by=by)
+        if self.players.record_round(s):
+            self.sink.event("round_recorded", session_id=s.id, question_id=s.question_id, entries=len(s.votes))
+
+    def check_deadline(self) -> bool:
+        """Open a quick-fire vote once its reading time is over, and stop a timed vote once its deadline and
+        the grace have passed (both in one call if both times passed, e.g. after a resume). True if the state
+        changed."""
+        s = self.session
+        if s is None:
+            return False
+        changed = False
+        if s.state == "reading" and s.opens_at and self.clock() >= datetime.fromisoformat(s.opens_at):
+            self._open_voting("time")  # no grace before opening: a vote before opens_at is not_open
+            changed = True
+        if (s.state == "voting" and s.deadline
+                and self.clock() >= datetime.fromisoformat(s.deadline) + timedelta(seconds=GRACE_SECONDS)):
+            self._stop("time")
+            changed = True
+        if changed:
+            self._changed()
+        return changed
+
+    def read_left_ms(self) -> int | None:
+        """Milliseconds of reading time left while a quick-fire question is being read, else None."""
+        s = self.session
+        if s is None or s.state != "reading" or not s.opens_at:
+            return None
+        return max(0, int((datetime.fromisoformat(s.opens_at) - self.clock()).total_seconds() * 1000))
+
+    def time_left_ms(self) -> int | None:
+        s = self.session
+        if s is None or s.state != "voting" or not s.deadline:
+            return None
+        return max(0, int((datetime.fromisoformat(s.deadline) - self.clock()).total_seconds() * 1000))
 
     # ---- voting ----------------------------------------------------------
 
@@ -463,6 +549,7 @@ class Engine:
         text: Any = None,
         ip: str | None = None,
     ) -> None:
+        self.check_deadline()
         s = self.session
         if s is None or self.current is None or q.id != self.current.id:
             raise VoteError("not_open")

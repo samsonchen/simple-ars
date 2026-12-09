@@ -180,6 +180,8 @@ def create_app(engine: Engine) -> FastAPI:
         if device is None:
             device = new_device = new_device_id()
         want_ui = request.query_params.get("ui") == "1"
+        async with lock:
+            engine.check_deadline()
         etag = f'"{engine.v}-{device}"'
         if not want_ui and new_device is None and from_cookie and _not_modified(request, etag):
             return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
@@ -187,13 +189,20 @@ def create_app(engine: Engine) -> FastAPI:
         status = engine.status_for(q)
         body: dict = {
             "v": engine.v,
-            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options)},
+            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options),
+                         "time_limit": q.time_limit, "read_time": q.read_time},
             "status": status,
             "session_id": engine.session.id if status != "not_current" and engine.session else None,
             "has_voted": engine.has_voted(q, device),
             "named": engine.named,
             "me": me(engine, device),
         }
+        left = engine.time_left_ms() if status == "voting" else None
+        if left is not None:
+            body["time_left_ms"] = left
+        read_left = engine.read_left_ms() if status == "reading" else None
+        if read_left is not None:
+            body["read_left_ms"] = read_left
         you = engine.quiz_result(q, device)
         if you is not None:
             body["you"] = you
@@ -278,6 +287,8 @@ def create_app(engine: Engine) -> FastAPI:
     async def presenter_state(request: Request) -> Response:
         if not check_key(request):
             return _json({"error": "forbidden"}, 403)
+        async with lock:
+            engine.check_deadline()
         etag = f'"{engine.v}"'
         if _not_modified(request, etag):
             return Response(status_code=304, headers={**NO_STORE, "ETag": etag})
@@ -294,6 +305,7 @@ def create_app(engine: Engine) -> FastAPI:
         if not isinstance(data, dict):
             return _json({"error": "invalid"}, 400)
         async with lock:
+            engine.check_deadline()  # an action just after a reading or answering time ended sees the true state
             try:
                 engine.action(str(data.get("action", "")), data.get("session_id"), data.get("term"))
             except ActionError as e:
@@ -359,7 +371,7 @@ def presenter_payload(engine: Engine) -> dict:
         "title": qf.title,
         "language": qf.language,
         "ui": ui_strings(qf.language),
-        "questions": [{"id": x.id, "title": x.title, "type": x.type} for x in qf.questions],
+        "questions": [{"id": x.id, "title": x.title, "type": x.type, "quick_fire": x.quick_fire} for x in qf.questions],
         "code": code,  # the session code, shown on every screen
         "qr": qr,      # the one QR code, shown on every screen
         "current_index": engine.current_index,
@@ -392,7 +404,7 @@ def presenter_payload(engine: Engine) -> dict:
     if s is not None:
         session = {"id": s.id, "state": s.state, "count": len(s.votes), "hidden_terms": sorted(s.hidden_terms),
                    "ai_failed": s.ai_failures >= MAX_FAILURES, "sort": engine.sort_status(s, q)}
-        if not ((q.hide_results or quiz) and s.state == "voting"):
+        if not ((q.hide_results or quiz) and s.state == "voting"):  # idle/reading: empty results
             session["results"] = engine.results(s, q)
         if engine.named and s.state == "stopped" and q.type in ("choice", "text"):
             session["fastest"] = [{"name": engine.display(d), "seconds": sec}
@@ -414,6 +426,10 @@ def presenter_payload(engine: Engine) -> dict:
             "hide_results": q.hide_results,
             "token": token,
             "quiz": quiz,
+            "time_limit": q.time_limit,
+            "time_left_ms": engine.time_left_ms(),
+            "read_time": q.read_time,
+            "read_left_ms": engine.read_left_ms(),
             **({"answer": q.answer} if quiz and s is not None and s.state == "stopped" else {}),
         },
         "session": session,

@@ -384,7 +384,7 @@ class Grouper:
     def wanted(self) -> tuple[Any, Question, list[str]] | None:
         e = self.engine
         s, q = e.session, e.current
-        if not e.ai_available or s is None or q is None or q.type != "text" or s.state == "idle":
+        if not e.ai_available or s is None or q is None or q.type != "text" or s.state in ("idle", "reading"):
             return None
         if s.ai_failures >= MAX_FAILURES:
             return None

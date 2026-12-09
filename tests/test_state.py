@@ -573,3 +573,226 @@ def test_scores_csv_has_correct_column(engine_quiz_named, sink):
     e.shutdown()
     assert sink.files["scores.csv"][0] == ["place", "name", "device_id", "points", "answered", "correct", "total_seconds"]
     assert sink.files["scores.csv"][1][3:6] == [1, 1, 1]
+
+
+# ---- timed questions ----
+
+def test_start_sets_deadline_and_time_left(engine_timed, engine):
+    e = engine_timed
+    act(e, "start")
+    assert e.session.deadline is not None
+    assert e.time_left_ms() == 20000
+    e.clock.advance(5.5)
+    assert e.time_left_ms() == 14500
+    act(engine, "start")  # no time_limit
+    assert engine.session.deadline is None and engine.time_left_ms() is None
+
+
+def test_time_stop_after_grace(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(20.9)
+    assert e.check_deadline() is False and e.session.state == "voting"
+    e.clock.advance(0.1)
+    v = e.v
+    assert e.check_deadline() is True and e.session.state == "stopped" and e.v > v
+    stops = [x for x in e.sink.events if x["type"] == "voting_stopped"]
+    assert len(stops) == 1 and stops[0]["by"] == "time"
+
+
+def test_time_stop_records_the_round_in_a_named_run(engine_timed_named):
+    n = engine_timed_named
+    n.set_name("d1", "Amy")
+    act(n, "start")
+    vote(n, "d1", option=0)
+    n.clock.advance(21)
+    assert n.check_deadline() is True
+    types = [x["type"] for x in n.sink.events]
+    assert types.count("round_recorded") == 1
+    assert set(n.players.records["q1"]["entries"]) == {"d1"}
+
+
+def test_vote_in_grace_is_accepted_after_is_not_open(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(20.5)
+    vote(e, "d1", option=0)
+    e.clock.advance(0.5)
+    with pytest.raises(VoteError) as err:
+        vote(e, "d2", option=1)
+    assert err.value.code == "not_open"
+    assert e.session.state == "stopped"
+
+
+def test_time_stop_then_presenter_stop_is_not_allowed(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(21)
+    e.check_deadline()
+    with pytest.raises(ActionError) as err:
+        act(e, "stop")
+    assert err.value.code == "not_allowed"
+    assert len([x for x in e.sink.events if x["type"] == "voting_stopped"]) == 1
+
+
+def test_presenter_stop_early(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    e.clock.advance(3)
+    act(e, "stop")
+    assert [x for x in e.sink.events if x["type"] == "voting_stopped"][-1]["by"] == "presenter"
+    e.clock.advance(100)
+    assert e.check_deadline() is False
+
+
+def test_clear_and_start_gives_fresh_deadline(engine_timed):
+    e = engine_timed
+    act(e, "start")
+    act(e, "stop")
+    act(e, "clear")
+    e.clock.advance(100)
+    act(e, "start")
+    assert e.time_left_ms() == 20000
+
+
+# ---- quick-fire questions ----
+
+def events(e, type_):
+    return [x for x in e.sink.events if x["type"] == type_]
+
+
+def test_next_onto_quick_fire_starts_reading(engine_quick):
+    e = engine_quick  # Next from the title page
+    assert e.current.id == "q1" and e.session.state == "reading"
+    assert e.read_left_ms() == 10000 and e.time_left_ms() is None
+    assert events(e, "reading_started")[-1]["question_id"] == "q1"
+    e.clock.advance(4)
+    assert e.read_left_ms() == 6000
+    act(e, "start_now"); act(e, "stop"); act(e, "next")  # Next from a question
+    assert e.current.id == "q2" and e.session.state == "reading" and e.read_left_ms() == 10000
+    assert len(events(e, "reading_started")) == 2
+
+
+def test_no_reading_on_plain_or_untimed_questions(engine_timed, engine):
+    assert engine_timed.session.state == "idle" and engine_timed.read_left_ms() is None
+    act(engine_timed, "start")
+    assert engine_timed.session.state == "voting" and engine_timed.session.opens_at is None
+    assert events(engine_timed, "voting_started")[-1]["by"] == "presenter"
+    assert engine.read_left_ms() is None
+
+
+def test_reading_blocks_navigation_and_votes(engine_quick):
+    e = engine_quick
+    for action in ("start", "next", "prev", "stop", "clear", "hide_term", "unhide_term"):
+        with pytest.raises(ActionError) as err:
+            act(e, action, **({"term": "x"} if "term" in action else {}))
+        assert err.value.code == "not_allowed", action
+    with pytest.raises(VoteError) as err:
+        vote(e, "d1", option=0)
+    assert err.value.code == "not_open"
+    assert e.current.id == "q1" and e.session.state == "reading" and not e.session.votes
+
+
+def test_double_next_onto_quick_fire_never_skips_it(engine_quick):
+    e = engine_quick
+    act(e, "start_now"); act(e, "stop")
+    sid = e.session.id
+    e.action("next", sid)
+    with pytest.raises(ActionError) as err:
+        e.action("next", sid)  # the second tap still carries q1's session id
+    assert err.value.code == "stale"
+    with pytest.raises(ActionError) as err:
+        act(e, "next")  # even with the new session id
+    assert err.value.code == "not_allowed"
+    assert e.current.id == "q2"
+
+
+def test_reading_ends_opens_voting_anchored(engine_quick):
+    e = engine_quick
+    opens_at = e.session.opens_at
+    e.clock.advance(9.9)
+    assert e.check_deadline() is False and e.session.state == "reading"
+    e.clock.advance(0.4)  # the tick came 0.3 s late
+    v = e.v
+    assert e.check_deadline() is True and e.v > v
+    assert e.session.state == "voting" and e.session.started_at == opens_at
+    assert e.time_left_ms() == 19700 and e.read_left_ms() is None
+    assert events(e, "voting_started")[-1]["by"] == "time"
+    vote(e, "d1", option=1)
+    e.clock.advance(19.7 + 1.0)
+    assert e.check_deadline() is True and e.session.state == "stopped"
+    assert events(e, "voting_stopped")[-1]["by"] == "time"
+
+
+def test_vote_opens_voting_when_reading_is_over(engine_quick):
+    e = engine_quick
+    e.clock.advance(10)
+    vote(e, "d1", option=0)  # vote() checks the time first
+    assert e.session.state == "voting" and "d1" in e.session.votes
+
+
+def test_start_during_reading_opens_now(engine_quick):
+    e = engine_quick
+    e.clock.advance(3)
+    act(e, "start_now")
+    assert e.session.state == "voting" and e.time_left_ms() == 20000
+    assert events(e, "voting_started")[-1]["by"] == "presenter"
+    e.clock.advance(10)
+    assert e.check_deadline() is False and e.session.state == "voting"  # opens_at passing changes nothing
+
+
+def test_prev_and_clear_land_idle_then_start_reads(engine_quick):
+    e = engine_quick
+    act(e, "start_now"); act(e, "stop"); act(e, "next")  # q2 reading
+    act(e, "start_now"); act(e, "stop"); act(e, "prev")  # back to q1
+    assert e.current.id == "q1" and e.session.state == "idle" and e.read_left_ms() is None
+    e.clock.advance(60)
+    assert e.check_deadline() is False and e.session.state == "idle"
+    act(e, "start")
+    assert e.session.state == "reading" and e.read_left_ms() == 10000
+    act(e, "start_now"); act(e, "stop"); act(e, "clear")
+    assert e.session.state == "idle" and e.session.opens_at is None
+    act(e, "start")
+    assert e.session.state == "reading"
+
+
+def test_check_deadline_does_both_steps_at_once(engine_quick):
+    e = engine_quick
+    e.clock.advance(10 + 20 + 1)
+    assert e.check_deadline() is True
+    assert e.session.state == "stopped"
+    assert [x["type"] for x in e.sink.events if x["type"].startswith("voting_")][-2:] == ["voting_started", "voting_stopped"]
+
+
+def test_session_opens_at_round_trips():
+    from simple_ars.state import Session
+
+    s = Session(id=1, question_id="q1", state="reading", opens_at="2026-12-09T12:00:10.000+08:00")
+    assert Session.from_dict(s.to_dict()).opens_at == s.opens_at
+    assert Session.from_dict({"id": 1, "question_id": "q1", "state": "idle"}).opens_at is None
+
+
+def test_double_start_on_idle_quick_fire_keeps_reading(engine_quick):
+    e = engine_quick
+    act(e, "start_now"); act(e, "stop"); act(e, "clear")
+    sid = e.session.id
+    e.action("start", sid)
+    with pytest.raises(ActionError) as err:
+        e.action("start", sid)  # the double tap
+    assert err.value.code == "not_allowed"
+    assert e.session.state == "reading" and e.read_left_ms() == 10000
+
+
+def test_start_now_only_while_reading(engine_quick, engine_timed):
+    for e in (engine_timed, engine_quick):
+        if e is engine_quick:
+            act(e, "start_now"); act(e, "stop"); act(e, "clear")  # idle
+        with pytest.raises(ActionError) as err:
+            act(e, "start_now")
+        assert err.value.code == "not_allowed"
+
+
+def test_unknown_action_in_reading_is_invalid(engine_quick):
+    with pytest.raises(ActionError) as err:
+        act(engine_quick, "bogus")
+    assert err.value.code == "invalid"

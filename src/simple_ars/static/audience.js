@@ -81,18 +81,58 @@ async function refreshSafe() {
   }
 }
 
+// Countdown line: counts down on performance.now() (half the round trip taken off); redraws the one text
+// node every 200 ms and not at all while the tab is hidden. It never triggers a re-render.
+let localDeadline = null, countdownTimer = null, extraPollFor = null;
+function syncDeadline(ms, rtt) {
+  localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  extraPollFor = null;
+  startCountdown();
+}
+function startCountdown() {
+  clearInterval(countdownTimer); countdownTimer = null;
+  const t = $("timer");
+  if (localDeadline === null) {
+    // Before Start, a timed question says so: "Time limit: 20 seconds" (quick-fire: both times).
+    const q = S && S.status === "idle" && S.question;
+    const n = q && q.time_limit;
+    if (n) { if (q.read_time) say(t, "quick_fire_rule", { r: q.read_time, a: n }); else say(t, "time_limit_short", { n }); }
+    t.hidden = !n;
+    return;
+  }
+  if (document.hidden) return;
+  drawCountdown();
+  countdownTimer = setInterval(drawCountdown, 200);
+}
+function drawCountdown() {
+  const s = Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
+  if (s === 0 && S && !extraPollFor && !document.hidden) {
+    // One extra poll just after the countdown ends (the server waits 1 s of grace before it stops), so the change shows promptly.
+    extraPollFor = S.status;
+    setTimeout(() => { if (!document.hidden) poll(); }, (S.status === "reading" ? 300 : 1300) + Math.random() * 200);
+  }
+  const t = $("timer");
+  const shown = s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if (S && S.status === "reading") say(t, "reading_in", { t: shown });
+  else say(t, s < 60 ? "time_left_s" : "time_left_m", { t: shown });
+  t.hidden = false;
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) startCountdown(); else { clearInterval(countdownTimer); countdownTimer = null; } });
+
 async function refresh() {
   const h = headers();
   if (etag && haveUI) h["If-None-Match"] = etag;
+  const sent = performance.now();
   const r = await fetchT(`/api/q/${token}/state${haveUI ? "" : "?ui=1"}`, { headers: h, cache: "no-store", credentials: "same-origin" });
   if (r.status === 304) return;
   if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
   const data = await r.json();
   if (data.ui) { UI = data.ui; haveUI = true; }
-  if (r.status === 404) { $("title").textContent = ""; showOnly("unknown_question"); return; }
+  if (r.status === 404) { $("title").textContent = ""; S = null; syncDeadline(null, 0); showOnly("unknown_question"); return; }
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;
+  syncDeadline(data.status === "reading" ? data.read_left_ms : data.time_left_ms, performance.now() - sent);
   render();
 }
 
@@ -151,14 +191,14 @@ function render() {
   if (S.status === "stopped" && S.you) return showResult(S.you);
   if (S.status === "stopped") return showOnly("closed");
   if (S.status === "not_current") return showOnly("not_current");
-  // idle: question visible, options greyed out
+  // idle or reading: question visible, options greyed out (reading: the timer line counts down)
   content.textContent = "";
   if (q.type === "choice") {
     const list = el("div", "opts");
     q.options.forEach((o) => { const b = el("button", "opt", o); b.disabled = true; list.append(b); });
     content.append(list);
   }
-  content.append(say(el("div", "msg"), "waiting"));
+  if (S.status !== "reading") content.append(say(el("div", "msg"), "waiting"));
 }
 
 // Named runs: "You: Amy · change" ("change" only on the title page), or the name box when there is no usable

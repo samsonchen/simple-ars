@@ -66,6 +66,7 @@ async function poll(force = false) {
   try {
     const headers = { "X-ARS-Key": key };
     if (etag && !force) headers["If-None-Match"] = etag;
+    const sent = performance.now();
     const r = await fetch("/api/presenter/state", { headers, cache: "no-store" });
     if (r.status === 403) { showFatal("Wrong presenter key. Open the presenter URL printed in the terminal."); return; }
     lastOk = Date.now();
@@ -73,14 +74,73 @@ async function poll(force = false) {
     if (!r.ok) throw new Error(r.status);
     etag = r.headers.get("ETag");
     S = await r.json();
+    const q0 = S.question;  // reading counts down the reading time, voting the answer time
+    syncDeadline(q0 && (typeof q0.read_left_ms === "number" ? q0.read_left_ms : q0.time_left_ms), performance.now() - sent);
     render();
   } catch {
     updateStatus();
   }
 }
 
+// Countdown: the server sends the time left; we count down on our own performance.now() clock
+// (half the round trip is taken off), and never compare Date.now() with server times.
+let localDeadline = null, countdownTimer = null, extraPollFor = null;
+function formatLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function syncDeadline(ms, rtt) {
+  localDeadline = typeof ms === "number" ? performance.now() + ms - rtt / 2 : null;
+  extraPollFor = null;
+  if (localDeadline === null) { clearInterval(countdownTimer); countdownTimer = null; return; }
+  if (!countdownTimer) countdownTimer = setInterval(drawCountdown, 200);
+}
+function drawCountdown() {
+  if (localDeadline === null || !refs.timer) return;
+  const left = localDeadline - performance.now();
+  if (left <= 0 && !extraPollFor) {
+    extraPollFor = refs.reading ? "reading" : "voting";
+    setTimeout(() => poll(), (refs.reading ? 300 : 1300) + Math.random() * 200);
+  }
+  const warn = !refs.reading && Math.ceil(left / 1000) <= 5;  // amber only while voting
+  refs.timer.textContent = formatLeft(left);
+  refs.timeBox.classList.toggle("warn", warn);
+  refs.timeFill.style.width = `${Math.max(0, Math.min(1, left / refs.limitMs)) * 100}%`;
+}
+// Timed questions: a line under the title that the whole room can read. Before Start it says the limit
+// (a quick-fire question says both times); while reading, "Voting starts in" with the big number and a
+// shrinking bar; while voting, "Time left" likewise; after Stop, the limit.
+function timeBox(q, state) {
+  const box = el("div", `timebox ${state}`);
+  if (state === "voting" || state === "reading") {
+    refs.timeBox = box;
+    refs.reading = state === "reading";
+    refs.limitMs = (refs.reading ? q.read_time : q.time_limit) * 1000;
+    refs.timer = el("span", "countdown", formatLeft(refs.limitMs));
+    const bar = el("div", "timebar");
+    refs.timeFill = el("div", "fill");
+    bar.append(refs.timeFill);
+    box.append(el("span", "lbl", inline(refs.reading ? "voting_starts_in" : "time_left_label")), refs.timer, bar);
+  } else if (state === "idle" && q.read_time) {
+    box.append(el("span", "lbl", inline("quick_fire_rule", { r: q.read_time, a: q.time_limit })));
+  } else {
+    box.append(el("span", "lbl", inline("time_limit_short", { n: q.time_limit })));
+  }
+  return box;
+}
+
+// Next button label: it warns the room when the next question is quick-fire.
+function nextButton(fn) {
+  const nq = S.questions[S.current_index + 1];  // from the title page (index -1) this is the first question
+  const b = stacked(el("button", "btn"), nq && nq.quick_fire ? "next_quick_fire" : "next");
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+}
+
 async function act(action, extra = {}) {
   if (inFlight || !S) return;
+  if (performance.now() < buttonsReadyAt) return;  // right after the buttons changed, a double click must not hit the new one
   inFlight = true;
   setButtonsDisabled(true);
   try {
@@ -125,7 +185,7 @@ function render() {
   const hideNow = (q.hide_results || q.quiz) && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
     S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
-    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length)].join("|");
+    !!S.named, q.answer, !!(s && s.fastest && s.fastest.length), q.time_limit, q.read_time].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
     if (q.type === "scoreboard") buildScoreboard(); else build();
@@ -208,17 +268,18 @@ function buildTitlePage() {
 
   const foot = el("div", "foot");
   const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
-  const b = stacked(el("button", "btn"), "next");
-  b.type = "button";
-  b.onclick = () => act("next");
-  r.append(b);
+  r.append(nextButton(() => act("next")));
   foot.append(l, c, r);
   stage.append(foot);
   stage.append(statusRow());
 }
 
+let buttonsReadyAt = 0, lastBuiltState = null;
 function build() {
   clearTimeout(clearTimer);
+  { const st = S.session ? S.session.state : "idle";
+    if (lastBuiltState !== null && st !== lastBuiltState) buttonsReadyAt = performance.now() + 600;
+    lastBuiltState = st; }
   refs = {};
   cloudSig = null;
   const q = S.question, s = S.session;
@@ -234,6 +295,7 @@ function build() {
   const left = el("div");
   const eb = el("div", "eyebrow");
   eb.append(document.createTextNode(inline("question_n_of_m", { n: S.current_index + 1, m: S.questions.length })));
+  if (state === "reading") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("quick_fire"))); }
   if (state === "voting") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "live", inline("voting"))); }
   if (state === "stopped") { eb.append(document.createTextNode(" · ")); eb.append(el("span", "closed", inline("voting_closed"))); }
   left.append(eb);
@@ -244,10 +306,12 @@ function build() {
   stage.append(head);
   stage.append(el("h1", "title", q.title));
   if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+  refs.timer = null;
+  if (q.time_limit) stage.append(timeBox(q, state));
 
   // Body
   const body = el("div", "body");
-  if (state === "idle") {
+  if (state === "idle" || state === "reading") {
     body.append(qrBlock("idle-left"));
     const pv = el("div", "preview");
     if (q.type === "choice") {
@@ -309,9 +373,10 @@ function build() {
   const btn = (k, cls, fn) => { const b = stacked(el("button", "btn " + (cls || "")), k); b.type = "button"; b.onclick = fn; return b; };
   if (state === "idle" || state === "stopped") {
     l.append(btn("previous", "", () => act("prev"))); // from question 1 it goes back to the title page
-    if (!last) r.append(btn("next", "", () => act("next")));
+    if (!last) r.append(nextButton(() => act("next")));
   }
   if (state === "idle") c.append(btn("start_vote", "primary", () => act("start")));
+  if (state === "reading") c.append(btn("start_now", "primary", () => act("start_now")));  // start early
   if (state === "voting") c.append(btn("stop_vote", "primary", () => act("stop")));
   if (state === "stopped") {
     const b = btn("clear_vote", "", () => {
@@ -334,6 +399,7 @@ function build() {
 
 function update() {
   const q = S.question, s = S.session;
+  drawCountdown();
   if (refs.lobbyNames) updateLobby();
   if (refs.podium && s && s.fastest) updatePodium(s.fastest);
   if (refs.board) updateScoreboard();
@@ -512,9 +578,11 @@ function buildScoreboard() {
 
   const foot = el("div", "foot");
   const l = el("div", "l"), c = el("div", "c"), r = el("div", "r");
-  const btn = (k, fn) => { const b = stacked(el("button", "btn"), k); b.type = "button"; b.onclick = fn; return b; };
-  l.append(btn("previous", () => act("prev")));
-  if (S.current_index < S.questions.length - 1) r.append(btn("next", () => act("next")));
+  const prev = stacked(el("button", "btn"), "previous");
+  prev.type = "button";
+  prev.onclick = () => act("prev");
+  l.append(prev);
+  if (S.current_index < S.questions.length - 1) r.append(nextButton(() => act("next")));
   foot.append(l, c, r);
   stage.append(foot);
   stage.append(statusRow());

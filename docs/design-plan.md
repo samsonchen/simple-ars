@@ -91,11 +91,11 @@ Python dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `segno`, `httpx` 
 ### 4.1 Entities
 
 ```text
-Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, sort_answers?
+Question    id, type (choice|text|scoreboard), title, subtitle?, options?, answer? (index), hide_results, time_limit? (5–600 s), read_time? (3–60 s, quick-fire only), sort_answers?
             token = base32(hmac_sha256(run_secret, id))[:8]   # stable per run, unguessable
 Presenter   current_index, session
-Session     id (int, increments per run), question_id, state: idle|voting|stopped,
-            started_at?, stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
+Session     id (int, increments per run), question_id, state: idle|reading|voting|stopped,
+            opens_at? (set when reading starts; voting opens at it), started_at?, deadline? (set at start when the question has time_limit), stopped_at?, votes: {device_id → Vote}, hidden_terms: set,
             grouping: GroupingResult?, sorting: {order, picked, brief}?, sort_failures,
             version (int, bumped on every change)
 Vote        device_id, at, ip, option_index? | text?
@@ -112,12 +112,16 @@ Only **one live session** exists at a time: the one on the presenter's current q
 ```mermaid
 stateDiagram-v2
   [*] --> Idle: arrive at question<br/>(new session)
+  [*] --> Reading: Next onto a quick-fire question
+  Idle --> Reading: Start on a quick-fire question
+  Reading --> Voting: opens_at passes / start_now
   Idle --> Voting: Start
   Voting --> Stopped: Stop
   Stopped --> Idle: Clear<br/>(end session, new session)
   Idle --> [*]: Prev / Next
   Stopped --> [*]: Prev / Next
   note right of Voting: Prev / Next / Clear rejected
+  note right of Reading: Prev / Next / Clear / Stop rejected
 ```
 
 Every move away from a question ends its session and logs it. Arriving at a question always creates a new empty session. That gives "come back to Q1 = fresh".
@@ -128,10 +132,11 @@ Every move away from a question ends its session and logs it. Arriving at a ques
 
 | Action | Allowed in | Effect |
 |---|---|---|
-| `start` | idle | state → voting, `started_at` set |
-| `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass |
+| `start` | idle | quick-fire question (`read_time` set): state → reading, `opens_at` = now + `read_time`, event `reading_started`; otherwise state → voting, `started_at` set, and `deadline` = now + `time_limit` if the question has one |
+| `start_now` | reading | the reading view's button, labelled "Start now"; opens voting before the reading time is over (`voting_started` with `by: presenter`). A separate action so a double-tapped Start (idle → reading) can't skip the reading time. In `reading` every other action is `409 not_allowed`. When `opens_at` passes, `check_deadline` opens voting itself (`by: time`, `started_at` = `opens_at`, `deadline` = `opens_at` + `time_limit`, no grace before opening) |
+| `stop` | voting | state → stopped, `stopped_at` set, trigger final AI pass. Also done by the server itself, 1.0 s after `deadline` (`Engine.check_deadline`, run every 0.25 s and before each vote and state payload); `voting_stopped` carries `by: presenter | time` |
 | `clear` | stopped | log session end, new session (idle) on same question; removes the question's round record, so the next stopped round counts |
-| `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session |
+| `next` / `prev` | idle, stopped | log session end, move index ±1 (bounded), new session; arriving on a quick-fire question with `next` goes straight to `reading`, with `prev` (or after `clear`) it stays `idle` |
 | `hide_term` | voting, stopped (text) | body adds `term`; add to `hidden_terms` |
 | `unhide_term` | voting, stopped (text) | remove from `hidden_terms` |
 
@@ -156,6 +161,8 @@ questions:
     title: "Who should get the AI dividend, and why?"
     subtitle: "AI 紅利該給誰？為什麼？"   # optional second line
     hide_results: false                # optional, default false
+    time_limit: 20                     # optional, choice and text only: whole seconds, 5–600 (§4.3)
+    # time_limit: [5, 20]              # quick-fire: seconds to read (3–60), then to answer (5–600)
     answer: 2                          # optional, choice only: 1-based option number or exact option text (quiz, §5.2)
     sort_answers: "pick the 3 most innovative answers"   # optional, text only, 1–200 chars (§8.8)
     cloud_language: bilingual          # optional, text only; default = language
@@ -211,16 +218,20 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 ```json
 {
   "v": 42,
-  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"]},
-  "status": "idle | voting | stopped | not_current",
+  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"], "time_limit": 20, "read_time": null},
+  "status": "idle | reading | voting | stopped | not_current",
   "session_id": 17,
   "has_voted": false,
+  "read_left_ms": 4000,   // only while reading (quick-fire)
+  "time_left_ms": 12000,  // only while voting with a time_limit
   "current": {"token": "k3j9x2ab"},
   "ui": {"waiting": "...", "voted": "...", "...": "..."}
 }
 ```
 
 - `current` appears only when the presenter is on a different question or on the title page: `{token, title, state}`, with `token: null` and `state: "title"` on the title page. Phones move to `token` by themselves (changed 2026-12-02).
+- `question.read_time` (seconds or null, quick-fire only) is always there. While a quick-fire question is in `reading`, `read_left_ms` (until voting opens) is sent instead of `time_left_ms`, with the same client-side countdown; phones show the options grayed out and "Voting starts in {t} s". The presenter's button in this state is labelled "Start now" (sends `start_now`), and footer buttons ignore clicks for 600 ms after the session state changes. When a local countdown reaches 0, each screen makes one extra poll shortly after (+0.3 s for reading, +1.3 s for voting) so the change shows at once; the regular poll intervals do not change. Before Start, both screens show "Quick-fire: {r} s to read, {a} s to answer".
+- `question.time_limit` (seconds or null, the answering time for a quick-fire question) is always there, so a phone can say "Time limit: 20 seconds" before Start. `time_left_ms` appears only while this question is voting and has a `time_limit` (`max(0, deadline − now)`). The phone counts down locally from it, corrected by half the request round trip, and re-syncs on every fresh reply; it never compares server times with its own clock. The server accepts votes for 1.0 s after zero (grace for slow phones).
 - `ui` is sent only when the client asks with `?ui=1` (first load), to keep poll replies small.
 - `v` is the global state version. The client sends `If-None-Match: "<v>-<device>"`, and the server replies `304` when nothing relevant changed.
 
@@ -239,7 +250,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 
 ### 6.3 Presenter API
 
-`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
+`GET /api/presenter/state` (poll every 1s) returns everything the screen needs: the full question list (id, title, type), the session `code` and `qr` (the same on every screen), `current_index`, the current `question` (with `question.time_limit` and `question.time_left_ms`, the latter null unless the question is voting with a deadline), the live session with `state`, `count`, results (option counts, or grouping and raw terms), `hidden_terms`, `public_url`, `tunnel_status`, `ai_available`, `ai_busy`, `reload_error`, and `v`. It supports `If-None-Match`.
 
 `POST /api/presenter/action`: see [§4.3](#43-actions).
 

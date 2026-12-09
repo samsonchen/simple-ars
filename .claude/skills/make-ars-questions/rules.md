@@ -29,6 +29,7 @@ Any other top-level key is ignored with a warning. Do not add one.
 | `options` | `choice` only | A list of 2–8 options, each 1–80 characters. Not allowed on `text` or `scoreboard`. |
 | `hide_results` | no | `true` or `false`. `true` shows only the response count until the presenter stops the vote. Not allowed on `scoreboard`. |
 | `sort_answers` | no | `text` only, 1–200 characters. An instruction for the AI to order the answers after the vote stops. Two kinds: a pick, `"pick the 3 most innovative answers"` (the picks first, highlighted), or a ranking, `"most practical first"` (all answers numbered). |
+| `time_limit` | no | `choice` or `text` only. Two forms. One number, `time_limit: 20`: whole seconds to answer, 5–600; the presenter starts the vote, and at zero it stops by itself; a countdown shows on the screen and on phones. Two numbers, `time_limit: [5, 20]`: a quick-fire question; seconds to read (3–60), then seconds to answer (5–600). Next onto it starts the reading countdown at once; then voting opens and closes by itself. |
 | `answer` | no | `choice` only. The correct option: its number counting from 1 (`2` is the second option), or its exact text. Makes the question a quiz question. |
 
 Any other question key is ignored with a warning. A `code` on a question is an old form: it is ignored with a warning. Never write one.

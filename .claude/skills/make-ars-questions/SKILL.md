@@ -22,16 +22,25 @@ Talk in the presenter's language from your first message. Offer two ways, and le
 
 If their request already describes the event, skip the offer and go straight to the describe-it path.
 
+## Four settings first
+
+Before you draft any questions (on both paths), settle these four settings. Ask them in this order, **one per message**, never all at once. **Skip any that the request already answers** ("a wedding game in Chinese" settles 1 and 2; "our company blue" settles 3). Each message offers 2 to 4 choices with the recommended one first, marked "(recommended)", plus "or tell me in your own words".
+
+1. **Audience: named or anonymous.** Recommended: named for a party game (guest names, fastest-guests podium, scoreboards), anonymous for a talk or a quiz.
+2. **Language: English, Traditional Chinese, or both (`bilingual`).** Recommended: the language the presenter is writing in.
+3. **Look: your own look (colors, a font style, a logo), or the default?** Recommended: the default, which is fine and quick; for the default, write no `theme:` block. Otherwise propose 2 or 3 color schemes that suit the event, each with its hex codes, or let them give their own colors or logo. See "Your own look" below for the rules.
+4. **Anything in particular they want asked**: topics to cover, questions that must be in it. Recommended: "No, draft from what I told you."
+
 ## Describe-it path
 
-Draft the whole file from what they said, then ask only for what is missing or unclear (for example the correct answers, or the language). Do not ask about things that have a sensible default; say what you chose instead.
+After the four settings, draft the whole file from what they said, then ask only for what is missing or unclear (for example the correct answers). Do not ask about things that have a sensible default; say what you chose instead.
 
 ## Step-by-step path
 
 Ask one question per message, in this order:
 
 1. What the event is: a talk, a party game or a quiz (see "The three kinds of file" in rules.md).
-2. The language of the audience: English, Traditional Chinese, or both (`bilingual`).
+2. The four settings from "Four settings first" (audience, language, look, anything in particular), one per message, skipping any already answered. Do not ask the language again later.
 3. The title, an optional subtitle, and a session code. Keep a code they give; otherwise propose a 4-digit one and say so.
 4. The questions, one at a time: the question, choice or open text, the options, and for a party or quiz the correct answer.
 5. For a party: where the scoreboards go (suggest one halfway and one at the end).
@@ -57,7 +66,7 @@ Never invent a correct answer about a real person (a couple, a colleague, a team
 
 - Converse in the presenter's language.
 - Anything you draft for the file is in English or Traditional Chinese (Taiwan). Never write Simplified Chinese, even if the presenter writes in it: use Traditional characters and Taiwan wording. For the presenter's own text this is the exception in "The presenter's own questions": explained and agreed before saving.
-- Set `language` to match the audience: `en`, `zh-TW` or `bilingual`. Ask if unclear.
+- Set `language` to match the audience: `en`, `zh-TW` or `bilingual`, from the answer to setting 2.
 - Ids are always lowercase English words with hyphens, even in a Chinese file.
 
 ## Start from a sample
@@ -71,7 +80,7 @@ rules.md lists what each sample is for. If you can read neither, the complete ex
 
 ## Your own look (optional)
 
-After the questions are agreed, ask once: "Do you want your own look (colors, a font style, a logo), or the default?" The default is fine and quick; for the default, write no `theme:` block.
+This is setting 3 of "Four settings first", asked before the questions are drafted, not after. The default is fine and quick; for the default, write no `theme:` block.
 
 - From a description ("our company blue", "sage and gold"), a brand color or a logo they give (read the image if you can), pick `accent`, `background`, optionally `text`, and `font`. The rules are in the "Theme" section of rules.md.
 - Propose only themes that give no `--check` warnings: always a clearly light background, and the contrast and color rules in rules.md. Where you cannot run `--check`, work the contrast out by hand with the formula there.
@@ -86,6 +95,8 @@ Show the presenter the file as plain text, not YAML, and ask if it is right:
 - Title, subtitle, code, language, audience (anonymous or named).
 - The look, if they chose one, in plain words with the hex codes: `Accent: deep blue #1f4e79 · Background: white #ffffff · Font: sans · Logo: logos/acme.png`. Otherwise "Look: default".
 - Each question in order: its type, title, options, and which option is correct (if any), marked with the word "(correct)", not a symbol or emoji. Scoreboards as "Scoreboard: <title>".
+
+After the summary, add one reminder line: if they want a time limit on some questions (`time_limit`, for example 20 seconds), or quick-fire questions (`time_limit: [read, answer]`, for example `[5, 20]`: 5 seconds to read, then voting opens and stops by itself), results hidden until Stop (`hide_results`), AI sorting of text answers (`sort_answers`), or other per-question settings, they can tell you and you will add them.
 
 Save only after they agree.
 

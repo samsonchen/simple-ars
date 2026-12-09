@@ -449,8 +449,32 @@ def test_audience_pages_stay_small():
     total = sum((static / n).stat().st_size for n in
                 ("landing.html", "landing.js", "audience.html", "audience.js", "audience.css"))
     assert total < 50_000
-    for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first"):
+    for key in ("your_name", "join_btn", "save_name", "name_shown", "you_are", "change", "choose_another", "name_first", "start_now"):
         assert key in i18n.STRINGS, key
+
+
+def test_phone_state_carries_time_limit(app, engine):
+    c = phone(app)
+    for q in engine.qfile.questions:
+        body = c.get(f"/api/q/{tok(engine, q.id)}/state").json()
+        assert body["question"]["time_limit"] == q.time_limit  # None when the question has no limit
+
+
+def test_time_left_strings():
+    from simple_ars import i18n
+
+    en, zh = i18n.ui_strings("en"), i18n.ui_strings("zh-TW")
+    assert en["time_left_s"] == ["{t} s left"] and en["time_left_m"] == ["{t} left"]
+    assert zh["time_left_s"] == ["還剩 {t} 秒"] and zh["time_left_m"] == ["還剩 {t}"]
+    assert en["time_limit_short"] == ["Time limit: {n} seconds"] and zh["time_limit_short"] == ["限時 {n} 秒"]
+    assert "time_limit_rule" not in en
+    assert en["quick_fire_rule"] == ["Quick-fire: {r} s to read, {a} s to answer"]
+    assert zh["quick_fire_rule"] == ["快問快答：閱讀 {r} 秒，作答 {a} 秒"]
+    assert en["reading_in"] == ["Voting starts in {t} s"] and zh["reading_in"] == ["{t} 秒後開始作答"]
+    assert en["voting_starts_in"] == ["Voting starts in"] and zh["voting_starts_in"] == ["開始作答倒數"]
+    assert en["quick_fire"] == ["Quick-fire"] and zh["quick_fire"] == ["快問快答"]
+    assert en["next_quick_fire"] == ["Next: Quick-fire ▶"] and zh["next_quick_fire"] == ["下一題：快問快答 ▶"]
+    assert en["time_left_label"] == ["Time left"] and zh["time_left_label"] == ["剩餘時間"]
 
 
 # ---- quiz -----------------------------------------------------------------
@@ -671,3 +695,76 @@ def test_audience_css_uses_on_accent_var():
     assert not re.search(r"(?<![-\w])color:\s*#fff(fff)?\b", rules, re.I)
     assert "color: var(--on-accent)" in rules
     assert "var(--font)" in rules
+
+
+def test_time_left_in_presenter_and_phone_state(engine_timed):
+    app = create_app(engine_timed)
+    t = tok(engine_timed, "q1")
+    c = phone(app)
+    p = presenter(app)
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] == 20 and q["time_left_ms"] is None
+    idle = c.get(f"/api/q/{t}/state").json()
+    assert "time_left_ms" not in idle and idle["question"]["time_limit"] == 20  # phone says the limit before Start
+    act(app, "start")
+    engine_timed.clock.advance(2)
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] == 20 and q["time_left_ms"] == 18000
+    assert c.get(f"/api/q/{t}/state").json()["time_left_ms"] == 18000
+
+
+def test_no_time_left_without_time_limit(engine):
+    app = create_app(engine)
+    act(app, "start")
+    q = presenter(app).get("/api/presenter/state").json()["question"]
+    assert q["time_limit"] is None and q["time_left_ms"] is None
+    assert "time_left_ms" not in phone(app).get(f"/api/q/{tok(engine, 'q1')}/state").json()
+
+
+def test_state_request_after_grace_shows_stopped(engine_timed):
+    app = create_app(engine_timed)
+    act(app, "start")
+    engine_timed.clock.advance(21)
+    body = phone(app).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
+    assert body["status"] == "stopped" and "time_left_ms" not in body
+    assert presenter(app).get("/api/presenter/state").json()["session"]["state"] == "stopped"
+
+
+def test_quick_fire_in_presenter_and_phone_state(engine_quick):
+    app = create_app(engine_quick)
+    t = tok(engine_quick, "q1")
+    c = phone(app)
+    p = presenter(app)
+    body = p.get("/api/presenter/state").json()
+    assert [x["quick_fire"] for x in body["questions"]] == [True, True, False]
+    assert body["session"]["state"] == "reading" and body["session"]["results"] == {"counts": [0, 0, 0]}  # as idle
+    q = body["question"]
+    assert (q["time_limit"], q["read_time"], q["read_left_ms"], q["time_left_ms"]) == (20, 10, 10000, None)
+    engine_quick.clock.advance(3)
+    ph = c.get(f"/api/q/{t}/state").json()
+    assert ph["status"] == "reading" and ph["read_left_ms"] == 7000 and "time_left_ms" not in ph
+    assert ph["question"]["read_time"] == 10 and ph["question"]["time_limit"] == 20
+    assert c.get("/api/current").json()["state"] == "reading"
+    r = c.post(f"/api/q/{t}/vote", json={"session_id": ph["session_id"], "option": 0})
+    assert r.status_code == 409 and r.json()["error"] == "not_open"
+    engine_quick.clock.advance(7)  # reading over: the next state request opens voting
+    ph = c.get(f"/api/q/{t}/state").json()
+    assert ph["status"] == "voting" and ph["time_left_ms"] == 20000 and "read_left_ms" not in ph
+    q = p.get("/api/presenter/state").json()["question"]
+    assert q["read_left_ms"] is None and q["time_left_ms"] == 20000
+
+
+def test_plain_questions_are_not_quick_fire(engine_timed):
+    body = presenter(create_app(engine_timed)).get("/api/presenter/state").json()
+    assert [x["quick_fire"] for x in body["questions"]] == [False, False, False]
+    assert body["question"]["read_time"] is None and body["question"]["read_left_ms"] is None
+    ph = phone(create_app(engine_timed)).get(f"/api/q/{tok(engine_timed, 'q1')}/state").json()
+    assert ph["question"]["read_time"] is None and "read_left_ms" not in ph
+
+
+def test_action_checks_the_time_first(engine_quick):
+    app = create_app(engine_quick)
+    engine_quick.clock.advance(10)  # reading is over, no tick has run
+    r = presenter(app).post("/api/presenter/action", json={"action": "stop", "session_id": engine_quick.session.id})
+    assert r.status_code == 200  # Stop sees voting, not reading
+    assert engine_quick.session.state == "stopped"
