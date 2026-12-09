@@ -28,6 +28,7 @@ STRINGS: dict[str, tuple[str, str]] = {
     "name_shown": ("Your name will be shown on the screen.", "你的名字會顯示在投影畫面上"),
     "time_left_s": ("{t} s left", "還剩 {t} 秒"),
     "time_left_m": ("{t} left", "還剩 {t}"),
+    "time_limit_short": ("Time limit: {n} seconds", "限時 {n} 秒"),
     "you_are": ("You: {name}", "你：{name}"),
     "change": ("change", "修改"),
     "choose_another": ("Please choose another name", "請換一個名字"),
@@ -39,6 +40,8 @@ STRINGS: dict[str, tuple[str, str]] = {
     "you_place_1": ("You're #{place} · 1 point", "你目前第 {place} 名 · 1 分"),
     # presenter
     "question_n_of_m": ("Question {n} of {m}", "第 {n} 題，共 {m} 題"),
+    "time_limit_rule": ("Time limit: {n} seconds. Voting stops by itself at 0", "限時 {n} 秒，倒數到 0 自動停止投票"),
+    "time_left_label": ("Time left", "剩餘時間"),
     "voting": ("Voting", "投票中"),
     "voting_closed": ("Voting closed", "投票已結束"),
     "start_vote": ("Start Vote", "開始投票"),

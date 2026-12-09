@@ -212,7 +212,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 ```json
 {
   "v": 42,
-  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"]},
+  "question": {"title": "...", "subtitle": "...", "type": "choice", "options": ["A","B"], "time_limit": 20},
   "status": "idle | voting | stopped | not_current",
   "session_id": 17,
   "has_voted": false,
@@ -223,7 +223,7 @@ All JSON. Audience endpoints set the device cookie ([§7](#7-device-identity)). 
 ```
 
 - `current` appears only when the presenter is on a different question or on the title page: `{token, title, state}`, with `token: null` and `state: "title"` on the title page. Phones move to `token` by themselves (changed 2026-12-02).
-- `time_left_ms` appears only while this question is voting and has a `time_limit` (`max(0, deadline − now)`). The phone counts down locally from it, corrected by half the request round trip, and re-syncs on every fresh reply; it never compares server times with its own clock. The server accepts votes for 1.0 s after zero (grace for slow phones).
+- `question.time_limit` (seconds or null) is always there, so a phone can say "Time limit: 20 seconds" before Start. `time_left_ms` appears only while this question is voting and has a `time_limit` (`max(0, deadline − now)`). The phone counts down locally from it, corrected by half the request round trip, and re-syncs on every fresh reply; it never compares server times with its own clock. The server accepts votes for 1.0 s after zero (grace for slow phones).
 - `ui` is sent only when the client asks with `?ui=1` (first load), to keep poll replies small.
 - `v` is the global state version. The client sends `If-None-Match: "<v>-<device>"`, and the server replies `304` when nothing relevant changed.
 

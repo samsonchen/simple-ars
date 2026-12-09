@@ -189,7 +189,8 @@ def create_app(engine: Engine) -> FastAPI:
         status = engine.status_for(q)
         body: dict = {
             "v": engine.v,
-            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options)},
+            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options),
+                         "time_limit": q.time_limit},
             "status": status,
             "session_id": engine.session.id if status != "not_current" and engine.session else None,
             "has_voted": engine.has_voted(q, device),

@@ -91,7 +91,13 @@ function syncDeadline(ms, rtt) {
 function startCountdown() {
   clearInterval(countdownTimer); countdownTimer = null;
   const t = $("timer");
-  if (localDeadline === null) { t.hidden = true; return; }
+  if (localDeadline === null) {
+    // Before Start, a timed question says so: "Time limit: 20 seconds".
+    const n = S && S.status === "idle" && S.question && S.question.time_limit;
+    if (n) say(t, "time_limit_short", { n });
+    t.hidden = !n;
+    return;
+  }
   if (document.hidden) return;
   drawCountdown();
   countdownTimer = setInterval(drawCountdown, 200);
@@ -113,7 +119,7 @@ async function refresh() {
   if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
   const data = await r.json();
   if (data.ui) { UI = data.ui; haveUI = true; }
-  if (r.status === 404) { $("title").textContent = ""; syncDeadline(null, 0); showOnly("unknown_question"); return; }
+  if (r.status === 404) { $("title").textContent = ""; S = null; syncDeadline(null, 0); showOnly("unknown_question"); return; }
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;

@@ -96,8 +96,27 @@ function syncDeadline(ms, rtt) {
 function drawCountdown() {
   if (localDeadline === null || !refs.timer) return;
   const left = localDeadline - performance.now();
+  const warn = Math.ceil(left / 1000) <= 5;
   refs.timer.textContent = formatLeft(left);
-  refs.timer.classList.toggle("warn", Math.ceil(left / 1000) <= 5);
+  refs.timeBox.classList.toggle("warn", warn);
+  refs.timeFill.style.width = `${Math.max(0, Math.min(1, left / refs.limitMs)) * 100}%`;
+}
+// Timed questions: a line under the title that the whole room can read. Before Start it says the rule;
+// while voting, "Time left", the big number and a shrinking bar; after Stop, the limit.
+function timeBox(q, state) {
+  const box = el("div", `timebox ${state}`);
+  if (state === "voting") {
+    refs.timeBox = box;
+    refs.limitMs = q.time_limit * 1000;
+    refs.timer = el("span", "countdown", formatLeft(refs.limitMs));
+    const bar = el("div", "timebar");
+    refs.timeFill = el("div", "fill");
+    bar.append(refs.timeFill);
+    box.append(el("span", "lbl", inline("time_left_label")), refs.timer, bar);
+  } else {
+    box.append(el("span", "lbl", inline(state === "idle" ? "time_limit_rule" : "time_limit_short", { n: q.time_limit })));
+  }
+  return box;
 }
 
 async function act(action, extra = {}) {
@@ -265,6 +284,8 @@ function build() {
   stage.append(head);
   stage.append(el("h1", "title", q.title));
   if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+  refs.timer = null;
+  if (q.time_limit) stage.append(timeBox(q, state));
 
   // Body
   const body = el("div", "body");
@@ -347,7 +368,6 @@ function build() {
     });
     c.append(b);
   }
-  if (state === "voting" && q.time_limit) { refs.timer = el("div", "countdown", ""); r.append(refs.timer); } else refs.timer = null;
   foot.append(l, c, r);
   stage.append(foot);
 

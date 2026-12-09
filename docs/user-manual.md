@@ -342,7 +342,8 @@ Each question has three states. Only the buttons allowed in that state are shown
 
 Add `time_limit` (whole seconds, 5 to 600) to a choice or text question, for example `time_limit: 20`. It is an error on a scoreboard.
 
-- When you press Start Vote, a countdown starts: large next to Stop Vote on the projector (the digits turn amber in the last 5 seconds), and a small line under the question on every phone ("12 s left", or "1:30 left" from 60 seconds). Phones show it whether or not the guest has answered.
+- Before you press Start Vote, the projector says so under the question: "Time limit: 20 seconds. Voting stops by itself at 0", and each phone shows "Time limit: 20 seconds".
+- When you press Start Vote, the line under the question on the projector becomes "Time left", a large number and a bar that shrinks to zero (both turn amber in the last 5 seconds). Every phone shows a small line under the question ("12 s left", or "1:30 left" from 60 seconds), whether or not the guest has answered. After the vote, the projector still shows "Time limit: 20 seconds".
 - At zero the server stops the vote by itself, exactly as if you had pressed Stop Vote. It waits 1 second after zero, so answers tapped at the last moment on a slow connection still count.
 - Stop Vote still ends the vote early. Clear Vote, then Start Vote, gives a fresh countdown.
 - `events.jsonl` records who stopped the vote: `by` is `presenter` or `time`.

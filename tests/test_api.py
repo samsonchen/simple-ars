@@ -453,12 +453,23 @@ def test_audience_pages_stay_small():
         assert key in i18n.STRINGS, key
 
 
+def test_phone_state_carries_time_limit(app, engine):
+    c = phone(app)
+    for q in engine.qfile.questions:
+        body = c.get(f"/api/q/{tok(engine, q.id)}/state").json()
+        assert body["question"]["time_limit"] == q.time_limit  # None when the question has no limit
+
+
 def test_time_left_strings():
     from simple_ars import i18n
 
     en, zh = i18n.ui_strings("en"), i18n.ui_strings("zh-TW")
     assert en["time_left_s"] == ["{t} s left"] and en["time_left_m"] == ["{t} left"]
     assert zh["time_left_s"] == ["還剩 {t} 秒"] and zh["time_left_m"] == ["還剩 {t}"]
+    assert en["time_limit_short"] == ["Time limit: {n} seconds"] and zh["time_limit_short"] == ["限時 {n} 秒"]
+    assert en["time_limit_rule"] == ["Time limit: {n} seconds. Voting stops by itself at 0"]
+    assert zh["time_limit_rule"] == ["限時 {n} 秒，倒數到 0 自動停止投票"]
+    assert en["time_left_label"] == ["Time left"] and zh["time_left_label"] == ["剩餘時間"]
 
 
 # ---- quiz -----------------------------------------------------------------
@@ -688,7 +699,8 @@ def test_time_left_in_presenter_and_phone_state(engine_timed):
     p = presenter(app)
     q = p.get("/api/presenter/state").json()["question"]
     assert q["time_limit"] == 20 and q["time_left_ms"] is None
-    assert "time_left_ms" not in c.get(f"/api/q/{t}/state").json()
+    idle = c.get(f"/api/q/{t}/state").json()
+    assert "time_left_ms" not in idle and idle["question"]["time_limit"] == 20  # phone says the limit before Start
     act(app, "start")
     engine_timed.clock.advance(2)
     q = p.get("/api/presenter/state").json()["question"]
