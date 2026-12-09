@@ -98,3 +98,4 @@ figcaption b { color: var(--ink); }
   color: var(--blue); background: #e8eef7; border-radius: 4px; padding: 2px 8px; margin-left: 6px; vertical-align: 1px; }
 
 footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
+footer .wrap + .wrap { margin-top: 8px; }

@@ -251,3 +251,7 @@ Nobody has measured the real ceiling yet; the 100-phone load test is still on th
 ## Development
 
 Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-and-releasing.md). Plans and decisions: [docs/](docs/README.md).
+
+## Support
+
+simple-ars is free. If it helped your talk or party, you can [buy me a coffee through PayPal](https://paypal.me/samsonchensc). This is a personal thank-you, not a charity donation, and it is not tax-deductible.
