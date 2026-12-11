@@ -61,3 +61,29 @@ def test_ai_summary_failures_give_none(capsys):
                 fake_run(raises=FileNotFoundError())[0], fake_run(raises=subprocess.TimeoutExpired("claude", 1))[0]):
         assert release.ai_summary("", COMMITS, run=run) is None
     assert "plain commit list" in capsys.readouterr().err
+
+
+def fake_git(log_out="", fail_on=None):
+    calls = []
+
+    def git_fn(*args):
+        calls.append(args)
+        if fail_on and args[0] == fail_on:
+            raise subprocess.CalledProcessError(1, ["git", *args])
+        return log_out if args[0] == "log" else ""
+    return git_fn, calls
+
+
+def test_missing_from_github_fetches_then_lists_what_main_lacks():
+    git_fn, calls = fake_git("abc1234 Muse version: countdown\ndef5678 Fix typo")
+    assert release.missing_from_github(git_fn) == ["abc1234 Muse version: countdown", "def5678 Fix typo"]
+    assert calls[0] == ("fetch", "--quiet") and calls[1][-1] == "HEAD..@{u}"
+
+
+def test_missing_from_github_up_to_date_is_empty():
+    assert release.missing_from_github(fake_git("")[0]) == []
+
+
+def test_missing_from_github_offline_or_no_upstream_is_none():
+    assert release.missing_from_github(fake_git(fail_on="fetch")[0]) is None
+    assert release.missing_from_github(fake_git(fail_on="log")[0]) is None

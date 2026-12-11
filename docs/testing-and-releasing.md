@@ -81,6 +81,7 @@ The script stops, changing nothing, unless:
 
 - you are on `main`,
 - only `CHANGELOG.md` has uncommitted edits,
+- your `main` has every commit GitHub's `main` has. After merging a pull request on GitHub, run `git pull --rebase` first. The script fetches to check; if it can't (offline), it only warns.
 - there are commits since the last release, or notes under `## Unreleased`,
 - the new version is not already in the changelog,
 - it knows where the release starts: the last `Release X.Y.Z` commit. Before the first release made by the script there is none, so give the last commit of the previous version: `--since <commit>` (for 0.2.0: `--since 7ead28b`, the end of 0.1.0).
