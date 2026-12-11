@@ -276,7 +276,7 @@ simple-ars normally runs on your own computer. If you don't have one, it can run
 
 ![The simple-ars space in Muse: the last session's report, the start panel, AI questions and the question sets](docs/muse-space/ars-in-muse-space.en.png)
 
-Good to know: phones reach the space through a free [Pinggy](https://pinggy.io/) tunnel, so a class can last about an hour, the address changes every time you start, and answers travel without encryption (don't ask for private information). For classes with no time limit, buy Pinggy Pro, which also gives a fixed, encrypted address; then ask Muse how to make your space use it. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
+Good to know: phones reach the space through a free Pinggy tunnel (https://pinggy.io/), so a class can last about an hour, the address changes every time you start, and answers travel without encryption (don't ask for private information). For classes with no time limit, buy Pinggy Pro, which also gives a fixed, encrypted address; then ask Muse how to make your space use it. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
 
 Thanks to Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), who first showed that simple-ars can run in Muse.
 
