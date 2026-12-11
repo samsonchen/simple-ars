@@ -2,7 +2,7 @@
 
 A small self-hosted audience response system: multiple-choice polls and AI-grouped word clouds, run from the presenter's laptop through a free tunnel. Built for talks and meetups of up to about 100 people.
 
-Using simple-ars: [user-manual.md](user-manual.md). No computer with you: [codespaces.md](codespaces.md) runs it in GitHub Codespaces.
+Using simple-ars: [user-manual.md](user-manual.md).
 
 Building simple-ars — read in this order:
 

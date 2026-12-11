@@ -260,8 +260,6 @@ simple-ars needs a computer to run on. If you only have a tablet, Kevin, a math 
 
 It is Kevin's own project, with its own setup. For setup steps, questions and bug reports, go to [its GitHub page](https://github.com/kevincsl/ars-muse-space).
 
-Or borrow a computer from GitHub: a codespace is a Linux machine that you use from a browser, with some free use every month. You can create it and start simple-ars from a tablet or phone, and simple-ars runs there unchanged, Cloudflare tunnel included. The codespace stops after a time without typing in it (at most four hours), so start it shortly before the talk. Steps: [docs/codespaces.md](docs/codespaces.md).
-
 ## Development
 
 Want to help, or run simple-ars on another platform? Read [CONTRIBUTING.md](CONTRIBUTING.md): fork, then send a pull request. Versions for other platforms can go in [variants/](variants/README.md) or be your own project. Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-and-releasing.md). Plans and decisions: [docs/](docs/README.md).
