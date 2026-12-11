@@ -274,7 +274,7 @@ simple-ars normally runs on your own computer. If you don't have one, it can run
 3. Press the start button. The space shows the code and the QR code; open the presenter screen on a tablet connected to the projector. Students scan the QR code and answer on their phones.
 4. When you stop, the report (PDF) and the result files arrive in your Muse chat.
 
-![The simple-ars space in Muse: the last session's report, the start panel, AI questions and the question sets](docs/muse-space/ars-in-muse-space.en.png)
+![The simple-ars space in Muse during a class: the join code and QR code, Open presenter screen and Stop class, then the Start class and Generate questions with AI panels](docs/muse-space/ars-in-muse-space.en.png)
 
 Good to know: phones reach the space through a free Pinggy tunnel (https://pinggy.io/), so a class can last about an hour, the address changes every time you start, and answers travel without encryption (don't ask for private information). For classes with no time limit, buy Pinggy Pro, which also gives a fixed, encrypted address; then ask Muse how to make your space use it. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
 
