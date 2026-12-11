@@ -11,7 +11,7 @@ A small self-hosted audience response system for talks, classes and meetups of u
 
 **How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
-It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`.
+It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`. Only have a tablet, no computer? See [No computer? Use a tablet](#no-computer-use-a-tablet).
 
 🎉 simple-ars is free. If it helped you, you can [buy me a coffee](https://paypal.me/samsonchensc/5USD).
 
@@ -249,6 +249,12 @@ What actually decides how many people it can handle:
 The venue laptop then only carries the presenter page, which needs very little bandwidth. Once you are at the venue, you probably can't restart simple-ars on the other computer, so set it up to keep running: plugged in, on a reliable connection, terminal left open, and nobody using or shutting down that computer (simple-ars keeps macOS and Windows awake by itself). If you can, arrange a way to reach it: someone on site, or remote access. Send the `Presenter Remote` link only to yourself: anyone who has it controls the screen. Results are saved on the computer running simple-ars. More in the [user manual](docs/user-manual.md).
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.
+
+## No computer? Use a tablet
+
+simple-ars needs a computer to run on. Many teachers, high school teachers in particular, have only a tablet. For them, Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), made **[ars-muse-space](https://github.com/kevincsl/ars-muse-space)**: a separate project based on simple-ars that runs in a Muse space, a virtual machine on the internet, with a Google Sheet for the votes. The presenter screen opens on a tablet connected to the projector, and students scan a QR code and answer on their phones, as with simple-ars. No computer is needed.
+
+It is Kevin's own project, with its own features and setup. For setup steps, questions and bug reports, go to [its GitHub page](https://github.com/kevincsl/ars-muse-space).
 
 ## Development
 
