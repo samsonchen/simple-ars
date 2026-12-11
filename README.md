@@ -252,7 +252,7 @@ Nobody has measured the real ceiling yet; the 100-phone load test is still on th
 
 ## No computer? Use a tablet
 
-simple-ars needs a computer to run on. If you only have a tablet, Kevin ([@kevincsl](https://github.com/kevincsl)) made **[ars-muse-space](https://github.com/kevincsl/ars-muse-space)**. It runs simple-ars in a Muse space, a virtual machine on the internet, and adds what simple-ars needs there: the Cloudflare tunnel can't run from the Muse VM, so questions and answers travel between simple-ars and the phones through Google Apps Script and a Google Sheet. The presenter screen opens on a tablet connected to the projector, and students scan a QR code and answer on their phones, as with simple-ars. No computer is needed.
+simple-ars needs a computer to run on. If you only have a tablet, Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), made **[ars-muse-space](https://github.com/kevincsl/ars-muse-space)**. It runs simple-ars in a Muse space, a virtual machine on the internet, and adds what simple-ars needs there: the Cloudflare tunnel can't run from the Muse VM, so questions and answers travel between simple-ars and the phones through Google Apps Script and a Google Sheet. The presenter screen opens on a tablet connected to the projector, and students scan a QR code and answer on their phones, as with simple-ars. No computer is needed.
 
 It is Kevin's own project, with its own setup. For setup steps, questions and bug reports, go to [its GitHub page](https://github.com/kevincsl/ars-muse-space).
 
