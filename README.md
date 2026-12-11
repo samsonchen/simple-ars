@@ -264,7 +264,12 @@ Nobody has measured the real ceiling yet; the 100-phone load test is still on th
 
 simple-ars normally runs on your own computer. If you don't have one, it can run in a Muse space instead: Muse keeps it running on the internet, and you use it from a tablet or any browser. You don't install anything or type any commands.
 
-1. Copy the [build prompt](docs/muse-space/prompts/build-en.md) into a Muse conversation. Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
+1. Open the build prompt. It is in a separate file:
+
+   **➜ [docs/muse-space/prompts/build-en.md](docs/muse-space/prompts/build-en.md)** (English)<br>
+   **➜ [docs/muse-space/prompts/build-zh-TW.md](docs/muse-space/prompts/build-zh-TW.md)** (Traditional Chinese: the space and Muse's replies will be in Chinese)
+
+   Copy the text box in that file and paste it into a Muse conversation. Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
 2. In the space, make a question set, or describe one and let AI write it (you can attach slides, textbook pages or a PDF). Check the questions and answers.
 3. Press the start button. The space shows the code and the QR code; open the presenter screen on a tablet connected to the projector. Students scan the QR code and answer on their phones.
 4. When you stop, the report (PDF) and the result files arrive in your Muse chat.
