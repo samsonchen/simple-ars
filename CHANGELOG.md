@@ -6,6 +6,72 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-11
+
+### New
+- Text answers can now be grouped with an AI API. Use `--ai openai` for any OpenAI-compatible API (OpenAI, Gemini, OpenRouter, Ollama, vLLM) or `--ai anthropic`. Set it up with `SIMPLE_ARS_AI_*` environment variables.
+- You can keep the AI API settings in a `.env` file. Copy the documented `.env.example` to `.env` and fill it in. With `--ai anthropic`, you only need the API key. Leave the base URL empty unless you use a proxy.
+- New sample: a pop-culture quiz night (1995–2005), with a US version in English and a Taiwan version in Chinese. Every question is quick-fire or a speed round. Answers are fast: 5 seconds on quick-fire questions and 10 on speed rounds. The word cloud keeps 10 seconds to type.
+- New website section on question types: choice, open answer, quiz and scoreboard, plus hidden results, timed, quick-fire and speed round. It is in English and Chinese.
+- The skill now explains timed, quick-fire and speed-round questions and when each one fits. It also says that `hide_results` keeps the options on screen.
+- The website and README now link to intro videos on YouTube, in English and Chinese. The intro video button opens the video in a new tab.
+- The website and README now tell you what to do if you have no computer. Kevin's ars-muse-space runs simple-ars in a Muse VM and swaps the tunnel for a Google Apps Script channel for questions and answers. A tablet works as the presenter screen.
+- New `CONTRIBUTING.md` explains how to fork and send a pull request. A `variants/` folder holds versions for other platforms, and there are now issue and pull request templates.
+- The website now counts visits and skill downloads with GoatCounter. It uses no cookies.
+- The website and README now have a Buy me a coffee link, a personal thank-you and not a charity donation. On the website it is in the top menu and has its own section at the end of the page.
+
+### Changed
+- The sample notes for `hide_results` now say the options stay on screen.
+- In the Chinese party sample, answer questions are now called 測驗題.
+- The website and README now say to close other programs you don't need.
+- The user manual now covers the AI API options and `.env` in the sorting, name check, report, cost, pre-talk checklist and troubleshooting sections.
+
+### Fixed
+- With the Anthropic API, the AI summary in the report after Ctrl-C no longer fails with "Connection error".
+- In the word cloud, a term now shows only one wording for each language its answers use. The AI can no longer add a wording nobody typed, such as 神 next to 神明.
+
+<details>
+<summary>All commits (36)</summary>
+
+- Skill: explains timed, quick-fire and speed-round questions, when each fits, and that hide_results keeps the options on screen (9fc57df)
+- Website: a Question types section (choice, open answer, quiz, scoreboard; hidden results, timed, quick-fire, speed round) in English and Chinese (c179c5e)
+- Samples: the hide_results note says the options stay on screen, and the Chinese party sample calls answer questions 測驗題 (401e719)
+- New sample: a pop-culture quiz night (1995–2005), US in English and Taiwan in Chinese, every question quick-fire or a speed round (af6983d)
+- Pop-culture sample (Chinese): the subtitle says 華語流行最快樂的那些年 (040973f)
+- Pop-culture samples: faster answers, 5 seconds on quick-fire questions and 10 on speed rounds (the word cloud keeps 10 to type) (07921fc)
+- Website: count visits and skill downloads with GoatCounter (no cookies) (6cea071)
+- Website and README: a PayPal link to buy the author a coffee (a personal thank-you, not a charity donation) (41be00a)
+- Website: Buy me a coffee in the top menu and its own section at the end of the page, instead of the footer (89ac9c9)
+- README: a one-line Buy me a coffee link near the top (cc11eed)
+- README: party popper instead of the coffee cup on the Buy me a coffee line (93329e4)
+- Website: the Buy me a coffee link in the top menu goes to the coffee section at the end of the page, not straight to PayPal (6159ecb)
+- Website: the opening sentence lists parties next to talks, classes and meetups (baa017c)
+- Website: say parties once in the opening sentence (the word links to the party games section) (0ea1376)
+- Website: back to the original opening sentence (talks, classes and meetups, and party games such as a wedding quiz) (7580cd7)
+- Website and README: close other programs you don't need, instead of "close the video editor" (f3725e0)
+- Release script stops before changing anything if GitHub has merged pull requests you haven't pulled yet (43bb82b)
+- How to contribute: CONTRIBUTING.md (fork and pull request), a variants/ folder for versions on other platforms, and issue and pull request templates (b912eef)
+- Website and README: no computer? Kevin's ars-muse-space runs a simple-ars-based ARS in a Muse space, with a tablet as the presenter screen (4e726fa)
+- Contributing guide: a version for another platform can be a folder in variants/ or your own linked project (81edfa8)
+- Website and README: ars-muse-space runs simple-ars itself in a Muse VM; it only replaces the tunnel with a Google Apps Script channel for questions and answers (a7a85fe)
+- Website and README: the tablet section says "if you only have a tablet" and no longer names any group of people (994634f)
+- Website and README: Kevin is introduced as a math teacher again (e9153e7)
+- README: the quick start points to the tablet section, as on the website (04f3093)
+- Website and README: links to the intro videos on YouTube (English and Chinese) (6a472d4)
+- New guide: run simple-ars in GitHub Codespaces from a phone or tablet (#1) (b6bcb0a)
+- Codespaces guide: phones show "Reconnecting…" when the codespace stops, no free-use numbers, simple-ars started inside tmux so errors stay on screen (e224eef)
+- Website and README: the tablet section also offers GitHub Codespaces, with a link to the new guide (6d48c02)
+- Website: the intro video button opens the video in a new tab (27898e4)
+- Codespaces guide removed, with its links in the README, docs and website: simple-ars stays a laptop app (c8cf4c0)
+- Text answers can be grouped through an AI API: --ai openai for any OpenAI-compatible API (OpenAI, Gemini, OpenRouter, Ollama, vLLM) or --ai anthropic, set up with SIMPLE_ARS_AI_* environment variables (3f99346)
+- AI API settings can be kept in a .env file: copy the documented .env.example to .env and fill it in (.env is never committed) (098f671)
+- .env.example: with --ai anthropic, only the API key is needed; the base URL stays empty unless you use a proxy (70919d3)
+- Anthropic API: the report's AI summary after Ctrl-C no longer fails with "Connection error"; tests ignore the developer's .env (7b5057e)
+- Word cloud: a term shows only one wording per language its answers use, so the AI can no longer add a wording nobody typed (such as 神 next to 神明) (02c09e6)
+- User manual: the AI API options and .env in the sorting, name check, report, cost, pre-talk checklist and troubleshooting sections (8b3588f)
+
+</details>
+
 ## 1.1.0 — 2026-12-09
 
 ### New
