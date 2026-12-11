@@ -44,6 +44,8 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
+Only have a tablet? See [No computer? Use a tablet](#no-computer-use-a-tablet).
+
 Start with a sample: there is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
 
 | Use | File | What it shows |
