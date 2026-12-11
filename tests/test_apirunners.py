@@ -274,3 +274,40 @@ def test_calls_get_at_least_the_configured_timeout():
     run(r("p", schema=None, timeout=30))   # grouping asks for 30: gets 90
     run(r("p", schema=None, timeout=240))  # the report asks for 240: keeps it
     assert client.timeouts == [90, 240]
+
+
+# ---- .env --------------------------------------------------------------------
+
+def test_load_env_file_reads_only_simple_ars_lines_and_never_overrides(tmp_path):
+    f = tmp_path / ".env"
+    f.write_text(
+        "# comment\n\n"
+        "SIMPLE_ARS_AI_BASE_URL=http://llm.local:8000/v1\n"
+        "export SIMPLE_ARS_AI_MODEL=\"gpt-oss-120b\"\n"
+        "SIMPLE_ARS_AI_API_KEY='sk-x # not a comment'\n"
+        "SIMPLE_ARS_AI_TIMEOUT=120  # seconds\n"
+        "SIMPLE_ARS_AI_SORT_MODEL=\n"
+        "SIMPLE_ARS_AI_REASONING_EFFORT=high\n"
+        "PATH=/evil\n"
+        "not a setting\n", encoding="utf-8")
+    env = {"SIMPLE_ARS_AI_REASONING_EFFORT": "low", "PATH": "/usr/bin"}
+    loaded = ar.load_env_file(f, env)
+    assert loaded == ["SIMPLE_ARS_AI_BASE_URL", "SIMPLE_ARS_AI_MODEL", "SIMPLE_ARS_AI_API_KEY", "SIMPLE_ARS_AI_TIMEOUT"]
+    assert env["SIMPLE_ARS_AI_MODEL"] == "gpt-oss-120b"
+    assert env["SIMPLE_ARS_AI_API_KEY"] == "sk-x # not a comment"
+    assert env["SIMPLE_ARS_AI_TIMEOUT"] == "120"
+    assert env["SIMPLE_ARS_AI_REASONING_EFFORT"] == "low"  # already set: the environment wins
+    assert env["PATH"] == "/usr/bin" and "SIMPLE_ARS_AI_SORT_MODEL" not in env
+    s = ar.ApiSettings(env)
+    assert (s.base_url, s.model, s.timeout) == ("http://llm.local:8000/v1", "gpt-oss-120b", 120)
+    assert ar.load_env_file(tmp_path / "missing.env", env) == []
+
+
+def test_the_checked_in_sample_loads_nothing_until_filled_in():
+    from pathlib import Path
+    sample = Path(__file__).resolve().parents[1] / ".env.example"
+    env: dict = {}
+    assert ar.load_env_file(sample, env) == [] and env == {}
+    keys = {line.split("=", 1)[0] for line in sample.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")}
+    assert keys == {ar.ENV_BASE_URL, ar.ENV_API_KEY, ar.ENV_MODEL, ar.ENV_SORT_MODEL, ar.ENV_TIMEOUT, ar.ENV_REASONING}

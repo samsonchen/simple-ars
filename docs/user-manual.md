@@ -121,16 +121,24 @@ Set it up with environment variables. They are read only from the environment, n
 | `SIMPLE_ARS_AI_TIMEOUT` | Optional: seconds one call may take, at least (default 60). Raise it for a slow local model. |
 | `SIMPLE_ARS_AI_REASONING_EFFORT` | Optional, `openai` only: `low`, `medium` or `high`, for reasoning models that support it, such as `gpt-oss` on vLLM. `low` makes grouping much faster. |
 
-For example, with a local vLLM server (macOS / Linux):
+The easiest way is a `.env` file. The `simple-ars` folder has a sample, `.env.example`, that explains each setting:
 
-```bash
-export SIMPLE_ARS_AI_BASE_URL=http://192.168.1.20:8000/v1
-export SIMPLE_ARS_AI_MODEL=gpt-oss-120b
-export SIMPLE_ARS_AI_REASONING_EFFORT=low
-uv run simple-ars questions/sample.yaml --ai openai
-```
+1. Copy it to `.env` in the same folder: `cp .env.example .env` (Windows PowerShell: `Copy-Item .env.example .env`).
+2. Fill in the lines you need, for example for a local vLLM server:
 
-On Windows PowerShell, use `$env:SIMPLE_ARS_AI_MODEL = "gpt-oss-120b"` and so on. The terminal shows `AI grouping ready (OpenAI-compatible API (…) answered)` when the startup check worked.
+   ```bash
+   SIMPLE_ARS_AI_BASE_URL=http://192.168.1.20:8000/v1
+   SIMPLE_ARS_AI_MODEL=gpt-oss-120b
+   SIMPLE_ARS_AI_REASONING_EFFORT=low
+   ```
+
+3. Start simple-ars from that folder: `uv run simple-ars questions/sample.yaml --ai openai`. The terminal first says which settings it read, for example `Read SIMPLE_ARS_AI_BASE_URL, SIMPLE_ARS_AI_MODEL, SIMPLE_ARS_AI_REASONING_EFFORT from .env`.
+
+simple-ars reads `.env` from the folder you run it from, and only its `SIMPLE_ARS_*` lines. `.env` is git-ignored, so your key doesn't get committed or pushed by accident; don't send it to anyone. `simple-ars-report` reads the same file.
+
+You can also set the variables in the terminal instead, and they win over `.env`. On macOS / Linux, `export SIMPLE_ARS_AI_MODEL=gpt-oss-120b`; on Windows PowerShell, `$env:SIMPLE_ARS_AI_MODEL = "gpt-oss-120b"`.
+
+The terminal shows `AI grouping ready (OpenAI-compatible API (…) answered)` when the startup check worked.
 
 Things to know:
 

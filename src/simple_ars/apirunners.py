@@ -5,7 +5,8 @@ grouper, sorter, name check and report use them unchanged: one call returns byte
 response), `parse` pulls the structured result out of it, and the server checks that result as before.
 
 Settings come from the environment only, never from the question file or the command line, so the key
-never ends up in a file, a shell history or ai_calls.jsonl:
+never ends up in a shared file, a shell history or ai_calls.jsonl. They can also be kept in a `.env` file
+in the folder simple-ars runs from (copy `.env.example`; `.env` is git-ignored), see `load_env_file`:
 
     SIMPLE_ARS_AI_BASE_URL    where the API is (OpenAI default https://api.openai.com/v1;
                               Anthropic default: the SDK's own, https://api.anthropic.com)
@@ -27,7 +28,8 @@ import asyncio
 import copy
 import json
 import os
-from typing import Any, Mapping
+from pathlib import Path
+from typing import Any, Mapping, MutableMapping
 
 import httpx
 
@@ -83,6 +85,40 @@ def json_from_text(text: str) -> Any:
             except ValueError:
                 pass
     raise GroupingError("the model's reply is not JSON")
+
+
+ENV_FILE_PREFIX = "SIMPLE_ARS_"
+
+
+def load_env_file(path: str | Path = ".env", environ: MutableMapping[str, str] | None = None) -> list[str]:
+    """Put the SIMPLE_ARS_* lines of a .env file into the environment, and return their names.
+
+    `KEY=value` per line; blank lines, `#` comments and an `export ` prefix are fine, and a value may be
+    in single or double quotes. Only SIMPLE_ARS_* keys are read, and a variable that is already set
+    wins over the file, so `SIMPLE_ARS_AI_MODEL=x uv run simple-ars …` still works. Empty values are
+    skipped (the sample leaves most of them empty). No file: nothing."""
+    environ = os.environ if environ is None else environ
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (FileNotFoundError, IsADirectoryError):
+        return []
+    loaded = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        elif " #" in value:
+            value = value.split(" #", 1)[0].rstrip()  # a comment after an unquoted value
+        if not key.startswith(ENV_FILE_PREFIX) or key in environ or not value:
+            continue
+        environ[key] = value
+        loaded.append(key)
+    return loaded
 
 
 class ApiSettings:

@@ -21,7 +21,7 @@ import uvicorn
 from .app import create_app, title_join_url
 from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL, SORT_MODEL as AGY_SORT_MODEL
 from .antigravity import AgyRunner, tools_locked
-from .apirunners import ENV_MODEL, ApiSettings, make_api_runner
+from .apirunners import ENV_MODEL, ApiSettings, load_env_file, make_api_runner
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .report import offer_report
@@ -103,7 +103,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
+    loaded = load_env_file()  # SIMPLE_ARS_* settings from ./.env, if there is one (.env.example)
     args = parse_args(argv)
+    if loaded:
+        print(f"Read {', '.join(loaded)} from .env", flush=True)
 
     try:
         qfile, warnings = load_questions(args.questions)

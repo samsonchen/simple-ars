@@ -757,6 +757,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
+    from .apirunners import load_env_file
+
+    load_env_file()  # the same SIMPLE_ARS_* settings as simple-ars, for --ai openai / anthropic
     args = parse_args(argv)
     run_dir = Path(args.run_dir) if args.run_dir else newest_run(args.runs_dir)
     if run_dir is None:
