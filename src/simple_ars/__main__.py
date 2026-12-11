@@ -21,6 +21,7 @@ import uvicorn
 from .app import create_app, title_join_url
 from .antigravity import DEFAULT_MODEL as AGY_DEFAULT_MODEL, SORT_MODEL as AGY_SORT_MODEL
 from .antigravity import AgyRunner, tools_locked
+from .apirunners import ENV_MODEL, ApiSettings, make_api_runner
 from .grouping import ClaudeRunner, Grouper, check_available, console
 from .questions import QuestionFileError, load_questions
 from .report import offer_report
@@ -79,13 +80,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "a new session if there is none")
     r.add_argument("--new-session", action="store_true",
                    help="always start a new session; never offer to resume an earlier run (for scripts)")
-    p.add_argument("--ai", choices=("claude", "antigravity"), default="claude",
-                   help="AI CLI that groups text answers: claude (Claude Code, default) or antigravity (Google's agy)")
-    p.add_argument("--ai-model", help=f"model for --ai antigravity, for grouping and sorting (default {AGY_DEFAULT_MODEL}, and {AGY_SORT_MODEL} to sort answers; list: agy models)")
+    p.add_argument("--ai", choices=("claude", "antigravity", "openai", "anthropic"), default="claude",
+                   help="AI that groups text answers: claude (Claude Code CLI, default), antigravity (Google's agy "
+                        "CLI), openai (any OpenAI-compatible API: OpenAI, Gemini, OpenRouter, Ollama, vLLM...) or "
+                        "anthropic (Anthropic API). The two APIs read SIMPLE_ARS_AI_BASE_URL, SIMPLE_ARS_AI_API_KEY "
+                        "and SIMPLE_ARS_AI_MODEL from the environment")
+    p.add_argument("--ai-model", help=f"model for grouping and sorting with --ai antigravity (default {AGY_DEFAULT_MODEL}, "
+                                      f"and {AGY_SORT_MODEL} to sort answers; list: agy models), openai or anthropic "
+                                      f"(instead of {ENV_MODEL})")
     p.add_argument("--check", action="store_true", help="check the question file and exit; starts nothing")
     a = p.parse_args(argv)
-    if a.ai_model and a.ai != "antigravity":
-        p.error("--ai-model only applies to --ai antigravity (Claude uses Haiku, and Sonnet to sort answers)")
+    if a.ai_model and a.ai == "claude":
+        p.error("--ai-model doesn't apply to --ai claude (Claude Code uses Haiku, and Sonnet to sort answers)")
+    if a.ai == "openai" and not (a.ai_model or os.environ.get(ENV_MODEL, "").strip()) and not a.check:
+        p.error(f"--ai openai needs a model: set {ENV_MODEL} (e.g. gpt-oss-120b) or start with --ai-model")
+    if a.ai in ("openai", "anthropic"):
+        try:
+            ApiSettings()
+        except ValueError as e:
+            p.error(str(e))
     return a
 
 
@@ -315,9 +328,9 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
     side_tasks: list[asyncio.Task] = []
 
     # AI grouping: check the AI CLI in the background, then run the grouping loop (design-plan §8).
-    runner: ClaudeRunner | AgyRunner = (
-        AgyRunner(model=args.ai_model) if args.ai == "antigravity" else ClaudeRunner()
-    )
+    runner = (AgyRunner(model=args.ai_model) if args.ai == "antigravity"
+              else make_api_runner(args.ai, args.ai_model) if args.ai in ("openai", "anthropic")
+              else ClaudeRunner())
     grouper = Grouper(engine, app.state.lock, runner)
     app.state.runner = runner  # reused for the report's AI summary after Ctrl-C
 
@@ -354,7 +367,9 @@ async def serve(app, engine: Engine, host: str, args: argparse.Namespace, run_di
             unavailable(why, runner.login_hint)
         else:
             mode = "" if getattr(runner, "isolated", True) else " (using your Claude settings files for login)"
-            model = f", model {runner.model}, tools locked" if isinstance(runner, AgyRunner) else ""
+            model = (f", model {runner.model}, tools locked" if isinstance(runner, AgyRunner)
+                     else f", sorting with {runner.sort_model}" if args.ai in ("openai", "anthropic")
+                     and runner.sort_model != runner.model else "")
             console(f"grouping ready ({runner.label} answered{model}){mode}")
             await grouper.loop()
 

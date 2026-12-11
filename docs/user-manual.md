@@ -103,6 +103,42 @@ Safety: unlike `claude -p`, `agy` can't switch its tools off, and by default it 
 
 simple-ars never asks for an API key for either CLI; it only uses the login the CLI already has.
 
+### Or: an AI API (OpenAI-compatible or Anthropic)
+
+If the computer running simple-ars has no Claude Code or Antigravity login, for example a VM, or you want to use a model running on your own server, text answers can be grouped through an AI API instead:
+
+- `--ai openai`: any API that speaks the OpenAI chat completions format. That includes OpenAI, Gemini's OpenAI-compatible endpoint, OpenRouter, and local servers such as Ollama and vLLM.
+- `--ai anthropic`: the Anthropic API.
+
+Set it up with environment variables. They are read only from the environment, never from the question file or the command line, so the key doesn't end up in a file or your shell history:
+
+| Variable | What it is |
+|---|---|
+| `SIMPLE_ARS_AI_BASE_URL` | Where the API is, for example `http://localhost:11434/v1` for Ollama or `http://192.168.1.20:8000/v1` for vLLM. Default for `openai`: `https://api.openai.com/v1`. Default for `anthropic`: the Anthropic API. |
+| `SIMPLE_ARS_AI_API_KEY` | The key, if the server needs one. A local Ollama or vLLM usually doesn't. With `anthropic` and no key set, the Anthropic SDK also finds `ANTHROPIC_API_KEY` or an `ant auth login` sign-in. |
+| `SIMPLE_ARS_AI_MODEL` | The model. Required for `openai`. Default for `anthropic`: `claude-haiku-5-5`. `--ai-model` takes its place. |
+| `SIMPLE_ARS_AI_SORT_MODEL` | Optional: a model for `sort_answers` and the report summary. Default: the model above (for `anthropic` with no model set: `claude-sonnet-5-5`). |
+| `SIMPLE_ARS_AI_TIMEOUT` | Optional: seconds one call may take, at least (default 60). Raise it for a slow local model. |
+| `SIMPLE_ARS_AI_REASONING_EFFORT` | Optional, `openai` only: `low`, `medium` or `high`, for reasoning models that support it, such as `gpt-oss` on vLLM. `low` makes grouping much faster. |
+
+For example, with a local vLLM server (macOS / Linux):
+
+```bash
+export SIMPLE_ARS_AI_BASE_URL=http://192.168.1.20:8000/v1
+export SIMPLE_ARS_AI_MODEL=gpt-oss-120b
+export SIMPLE_ARS_AI_REASONING_EFFORT=low
+uv run simple-ars questions/sample.yaml --ai openai
+```
+
+On Windows PowerShell, use `$env:SIMPLE_ARS_AI_MODEL = "gpt-oss-120b"` and so on. The terminal shows `AI grouping ready (OpenAI-compatible API (…) answered)` when the startup check worked.
+
+Things to know:
+
+- **The audience's answers go to that API.** With a hosted API, they leave your computer and the provider's terms apply. With a local server, they stay on your network.
+- The model answers with text only and has no tools. The server checks every result as it does with the CLIs.
+- simple-ars asks for JSON in the format the API supports best. With servers that can't follow a JSON schema it falls back to plain JSON mode, and then to asking in the prompt.
+- A local model can be slow: a 120B model on one server took about 20 seconds per grouping call. The cloud shows raw answers until the first grouping arrives.
+
 Then get the code:
 
 ```bash

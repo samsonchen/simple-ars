@@ -24,8 +24,9 @@ It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: 
 - An AI CLI for grouping text answers (optional; polls work without it). Either:
   - [Claude Code](https://claude.com/claude-code) (default), **logged in**: run `claude` once and log in, then check `claude -p "Reply with the word OK."` prints `OK`. Used only for grouping text answers; polls work without it. Folder trust is not needed (`-p` mode doesn't ask, and the app runs it from a temporary folder).
   - or Google's [Antigravity CLI](https://antigravity.google/docs/cli/headless/) (`agy`), logged in with Google; start with `--ai antigravity`. simple-ars locks its tools (it can't switch them off itself) and tests the lock at startup. Setup: [user manual §1](docs/user-manual.md#or-google-antigravity-cli-instead-of-claude).
+  - or an AI API instead of a CLI, for a machine with no CLI login, such as a VM or a local model: `--ai openai` for any OpenAI-compatible API (OpenAI, Gemini's OpenAI-compatible endpoint, OpenRouter, Ollama, vLLM…), or `--ai anthropic` for the Anthropic API. Settings come from environment variables, never from the question file or the command line. Setup: [user manual §1](docs/user-manual.md#or-an-ai-api-openai-compatible-or-anthropic).
 
-simple-ars never asks for an AI API key; it only uses the login the CLI already has.
+With Claude Code or Antigravity, simple-ars uses the login the CLI already has. Only `--ai openai` and `--ai anthropic` use an API key, and only from the `SIMPLE_ARS_AI_API_KEY` environment variable.
 
 Runs on macOS, Windows 10/11 and Linux. Step-by-step install for each: [docs/user-manual.md §1](docs/user-manual.md#1-install-once).
 
@@ -99,8 +100,8 @@ Options:
 | `--resume RUN_DIR` | continue an earlier run, e.g. `--resume runs/20261204-140512` (see [If it stops by accident](#if-it-stops-by-accident)) |
 | `--resume-last` | continue the last run of the same question file without asking, as if you pressed Enter (for scripts; a new session if there is none) |
 | `--new-session` | always start a new session and never ask about an earlier run (for scripts) |
-| `--ai claude\|antigravity` | which AI CLI groups text answers (default `claude`) |
-| `--ai-model NAME` | model for `--ai antigravity`, used for grouping and `sort_answers` (defaults `gemini-4-hydrogen-low` for grouping, `gemini-4-hydrogen-medium` for sorting; list with `agy models`) |
+| `--ai claude\|antigravity\|openai\|anthropic` | which AI groups text answers (default `claude`): one of the two CLIs, or an OpenAI-compatible or Anthropic API (set up with `SIMPLE_ARS_AI_*` environment variables, see [user manual §1](docs/user-manual.md#or-an-ai-api-openai-compatible-or-anthropic)) |
+| `--ai-model NAME` | model for `--ai antigravity`, `openai` or `anthropic`, used for grouping and `sort_answers` (Antigravity defaults `gemini-4-hydrogen-low` for grouping, `gemini-4-hydrogen-medium` for sorting, list with `agy models`; for the APIs it takes the place of `SIMPLE_ARS_AI_MODEL`) |
 
 Tunnel modes and a pre-talk checklist: [docs/tunnel-setup.md](docs/tunnel-setup.md).
 
@@ -224,12 +225,15 @@ Text questions call `claude -p` with Haiku on your own Claude login, at most onc
 
 With `--ai antigravity`, grouping calls `agy -p` with `gemini-4-hydrogen-low` on your Google login instead. Calls take about 5–10 seconds, and `ai_calls.jsonl` records token usage instead of a cost; usage counts against your Google plan's limits.
 
+With `--ai openai` or `--ai anthropic`, the same calls go to the API you set up, and `ai_calls.jsonl` records the tokens each call used. Hosted APIs bill your account for them; a local model costs nothing per call but is often slower. In testing, a local `gpt-oss-120b` on vLLM took about 20 seconds per grouping call with `SIMPLE_ARS_AI_REASONING_EFFORT=low`.
+
 ## AI sorting cost
 
 A text question with `sort_answers` makes one more AI call per round, after Stop and after the last grouping call. It uses a stronger model than grouping, because picking the best answers needs more judgment:
 
 - **Claude:** `claude -p` with Sonnet instead of Haiku. In testing it took 3–10 seconds; it counts against your Claude plan's usage like any other call.
 - **Antigravity:** `agy -p` with `gemini-4-hydrogen-medium` instead of `-low`. In testing it took about 17 seconds; usage counts against your Google plan's limits. If you start with `--ai-model`, that model is used for both grouping and sorting.
+- **OpenAI-compatible or Anthropic API:** `SIMPLE_ARS_AI_SORT_MODEL` if set, else the grouping model. With `--ai anthropic` and no model set, grouping uses `claude-haiku-5-5` and sorting `claude-sonnet-5-5`.
 
 If the call fails, it is tried once more; after that the list keeps the original order and says "Couldn't sort". Questions without `sort_answers` make no sorting calls.
 

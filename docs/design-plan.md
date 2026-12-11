@@ -315,6 +315,13 @@ agy --output-format json --model gemini-4-hydrogen-low --sandbox --disable-slash
 - Every `agy -p` run is saved as a conversation (~0.5 MB, holding the answers); the runner runs `agy conversations clean --yes <id>` after each call.
 - `--ai-model` picks another model (`agy models` lists them); an unknown model fails the startup check with that hint.
 
+**AI APIs (`--ai openai`, `--ai anthropic`, `apirunners.py`, decisions.md Q40).** Same prompts, same runner interface (`label`, `parse`, `check_output`, `message`, `usage`, `kill`, `sort_model`), so the grouper, sorter, name check and report don't change. Settings only from the environment: `SIMPLE_ARS_AI_BASE_URL`, `_API_KEY`, `_MODEL`, `_SORT_MODEL`, `_TIMEOUT` (default 60 s, the minimum for every call), `_REASONING_EFFORT` (openai only).
+
+- The schema is sent in strict form (`strict_schema`): length, count and number constraints removed (the server checks those itself), every object closed with all keys required.
+- `openai`: `POST {base}/chat/completions` with httpx, the prompt plus the schema as text, and `response_format` `json_schema`; a 400 that mentions the format steps down to `json_object`, then none, and the runner remembers what worked. The reply's `content` is parsed, allowing for a ```json fence.
+- `anthropic`: the official `anthropic` SDK, `messages.create` with `output_config.format` (`json_schema`), `max_retries=0` (the grouper decides when to retry). Defaults `claude-haiku-5-5` (effort `low`) and `claude-sonnet-5-5` to sort (effort `medium`); a model the presenter picks gets no effort setting. `stop_reason: refusal` is a failed call.
+- The key never goes into `ai_calls.jsonl`: `command` is `["POST", url, "model=…"]`, and the logged output is the API's response.
+
 ### 8.3 Prompt
 
 ```
@@ -583,7 +590,7 @@ Manrope has no CJK glyphs, so Chinese falls back to PingFang TC (macOS/iOS) or N
 - Request body limit: 2 KB on vote endpoints.
 - No HTML from users is ever rendered: `textContent` only, and the cloud library is given plain strings.
 - `runs/` and any `questions/*.yaml` the user adds are gitignored. Only the samples are committed: `questions/sample.yaml`, `questions/sample-party.yaml`, `questions/sample-quiz.yaml` and `questions/sample-pop-culture.yaml`, each with a `.zh-TW.yaml` version.
-- No secrets are committed. There are none to commit: no API keys are used.
+- No secrets are committed. The only one is the optional AI API key (`--ai openai|anthropic`), which is read from the `SIMPLE_ARS_AI_API_KEY` environment variable and never written to a file or log.
 
 ## 14. Testing
 

@@ -87,3 +87,18 @@ def test_check_prints_theme_warnings(tmp_path, capsys):
                  'theme:\n  background: "#ffffff"\n  text: "#bbbbbb"\n', encoding="utf-8")
     assert _run_check(["--check", str(f)]) == 0
     assert "\n  warning: theme: text on background" in capsys.readouterr().out
+
+
+def test_ai_api_options(monkeypatch, capsys):
+    import pytest
+    from simple_ars.__main__ import parse_args
+    monkeypatch.delenv("SIMPLE_ARS_AI_MODEL", raising=False)
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--ai", "openai"])  # no model anywhere
+    assert "SIMPLE_ARS_AI_MODEL" in capsys.readouterr().err
+    assert parse_args(["q.yaml", "--ai", "openai", "--ai-model", "gpt-oss-120b"]).ai_model == "gpt-oss-120b"
+    monkeypatch.setenv("SIMPLE_ARS_AI_MODEL", "gpt-oss-120b")
+    assert parse_args(["q.yaml", "--ai", "openai"]).ai == "openai"
+    assert parse_args(["q.yaml", "--ai", "anthropic", "--ai-model", "claude-haiku-5-5"]).ai == "anthropic"
+    with pytest.raises(SystemExit):
+        parse_args(["q.yaml", "--ai-model", "x"])  # --ai claude takes no model

@@ -329,7 +329,7 @@ async def _check_once(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
         check = getattr(run, "check_output", None) or ClaudeRunner.check_output.__get__(run)
         return check(out)
     except asyncio.TimeoutError:
-        return False, f"{getattr(run, 'label', 'claude -p')} did not answer within {TIMEOUT:.0f}s"
+        return False, f"{getattr(run, 'label', 'claude -p')} did not answer within {getattr(run, 'timeout', TIMEOUT):.0f}s"
     except (GroupingError, ValueError, OSError) as e:
         return False, str(e)
 
@@ -490,7 +490,7 @@ class Grouper:
             self._record(record, started, None, None, "cancelled (presenter moved on)")
             raise
         except asyncio.TimeoutError:
-            result, error = None, f"timeout after {TIMEOUT:.0f}s"
+            result, error = None, f"timeout after {max(TIMEOUT, getattr(self.run, 'timeout', 0)):.0f}s"
         except Exception as ex:  # GroupingError, OSError, bad output…
             result, error = None, str(ex)
         self._record(record, started, model_output, result, error)
@@ -536,7 +536,7 @@ class Grouper:
             self._record(record, started, None, None, "cancelled (presenter moved on)")
             raise
         except asyncio.TimeoutError:
-            result, error = None, f"timeout after {SORT_TIMEOUT:.0f}s"
+            result, error = None, f"timeout after {max(SORT_TIMEOUT, getattr(self.run, 'timeout', 0)):.0f}s"
         except Exception as ex:
             result, error = None, str(ex)
         self._record(record, started, model_output, result, error)
@@ -575,7 +575,7 @@ class Grouper:
             self._record(record, started, None, None, "cancelled")
             raise
         except asyncio.TimeoutError:
-            result, error = None, f"timeout after {TIMEOUT:.0f}s"
+            result, error = None, f"timeout after {max(TIMEOUT, getattr(self.run, 'timeout', 0)):.0f}s"
         except Exception as ex:
             result, error = None, str(ex)
         self._record(record, started, model_output, result, error)

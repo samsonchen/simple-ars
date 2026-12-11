@@ -666,8 +666,11 @@ def write_report(run: Run, summary: dict | None, ai_label: str, out: Path | None
 
 def make_runner(ai: str, model: str | None = None):
     from .antigravity import AgyRunner
+    from .apirunners import make_api_runner
     from .grouping import ClaudeRunner
 
+    if ai in ("openai", "anthropic"):
+        return make_api_runner(ai, model)
     return AgyRunner(model=model) if ai == "antigravity" else ClaudeRunner()
 
 
@@ -685,7 +688,8 @@ async def ready_runner(runner) -> tuple[bool, str]:
 
 def runner_label(runner) -> str:
     model = getattr(runner, "sort_model", None)
-    name = "Claude" if getattr(runner, "name", "claude") == "claude" else "Antigravity"
+    name = {"claude": "Claude", "antigravity": "Antigravity", "openai": "OpenAI-compatible API",
+            "anthropic": "Anthropic API"}.get(getattr(runner, "name", "claude"), "AI")
     return f"{name} ({model})" if model else name
 
 
@@ -740,14 +744,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                                 description="Make a PDF report of a simple-ars run (results, AI themes, AI summary).")
     p.add_argument("run_dir", nargs="?", help="the run folder, e.g. runs/20261204-140544 (default: the newest under runs/)")
     p.add_argument("--runs-dir", default="runs", help="where to look for the newest run (default: runs/)")
-    p.add_argument("--ai", choices=("claude", "antigravity"),
-                   help="AI CLI for the summary (default: the one the run used, else claude)")
-    p.add_argument("--ai-model", help="model for --ai antigravity (default: the model used to sort answers)")
+    p.add_argument("--ai", choices=("claude", "antigravity", "openai", "anthropic"),
+                   help="AI for the summary (default: the one the run used, else claude); openai and anthropic "
+                        "read SIMPLE_ARS_AI_BASE_URL, SIMPLE_ARS_AI_API_KEY and SIMPLE_ARS_AI_MODEL")
+    p.add_argument("--ai-model", help="model for --ai antigravity, openai or anthropic (default: the model used to sort answers)")
     p.add_argument("--no-ai", action="store_true", help="no AI summary; only the results")
     p.add_argument("--out", help="where to write the PDF (default: <run>/ars_report_<run>.pdf)")
     a = p.parse_args(argv)
-    if a.ai_model and a.ai != "antigravity":
-        p.error("--ai-model only applies to --ai antigravity")
+    if a.ai_model and a.ai in (None, "claude"):
+        p.error("--ai-model only applies to --ai antigravity, openai or anthropic")
     return a
 
 
