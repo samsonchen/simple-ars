@@ -4,6 +4,8 @@
 
 **Intro video on YouTube:** [English](https://youtu.be/iLRpIm3qRHE) · [中文](https://youtu.be/-gJJljJwHGY)
 
+![Presenter screen showing a word cloud of 25 answers in English and Chinese, grouped into circled terms, with a themes list and a QR code](site/img/en/presenter-text-cloud.png)
+
 A small self-hosted audience response system for talks, classes and meetups of up to about 100 people ([more is fine](#more-than-100-people)), and for party games:
 
 - **Multiple-choice polls** with live bar charts.
