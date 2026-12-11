@@ -6,6 +6,19 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-11
+
+### Fixed
+- AI API: If a proxy setting can't be read (for example `[::1]` in `NO_PROXY` on a VM), you now get a clear warning. Before, the AI check stopped without telling you.
+- AI API: A server on the same computer now ignores proxy settings.
+
+<details>
+<summary>All commits (1)</summary>
+
+- AI API: a proxy setting the HTTP library can't read (such as [::1] in NO_PROXY on a VM) now gives a clear warning instead of silently stopping the AI check; a server on the same computer ignores proxy settings (372ed34)
+
+</details>
+
 ## 1.2.0 — 2026-12-11
 
 ### New
