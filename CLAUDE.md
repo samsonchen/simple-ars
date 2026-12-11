@@ -57,6 +57,10 @@ Tests, changelog and releases: `docs/testing-and-releasing.md`. Releases: `uv ru
 
 `site/` is the GitHub Pages site (English `index.html`, Traditional Chinese `zh-tw/index.html`, shared `style.css`), deployed by `.github/workflows/pages.yml` on push to `main`. Screenshots in `site/img/<en|zh-TW>/` come from the real app: `uv run --with playwright python tools/site/screens.py` (demo questions in `tools/site/demo.*.yaml`; needs network for `claude -p`, so run outside the sandbox). Re-run it after UI changes.
 
+## Contributors
+
+Other people send changes as pull requests from forks (CONTRIBUTING.md). Versions for other platforms live in `variants/<name>/` with their own README and maintainer (variants/README.md); they are not covered by pytest or the release script, and must not change `src/` in the same pull request. After a pull request is merged on GitHub, `git pull --rebase` on main before new work; `tools/release.py` refuses to run while GitHub's main has commits the local main lacks.
+
 ## Repo hygiene
 
 **Always commit changes when they are done, unless told not to** (Samson, 2026-12-03). One commit per finished change, with a plain-words subject (it becomes a changelog line). **Never push** unless Samson says so; the only other push is the one `tools/release.py` does when Samson runs it (it pushes `main` with every unpushed commit as its last step).
