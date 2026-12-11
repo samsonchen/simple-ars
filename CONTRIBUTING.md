@@ -46,7 +46,10 @@ If you changed the phone page (`src/simple_ars/static/audience.js`), also run th
 
 ## Variants: simple-ars on another platform
 
-A version that runs somewhere else (for example on Google Apps Script instead of a laptop) goes in its own folder under [variants/](variants/README.md), not in a separate repo. The rules are in [variants/README.md](variants/README.md).
+A version that runs somewhere else can go either way:
+
+- **Part of simple-ars**: its own folder under [variants/](variants/README.md), sent as a pull request. Samson merges it, and it is listed with simple-ars. The rules are in [variants/README.md](variants/README.md).
+- **Your own project**, when it is a rewrite with its own design and you want to run it your way, like [ars-muse-space](https://github.com/kevincsl/ars-muse-space) for a Muse space and a tablet. Keep the MIT copyright notice, and open an issue here so it can be linked from the README and the website.
 
 ## License
 

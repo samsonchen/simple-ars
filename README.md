@@ -258,7 +258,7 @@ It is Kevin's own project, with its own features and setup. For setup steps, que
 
 ## Development
 
-Want to help, or run simple-ars on another platform? Read [CONTRIBUTING.md](CONTRIBUTING.md): fork, then send a pull request. Versions for other platforms go in [variants/](variants/README.md). Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-and-releasing.md). Plans and decisions: [docs/](docs/README.md).
+Want to help, or run simple-ars on another platform? Read [CONTRIBUTING.md](CONTRIBUTING.md): fork, then send a pull request. Versions for other platforms can go in [variants/](variants/README.md) or be your own project. Tests, the changelog and releases: [docs/testing-and-releasing.md](docs/testing-and-releasing.md). Plans and decisions: [docs/](docs/README.md).
 
 ## Support
 
