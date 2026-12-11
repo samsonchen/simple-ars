@@ -6,7 +6,7 @@ The presenter screen then opens in any browser: the projector computer at the ve
 
 ## Read this first: the codespace stops by itself
 
-A codespace stops after a time without **you typing in it** (the idle timeout, at most 240 minutes). Votes and the presenter screen don't count: they reach simple-ars through the tunnel, not through the codespace editor. In a test with a 10-minute timeout, the codespace stopped 10 minutes after the last command, while a simulated phone was still polling every 2 seconds.
+A codespace stops after a time without **you typing in it** (the idle timeout, at most 240 minutes). Votes and the presenter screen don't count: they reach simple-ars through the tunnel, not through the codespace editor. In a test with a 10-minute timeout, the codespace stopped about 10 minutes after the last command, while a simulated phone was still polling every 2 seconds.
 
 So:
 
@@ -16,7 +16,7 @@ So:
 
 ## What you need
 
-- A GitHub account. Personal accounts get some free Codespaces use every month (at the time of writing, 120 core hours: 60 hours on the smallest machine). A talk uses one or two of those hours. Current numbers: [GitHub's billing page](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
+- A GitHub account. Personal accounts get some free Codespaces use every month, and a talk uses one or two hours of it. How much is free: [GitHub's billing page](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces).
 - A phone, tablet or any computer with a browser. On a phone, the browser's **desktop site** option makes the codespace editor easier to use.
 - A Claude account, only if you want AI grouping of text answers or want Claude Code to do the setup. Polls and quizzes work without it.
 
@@ -47,10 +47,16 @@ mkdir -p ~/.local/bin && curl -fsL -o ~/.local/bin/cloudflared \
   https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
   && chmod +x ~/.local/bin/cloudflared
 export PATH="$HOME/.local/bin:$PATH"
-tmux new -s ars "uv run simple-ars questions/my-talk.yaml --no-browser --new-session"
+tmux new -s ars
 ```
 
-The codespace doesn't come with tmux, uv or cloudflared; the first lines install them (about a minute). simple-ars then starts inside tmux, so it keeps running when you close the browser tab. After 10 to 30 seconds it prints the `Presenter Remote` and `Audience` links.
+The last line opens a tmux session. In it, run:
+
+```bash
+uv run simple-ars questions/my-talk.yaml --no-browser --new-session
+```
+
+The codespace doesn't come with tmux, uv or cloudflared; the first lines install them (about a minute). simple-ars runs inside tmux, so it keeps running when you close the browser tab, and if it stops with an error, the message stays on screen. After 10 to 30 seconds it prints the `Presenter Remote` and `Audience` links.
 
 Test before the talk: open `Audience` on your phone with Wi-Fi turned off (mobile data), and send a test vote.
 
@@ -84,9 +90,9 @@ To get back to the terminal later, open https://github.com/codespaces, tap your 
 
 ## Limits
 
-- The idle timeout above. If the codespace stops, the tunnel stops too, and phones see "Server not responding".
+- The idle timeout above. If the codespace stops, the tunnel stops too, the presenter screen shows "Server not responding…" and phones show "Reconnecting…".
 - If you restart the codespace, start simple-ars again with `--resume-last` instead of `--new-session`. The Quick Tunnel then gets a new address, so phones have to scan the new QR code.
-- The answers stay on GitHub's machine until you delete the codespace. If your school or company has rules about where student or staff data may be stored, check them first.
+- The answers stay on GitHub's machine until you delete the codespace. If there are rules about where your audience's answers may be stored, check them first.
 - Every phone's traffic goes through the codespace in a GitHub data center (you can pick the region in your Codespaces settings). It adds a little delay, which polling hides well.
 
 Tested on 2026-12-11: a 2-core codespace (Ubuntu 24.04), the Quick Tunnel, a vote sent through the public address, and the idle timeout. Not tested yet: Claude Code login inside a codespace, and downloading a folder from the browser editor on a phone.
