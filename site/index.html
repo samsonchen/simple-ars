@@ -79,7 +79,7 @@
 
   <section id="start">
     <h2>Quick start</h2>
-    <p class="sub">About five minutes, on macOS, Windows 10/11 or Linux. Only have a tablet? See <a href="#tablet">No computer? Use a tablet</a>.</p>
+    <p class="sub">About five minutes, on macOS, Windows 10/11 or Linux. No computer? See <a href="#no-computer">No computer? Run it in Muse</a>.</p>
     <ol class="steps">
       <li><b>Install the tools.</b>
         <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you), <code>cloudflared</code> (gives phones a public address to your laptop) and <code>git</code>.
@@ -359,12 +359,25 @@ Do you want to [r]esume the previous session, start a [n]ew session, or [q]uit? 
     </div>
   </section>
 
-  <section id="tablet">
-    <h2>No computer? Use a tablet</h2>
-    <p class="sub">simple-ars needs a computer to run on. If you only have a tablet, there is another way.</p>
-    <div class="callout">
-      <p>Kevin, a math teacher, made <a href="https://github.com/kevincsl/ars-muse-space"><b>ars-muse-space</b></a>. It runs simple-ars in a Muse space, a virtual machine on the internet, and adds what simple-ars needs there: the Cloudflare tunnel can't run from the Muse VM, so questions and answers travel between simple-ars and the phones through Google Apps Script and a Google Sheet. The presenter screen opens on a tablet connected to the projector, and students scan a QR code and answer on their phones, as with simple-ars. No computer is needed.</p>
-      <p>It is Kevin's own project, with its own setup. For setup steps, questions and bug reports, go to <a href="https://github.com/kevincsl/ars-muse-space">its GitHub page</a>.</p>
+  <section id="no-computer">
+    <h2>No computer? Run it in Muse</h2>
+    <p class="sub">simple-ars normally runs on your own computer. If you don't have one, it can run in a Muse space instead: Muse keeps it running on the internet, and you use it from a tablet or any browser. Nothing to install, no commands to type.</p>
+    <div class="grid2">
+      <div class="callout">
+        <ol>
+          <li>Copy the build prompt into a Muse conversation: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/muse-space/prompts/build-en.md"><b>English</b></a> or <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/muse-space/prompts/build-zh-TW.md"><b>Traditional Chinese</b></a>. Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.</li>
+          <li>In the space, make a question set, or describe one and let AI write it (you can attach slides, textbook pages or a PDF). Check the questions and answers.</li>
+          <li>Press the start button. The space shows the code and the QR code; open the presenter screen on a tablet connected to the projector. Students scan the QR code and answer on their phones.</li>
+          <li>When you stop, the report (PDF) and the result files arrive in your Muse chat.</li>
+        </ol>
+        <p class="note">Good to know: with the free connection a class can last about an hour, and the address changes every time you start. Answers travel without encryption, so don't ask for private information. How it works, for the curious: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/muse-space/README.md">docs/muse-space</a>.</p>
+        <p class="note">Thanks to Kevin, a math teacher (<a href="https://github.com/kevincsl">@kevincsl</a>), who first showed that simple-ars can run in Muse.</p>
+      </div>
+      <figure>
+        <img class="shot" src="img/en/muse-space.png" width="1178" height="1320" loading="lazy"
+             alt="The simple-ars space in Muse: a notice that the last session's report is ready, the start panel with a question set picker, the AI questions panel with a prompt box and an upload button, and the question sets list.">
+        <figcaption><b>The space in Muse.</b> Start a class, let AI write questions, and get the report when you stop.</figcaption>
+      </figure>
     </div>
   </section>
 

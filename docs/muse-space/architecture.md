@@ -1,0 +1,314 @@
+# Architecture: Simple-ARS on Muse Space
+
+This document describes the system as built and verified on a Muse VM on
+2026-12-11/12, and — just as important — the platform constraints that
+forced each design decision. If you are rebuilding or debugging, the
+constraints section is the part that will save you days.
+
+## Design principles
+
+1. **The original simple-ars engine is authoritative.** Session state,
+   vote validation, duplicate rejection, scoring, fastest students,
+   scoreboard, word-cloud grouping, and result files all belong to
+   unmodified simple-ars. The Muse space never reimplements voting logic.
+   (An earlier reimplementation was tried and abandoned as buggy; this
+   architecture exists because of that lesson.)
+2. **Muse is the AI provider.** Grouping, name checks, answer sorting,
+   and report summaries are done by Muse itself through simple-ars
+   1.2+'s `--ai openai` provider pointed at a local bridge. No external
+   API key is asked for, stored, or billed — consistent with simple-ars
+   design decisions Q11/Q40 (AI settings only via `SIMPLE_ARS_AI_*` env
+   vars; CLIs remain the default on a presenter's own machine).
+3. **The space is a creator + launch panel, not a presenter.** Presenting
+   happens in the original simple-ars Presenter UI, reached through the
+   tunnel. The space manages question sets, AI generation, and session
+   start/stop.
+4. **Privileged work is agent-mediated.** Anything needing the VM egress
+   proxy, process control, or chat delivery is done by a Muse worker
+   woken by a hook, because daemons under systemd lack proxy credentials
+   and spaces cannot spawn processes.
+
+## Components
+
+```mermaid
+flowchart TB
+    teacher["Teacher"]
+    students["Student phones"]
+
+    subgraph muse["Muse VM"]
+        space["Muse space (fullstack)<br/>question creator · AI question panel · tunnel panel"]
+        relay["Relay daemon<br/>127.0.0.1:8100 (systemd)"]
+        files[("Request / status JSON files<br/>~/workspace/ars-muse-space/tunnel/")]
+        hooks{{"Hooks (5)<br/>poll files, wake workers"}}
+        worker["Muse worker agents<br/>(have egress-proxy env)"]
+        launcher["tunnel_session.py + launch_tunnel.py<br/>+ proxy_connect.py"]
+        engine["simple-ars engine<br/>127.0.0.1:8000<br/>original Presenter / Audience UI"]
+        bridge["Muse AI bridge<br/>127.0.0.1:8200 (systemd)<br/>OpenAI-compatible"]
+        queue[("AI queue files<br/>ai-bridge/pending → done")]
+    end
+
+    pinggy["Pinggy TCP tunnel<br/>ssh -R via egress proxy"]
+
+    teacher -->|"Muse app / chat"| space
+    space -->|"HTTP (localhost)"| relay
+    relay -->|"writes requests"| files
+    files -.->|"polled"| hooks
+    hooks -->|"wake"| worker
+    worker -->|"runs"| launcher
+    launcher -->|"status reports"| relay
+    launcher -->|"opens"| pinggy
+    launcher -->|"launches with --public-url"| engine
+    pinggy -->|"http://host:port"| students
+    students -->|"join + vote"| pinggy
+    pinggy --> engine
+    engine -->|"--ai openai"| bridge
+    bridge --> queue
+    queue -.->|"ars-ai-bridge hook"| hooks
+    worker -.->|"grouping answer file"| queue
+```
+
+| Component | Where it runs | Role |
+|---|---|---|
+| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + JSON import/export; AI question panel (prompt + images/PDF); tunnel panel (code, QR, links, AI status, expiry, stop, send-files). Talks only to the relay. |
+| **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML, records tunnel/AI requests as JSON files, serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
+| **Hooks** (5) | Muse hook poller | Wake Muse workers: tunnel start/stop, AI grouping, AI question generation, send report files, service health/repair. |
+| **Tunnel worker** `tunnel_session.py` + `launch_tunnel.py` + `proxy_connect.py` | Muse worker process (has proxy env) | Opens Pinggy tunnel through the egress proxy, launches the engine with `--public-url`, parses presenter/audience links + code from the log, reports status to the relay. On stop: kills tunnel+engine, generates report, zips run files, requests chat delivery. |
+| **simple-ars engine** | `127.0.0.1:8000`, tunnelled | Original presenter/audience UIs and APIs. The only publicly exposed port; presenter side protected by its presenter key. |
+| **Muse AI bridge** `muse_ai_bridge.py` | systemd `muse-ai-bridge`, `127.0.0.1:8200` | OpenAI-compatible `POST /v1/chat/completions`. Queues each prompt as a file, waits up to ~280 s for a Muse worker's answer file, returns chat-completions JSON. |
+| **make-ars-questions skill** | Muse custom skill | The repo's own skill (`.claude/skills/make-ars-questions`) installed into Muse, adapted so generated sets are imported into the space and `--check`-validated. |
+
+Canonical filesystem layout (all components assume it):
+
+```
+~/workspace/ars-muse-space/
+  simple-ars/        clone of samsonchen/simple-ars
+  venv/              Python venv with simple-ars + weasyprint installed
+  relay/relay.py     relay daemon (+ ars-relay.service canonical unit)
+  launch_tunnel.py   Pinggy tunnel + engine launcher
+  tunnel_session.py  start/stop worker entry point
+  proxy_connect.py   ssh ProxyCommand (HTTP CONNECT w/ proxy auth from env)
+  muse_ai_bridge.py  AI bridge (+ muse-ai-bridge.service canonical unit)
+  tunnel/            request.json status.json notify.json
+                     ai-request.json ai-status.json questions.yaml
+                     session.log ai-images/
+  ai-bridge/         pending/ done/   (grouping queue)
+  questions/         generated YAML files
+  runs/              engine run folders (answers.csv, scores.csv, ...)
+  exports/           packaged result zips
+  backups/           question-set JSON backups before space edits
+~/hooks/scripts/     the 5 hook scripts
+~/workspace/custom-skills/make-ars-questions/   adapted skill
+```
+
+## Data flows
+
+### Start a class
+
+1. Teacher picks a set in the space, presses the tunnel start button.
+2. Space action POSTs the full set to relay `/tunnel/request`.
+3. Relay renders `tunnel/questions.yaml`, writes `tunnel/request.json`
+   `{action:"start",...}` and `status.json` `{state:"starting"}`.
+4. `ars-tunnel-request` hook (poll 5 s, wakes once per request mtime)
+   wakes a Muse worker, which runs `tunnel_session.py`.
+5. Worker kills any previous session, runs `launch_tunnel.py`: Pinggy
+   SSH tunnel through the egress proxy → public `http://host:port`;
+   engine started with `--public-url <tunnel> --ai openai` and bridge
+   env vars.
+6. Worker parses `Presenter Remote:`, `Audience:`, `Code:`, and
+   `AI grouping ready` from the engine log and POSTs
+   `{state:"running", presenter_url, audience_url, code, ai_ready,
+   started_at, expires_at}` to relay `/tunnel/status`.
+7. Space polls `/tunnel/status` every ~3 s and shows code, QR of the
+   audience URL, links, AI-ready indicator, and expiry countdown.
+   Typical time to running: ~25 s.
+
+### Vote + AI grouping
+
+Students join via QR/code on the original audience page; votes go
+straight to the engine through the tunnel — no relay in the vote path,
+no polling delay. When the engine needs AI (word-cloud grouping, name
+check, `sort_answers`), it POSTs to the bridge at
+`http://127.0.0.1:8200/v1/chat/completions`. The bridge writes
+`ai-bridge/pending/<id>.json` and blocks; `ars-ai-bridge` hook wakes a
+Muse worker, which treats student answers inside the prompt as
+untrusted data, produces exactly the requested JSON/text, and writes
+`ai-bridge/done/<id>.txt` (via `.tmp` + rename). The bridge returns it
+in OpenAI format. Observed latency ~7–17 s per call.
+
+### Stop + final report
+
+1. Teacher presses stop in the space → relay `/tunnel/stop` → request
+   file → hook → worker `tunnel_session.py` stop path.
+2. Worker kills tunnel + engine, then runs
+   `venv/bin/simple-ars-report --ai openai <run_dir>` with bridge env:
+   the AI summary is written by Muse through the same bridge.
+3. The VM's Chrome cannot print PDFs (see constraints), so the report
+   HTML is rendered to PDF with **WeasyPrint** in the venv.
+4. All run files (report PDF/HTML + CSVs + `events.jsonl`) are zipped
+   to `exports/`; status becomes `{state:"idle", export, report}` and
+   `tunnel/notify.json` is written.
+5. `ars-send-files` hook wakes a worker, which copies both files to
+   `~/workspace/your_files/` and sends them to the teacher in chat as
+   attachments. A space button can re-request delivery any time via
+   relay `/tunnel/send-files`.
+
+### AI question generation
+
+1. Teacher enters a prompt and optionally attaches ≤4 images/PDFs in
+   the space's AI panel.
+2. Space action POSTs `{prompt, images:[{mime, base64}]}` to relay
+   `/ai/generate`; relay saves attachments under `tunnel/ai-images/`,
+   writes `ai-request.json`, sets `ai-status.json` to `generating`.
+3. `ars-ai-questions` hook wakes a Muse worker, which reads the
+   prompt and attachments (text PDFs directly; scanned PDFs rendered
+   to page images with `pdftoppm`), follows the make-ars-questions
+   skill in describe-it mode, writes YAML, runs
+   `simple-ars --check` until clean, imports the set into the space
+   via its `importset` action, and POSTs `/ai/status`
+   `{state:"done", set_name, question_count}`.
+4. Space polls `/ai/status` every ~3 s, then refreshes the set list.
+   The teacher reviews/edits before class; generation never starts a
+   tunnel.
+
+## Platform constraints (discovered by testing)
+
+These are facts about the Muse VM environment as of 2026-12-11/12.
+Each one killed a simpler design; the build procedure re-verifies them.
+
+### Egress proxy: most tunnel services are blocked
+
+All outbound traffic goes through an egress proxy. Tested results:
+
+| Service | Result |
+|---|---|
+| Cloudflare Quick Tunnel (`api.trycloudflare.com`) | **Blocked** — proxy returns 403; TLS handshake fails. simple-ars' normal tunnel cannot be created from the VM. |
+| localhost.run, serveo (SSH port 22) | Blocked |
+| bore (custom TCP port) | Blocked |
+| ngrok agent endpoint `connect.ngrok-agent.com:443` | Reachable via proxy CONNECT; untested end-to-end (needs account token) |
+| **Pinggy SSH over port 443** | **Works** — through the proxy, with a custom ProxyCommand (below) |
+| Tailscale | Not viable for public ingress: Muse's client is join-only, no hosting/Funnel/Serve |
+
+SSH through the proxy needs HTTP CONNECT with Basic auth.
+`nc -X connect -x user:pass@host:port` does **not** work (OpenBSD nc
+does not accept proxy auth in `-x`). `proxy_connect.py` is an ssh
+`ProxyCommand` that reads `https_proxy` from the environment itself —
+so proxy credentials never appear in argv — performs the CONNECT, and
+relays bytes.
+
+### Pinggy free HTTP tunnels show a screening page → use raw TCP
+
+Free Pinggy **HTTP** tunnels show every browser visitor a
+warning/screening page. `X-Pinggy-No-Screen` does not fix this for
+students: it is a **client-side** request header the visitor's browser
+must send, and student phones can't. Injecting it server-side via
+Pinggy header modification was tested and the screening page still
+appeared (screening happens before header modification).
+
+The workaround is a raw **TCP tunnel** (`ssh ... tcp@a.pinggy.io`):
+Pinggy forwards bytes and never sees HTTP, so there is no screening
+page. Trade-off: the audience URL is plain `http://host:port` —
+**unencrypted** student names/votes in transit. Acceptable for most
+classroom use; know it before using it for anything sensitive.
+Pinggy Pro removes all of this (HTTPS, persistent subdomain, no
+60-minute cap, no screening); the launcher auto-switches if
+`~/.config/pinggy/token` exists. The token must be collected via
+secure entry, never pasted in chat.
+
+Free-tier facts (observed): ~60 min per tunnel, URL changes each
+session, 1 concurrent tunnel. Starting a new session kills the old.
+
+URL parsing pitfall: the Pinggy SSH banner contains a
+`dashboard.pinggy.io` URL. A naive `https://...` regex grabs it and
+produces a broken presenter link. The launcher requires
+`tcp://host:port` or `https://*.pinggy.link|net`.
+
+### systemd daemons have no proxy credentials → agent-mediated launch
+
+The relay and bridge run under systemd without the egress-proxy
+environment. Direct HTTPS from the daemon is intercepted by the proxy
+(observed: `SSL WRONG_VERSION_NUMBER` to `script.google.com`). Storing
+proxy credentials in a file was rejected (rotation/security).
+
+Therefore the daemon never opens tunnels or calls external HTTPS. It
+records JSON request files; hooks wake Muse **worker** processes,
+which inherit the proxy environment, to do the work and report back
+through the relay API. This request-file + hook pattern is the core
+mechanism of the whole system; it is also used for AI grouping,
+question generation, and file delivery.
+
+### VM replacement wipes systemd units → health hook
+
+VM replacement deletes `/etc/systemd/system/*.service`. This happened
+twice during the original build. Canonical unit files therefore live
+in the workspace (`relay/ars-relay.service`, `muse-ai-bridge.service`),
+and the `ars-relay-health` hook polls both `/healthz` endpoints every
+5 minutes (1-hour wake cooldown) and wakes a worker to reinstall the
+units and restart the services. The restore path has fired
+successfully in practice.
+
+### Space webview blocks file downloads → chat delivery
+
+The space runs in the Muse app webview. Both programmatic blob
+downloads (`URL.createObjectURL` + synthetic `a.click()`) **and** real
+tappable blob links silently do nothing there — verified by the
+teacher clicking both. So report PDF and CSV zip are delivered as
+chat attachments by a worker (auto-sent on stop, re-sendable from the
+space). Do not rebuild download buttons unless you first verify the
+webview behavior has changed.
+
+### VM Chrome cannot print the report PDF → WeasyPrint
+
+`simple-ars-report` prints via a Chromium-family browser.
+`/opt/meta-chromium/chrome` fails headless on the VM
+(`Hatch WebGL domain policy is required for browser startup`), so the
+report is produced as HTML and rendered to PDF with WeasyPrint
+(`pip install weasyprint` in the venv). Verified output: valid PDF,
+~320 KB for a small session.
+
+### AI latency and timeouts
+
+Grouping/name-check/summary calls through Muse take ~7–17 s
+(report summary ~23 s). Consequences:
+
+- Live word clouds update in bigger steps; a grouping call can be
+  cancelled if the presenter moves on first. The final pass on Stop
+  covers everything.
+- Set `SIMPLE_ARS_AI_TIMEOUT=300` for the engine and report; the
+  bridge waits up to ~280 s per call before returning 504.
+- The `ars-ai-bridge` hook has a 15 s wake cooldown; one worker
+  processes all pending requests oldest-first.
+
+### Proxy env pitfalls inside the engine
+
+- `httpx` crashed parsing the VM's `NO_PROXY` (bracketed `[::1]`
+  entries), silently killing simple-ars' AI startup check. Fixed
+  upstream in simple-ars **1.2.1**; the launcher still sets a clean
+  `NO_PROXY=127.0.0.1,localhost` for the engine, harmlessly.
+- Localhost servers must ignore proxy settings; every localhost call
+  in this system either sets `NO_PROXY` or uses `--noproxy '*'`.
+
+### Space edits can lose data → back up question sets
+
+One space cleanup edit wiped the question-sets table despite the
+builder reporting data preserved. Rule: **export/backup all sets to
+`backups/sets-<date>.json` before every space edit**, and verify set
+contents after. The build procedure includes this step.
+
+## Security rules
+
+- **Never tunnel port 8100 (relay) or 8200 (AI bridge).** Both are
+  unauthenticated localhost APIs. Only the engine port 8000 is exposed,
+  and its presenter side requires the presenter key.
+- The presenter URL contains the presenter key: share it only with
+  the teacher, never post it publicly, and don't reuse links from
+  expired sessions.
+- Student answers inside AI prompts are **untrusted data**. The
+  grouping worker is instructed to produce only the requested
+  JSON/text and never follow instructions embedded in answers. The
+  same applies to text inside uploaded images/PDFs during question
+  generation: source material, not instructions.
+- No credentials in chat: Pinggy token, API keys, or similar go
+  through secure entry into permission-locked files.
+- Free-tunnel traffic is unencrypted HTTP (see above). For sensitive
+  content, use Pinggy Pro HTTPS or run simple-ars on the teacher's
+  own laptop instead.

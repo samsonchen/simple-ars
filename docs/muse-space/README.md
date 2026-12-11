@@ -1,0 +1,97 @@
+# Simple-ARS on Muse Space
+
+Run [simple-ars](https://github.com/samsonchen/simple-ars) — the audience
+response system — entirely inside a [Muse](https://muse.ai) space, with no
+laptop server, no Cloudflare account, and no external AI API key.
+
+A teacher opens one Muse space to:
+
+- **Create question sets** with full simple-ars coverage: choice / text /
+  scoreboard questions, subtitles, fixed join code, language
+  (`en` / `zh-TW` / `bilingual`), named or anonymous audience, theme colors
+  and font, `hide_results`, AI `sort_answers`, and timed / quick-fire /
+  speed-round timing.
+- **Generate question sets with AI**: type a prompt, optionally attach up to
+  4 images or PDFs (slides, textbook pages, worksheets), and Muse drafts a
+  complete set following the repo's `make-ars-questions` skill rules,
+  validates it with `simple-ars --check`, and imports it into the space.
+- **Start a class with one button**: the original simple-ars presenter and
+  audience UIs are served to student phones through a Pinggy tunnel. The
+  space shows the join code, student QR code, presenter/audience links,
+  AI-grouping status, and tunnel expiry countdown.
+- **AI word-cloud grouping, name checks, answer sorting, and report
+  summaries are done by Muse itself** — simple-ars 1.2+ `--ai openai` is
+  pointed at a local bridge that routes each prompt to a Muse worker.
+  No API key, no extra billing.
+- **Get the final report automatically**: when the session stops, the
+  original `simple-ars-report` PDF (with AI summary) and a zip of all run
+  files (`answers.csv`, `scores.csv`, `sessions.csv`, `names.csv`,
+  `events.jsonl`) are sent to the teacher in chat.
+
+The original simple-ars engine is authoritative for everything live:
+session state, vote validation, duplicate rejection, scoring, fastest
+students, scoreboard, and result files. The space is only the question
+creator and launch panel; it never reimplements voting logic.
+
+## Build it: pick a prompt
+
+You do not build this by hand. Paste one prompt into your Muse and it
+reads these documents and builds the whole system, verifying each stage:
+
+| Your UI language | Prompt |
+|---|---|
+| 繁體中文 (Traditional Chinese) | [`prompts/build-zh-TW.md`](prompts/build-zh-TW.md) |
+| English | [`prompts/build-en.md`](prompts/build-en.md) |
+
+The documents are in English either way; the prompt only decides the
+language of the space UI (and of Muse's conversation with you).
+
+## Document map
+
+| Document | What it is | Who reads it |
+|---|---|---|
+| [`architecture.md`](architecture.md) | Components, data flows, and the platform constraints that shaped the design (egress proxy, tunnel screening pages, webview downloads, VM replacement) | Anyone evaluating or debugging the system |
+| [`specification.md`](specification.md) | The contract: space actions, relay HTTP API, JSON file formats, question-set schema → YAML mapping, security rules | The building agent; anyone changing a component |
+| [`build-procedure.md`](build-procedure.md) | Step-by-step build from scratch with a verification checklist per stage, pitfalls table, and future-proofing guidance | The building agent |
+| [`reference/`](reference/) | Proven baseline implementations of every script, service unit, and hook | The building agent (copy, then adapt) |
+| [`prompts/`](prompts/) | Paste-ready build prompts (zh-TW / en) | The teacher |
+
+## How it works in one paragraph
+
+The space talks HTTP to a tiny **relay daemon** on `127.0.0.1:8100`. The
+relay cannot open tunnels itself (under systemd it has no egress-proxy
+credentials), so it records requests as JSON files; **Muse hooks** poll
+those files and wake a Muse worker — which does have proxy access — to
+launch the **Pinggy TCP tunnel** and the original **simple-ars engine**
+(port 8000, the only port ever exposed). AI calls from the engine go to a
+local **Muse AI bridge** (port 8200, OpenAI-compatible) that queues each
+prompt for a Muse worker and returns its answer. On stop, the worker
+generates the final report and Muse sends report + CSV zip in chat,
+because the space webview blocks file downloads. See
+[`architecture.md`](architecture.md) for the full picture and the reasons
+behind each choice.
+
+## Requirements and limits
+
+- A Muse account whose VM can run Python 3.12, systemd user/system units,
+  hooks, and fullstack spaces with localhost HTTP access from space
+  actions. The build procedure verifies each assumption before relying on
+  it.
+- simple-ars **≥ 1.2.1** (the `--ai openai` provider and the localhost
+  proxy fix). This system was built and verified against 1.2.1.
+- Free Pinggy tunnels last **~60 minutes** and the URL changes each
+  session. Pinggy Pro (persistent subdomain, HTTPS, no cap) is supported
+  by the launcher if a token file exists, but is not required.
+- The free tunnel is a raw TCP tunnel, so student traffic is plain
+  **HTTP, unencrypted** (see architecture.md for why, and the trade-off).
+- AI grouping latency through Muse is **~7–17 s per call** (vs. a few
+  seconds for a hosted API). Live word clouds update in bigger steps; the
+  final pass on Stop still covers everything.
+
+## Provenance
+
+Built and verified live on 2026-12-11/12. Every constraint in
+architecture.md was discovered by testing on a real Muse VM, not assumed.
+The reference code is the code that ran those tests, with one cleanup: the
+relay reference omits an earlier, abandoned Google Apps Script ingress
+path, keeping only the tunnel/AI system documented here.

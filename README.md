@@ -13,7 +13,7 @@ A small self-hosted audience response system for talks, classes and meetups of u
 
 **How to use it: [docs/user-manual.md](docs/user-manual.md).** What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
-It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`. Only have a tablet, no computer? See [No computer? Use a tablet](#no-computer-use-a-tablet).
+It runs on your laptop. Phones reach it through a free Cloudflare Quick Tunnel: no accounts, no app install, no cloud database. There is no simple-ars server or domain; if you want a fixed address, use your own domain with `--public-url`. No computer? See [No computer? Run it in Muse](#no-computer-run-it-in-muse).
 
 🎉 simple-ars is free. If it helped you, you can [buy me a coffee](https://paypal.me/samsonchensc/5USD).
 
@@ -47,7 +47,7 @@ Tips: add `hide_results: true` to a text question so only the count shows until 
 
 ## Quick start
 
-Only have a tablet? See [No computer? Use a tablet](#no-computer-use-a-tablet).
+No computer? See [No computer? Run it in Muse](#no-computer-run-it-in-muse).
 
 Start with a sample: there is a sample question file for each kind of event. Each one starts with a short comment saying what it's for. Pick the one that fits. Each also comes in Traditional Chinese, with `.zh-TW` before `.yaml` (for example `questions/sample-party.zh-TW.yaml`):
 
@@ -258,11 +258,20 @@ The venue laptop then only carries the presenter page, which needs very little b
 
 Nobody has measured the real ceiling yet; the 100-phone load test is still on the to-do list. If you run it with 300 people, please open an issue and tell us how it went. If it fell over, tell us too; that one is more useful.
 
-## No computer? Use a tablet
+## No computer? Run it in Muse
 
-simple-ars needs a computer to run on. If you only have a tablet, Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), made **[ars-muse-space](https://github.com/kevincsl/ars-muse-space)**. It runs simple-ars in a Muse space, a virtual machine on the internet, and adds what simple-ars needs there: the Cloudflare tunnel can't run from the Muse VM, so questions and answers travel between simple-ars and the phones through Google Apps Script and a Google Sheet. The presenter screen opens on a tablet connected to the projector, and students scan a QR code and answer on their phones, as with simple-ars. No computer is needed.
+simple-ars normally runs on your own computer. If you don't have one, it can run in a Muse space instead: Muse keeps it running on the internet, and you use it from a tablet or any browser. You don't install anything or type any commands.
 
-It is Kevin's own project, with its own setup. For setup steps, questions and bug reports, go to [its GitHub page](https://github.com/kevincsl/ars-muse-space).
+1. Copy the build prompt into a Muse conversation: [English](docs/muse-space/prompts/build-en.md) or [Traditional Chinese](docs/muse-space/prompts/build-zh-TW.md). Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
+2. In the space, make a question set, or describe one and let AI write it (you can attach slides, textbook pages or a PDF). Check the questions and answers.
+3. Press the start button. The space shows the code and the QR code; open the presenter screen on a tablet connected to the projector. Students scan the QR code and answer on their phones.
+4. When you stop, the report (PDF) and the result files arrive in your Muse chat.
+
+![The simple-ars space in Muse: the last session's report, the start panel, AI questions and the question sets](docs/muse-space/ars-in-muse-space.en.png)
+
+Good to know: with the free connection a class can last about an hour, and the address changes every time you start. Answers travel without encryption, so don't ask for private information. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
+
+Thanks to Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), who first showed that simple-ars can run in Muse.
 
 ## Development
 
