@@ -2,6 +2,8 @@
 
 **Website, with screenshots and a quick start: https://samsonchen.github.io/simple-ars/** ([中文](https://samsonchen.github.io/simple-ars/zh-tw/))
 
+**Intro video on YouTube:** [English](https://youtu.be/iLRpIm3qRHE) · [中文](https://youtu.be/-gJJljJwHGY)
+
 A small self-hosted audience response system for talks, classes and meetups of up to about 100 people ([more is fine](#more-than-100-people)), and for party games:
 
 - **Multiple-choice polls** with live bar charts.
