@@ -264,14 +264,14 @@ Nobody has measured the real ceiling yet; the 100-phone load test is still on th
 
 simple-ars normally runs on your own computer. If you don't have one, it can run in a Muse space instead: Muse keeps it running on the internet, and you use it from a tablet or any browser. You don't install anything or type any commands.
 
-1. Copy the build prompt into a Muse conversation: [English](docs/muse-space/prompts/build-en.md) or [Traditional Chinese](docs/muse-space/prompts/build-zh-TW.md). Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
+1. Copy the [build prompt](docs/muse-space/prompts/build-en.md) into a Muse conversation. Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
 2. In the space, make a question set, or describe one and let AI write it (you can attach slides, textbook pages or a PDF). Check the questions and answers.
 3. Press the start button. The space shows the code and the QR code; open the presenter screen on a tablet connected to the projector. Students scan the QR code and answer on their phones.
 4. When you stop, the report (PDF) and the result files arrive in your Muse chat.
 
 ![The simple-ars space in Muse: the last session's report, the start panel, AI questions and the question sets](docs/muse-space/ars-in-muse-space.en.png)
 
-Good to know: with the free connection a class can last about an hour, and the address changes every time you start. Answers travel without encryption, so don't ask for private information. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
+Good to know: phones reach the space through a free [Pinggy](https://pinggy.io/) tunnel, so a class can last about an hour, the address changes every time you start, and answers travel without encryption (don't ask for private information). For classes with no time limit, buy Pinggy Pro, which also gives a fixed, encrypted address; then ask Muse how to make your space use it. How it works, for the curious: [docs/muse-space/](docs/muse-space/README.md).
 
 Thanks to Kevin, a math teacher ([@kevincsl](https://github.com/kevincsl)), who first showed that simple-ars can run in Muse.
 
