@@ -166,3 +166,16 @@ def engine_quick0(sink):
     e.start()
     e.action("next", None)
     return e
+
+
+@pytest.fixture(autouse=True)
+def _no_developer_env_file(monkeypatch):
+    """Tests never read the .env of whoever runs them (it may hold their AI API settings and key)."""
+    import simple_ars.__main__ as cli
+    import simple_ars.apirunners as ar
+    monkeypatch.setattr(cli, "load_env_file", lambda *a, **k: [])
+    real = ar.load_env_file
+    monkeypatch.setattr(ar, "load_env_file", lambda path=None, environ=None: real(path, environ) if path else [])
+    for name in ("SIMPLE_ARS_AI_BASE_URL", "SIMPLE_ARS_AI_API_KEY", "SIMPLE_ARS_AI_MODEL",
+                 "SIMPLE_ARS_AI_SORT_MODEL", "SIMPLE_ARS_AI_TIMEOUT", "SIMPLE_ARS_AI_REASONING_EFFORT"):
+        monkeypatch.delenv(name, raising=False)

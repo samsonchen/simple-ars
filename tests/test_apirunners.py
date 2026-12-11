@@ -311,3 +311,28 @@ def test_the_checked_in_sample_loads_nothing_until_filled_in():
     keys = {line.split("=", 1)[0] for line in sample.read_text(encoding="utf-8").splitlines()
             if line and not line.startswith("#")}
     assert keys == {ar.ENV_BASE_URL, ar.ENV_API_KEY, ar.ENV_MODEL, ar.ENV_SORT_MODEL, ar.ENV_TIMEOUT, ar.ENV_REASONING}
+
+
+def test_anthropic_makes_a_new_client_for_each_event_loop(monkeypatch):
+    """The report after Ctrl-C runs in a new event loop; a client from the old one can't connect."""
+    import anthropic
+    made = []
+
+    class Fake:
+        def __init__(self, **kw):
+            made.append(self)
+            self.messages = FakeMessages(message("OK"))
+
+        def with_options(self, timeout):
+            return self
+
+    monkeypatch.setattr(anthropic, "AsyncAnthropic", Fake)
+    r = ar.AnthropicRunner(ar.ApiSettings({}))
+
+    async def twice():
+        await r("p", schema=None)
+        await r("p", schema=None)
+
+    run(twice())               # the talk: one loop, one client
+    run(r("p", schema=None))   # the report: a new loop, a new client
+    assert len(made) == 2

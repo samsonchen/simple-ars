@@ -285,10 +285,19 @@ class AnthropicRunner(_HttpRunnerBase):
         self.label = f"Anthropic API ({self.model}{where})"
         self._settings = s
         self._client = client
+        self._fixed_client = client is not None  # tests pass a fake client
+        self._client_loop: asyncio.AbstractEventLoop | None = None
 
     def client(self) -> Any:
-        if self._client is None:
+        """The SDK client for the running event loop. Its connections belong to the loop that made it,
+        so a call from a new loop (the report after Ctrl-C runs in one) gets a new client."""
+        try:
+            loop: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
+        except RuntimeError:  # not inside a loop (a test looking at the settings)
+            loop = None
+        if self._client is None or (not self._fixed_client and self._client_loop is not loop):
             import anthropic
+            self._client_loop = loop
             kw: dict = {"max_retries": 0}  # the grouper decides when to try again
             if self._settings.api_key:
                 kw["api_key"] = self._settings.api_key

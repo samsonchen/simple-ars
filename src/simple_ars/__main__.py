@@ -105,7 +105,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     loaded = load_env_file()  # SIMPLE_ARS_* settings from ./.env, if there is one (.env.example)
     args = parse_args(argv)
-    if loaded:
+    if loaded and not args.check:
         print(f"Read {', '.join(loaded)} from .env", flush=True)
 
     try:
