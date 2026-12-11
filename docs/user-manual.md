@@ -26,7 +26,7 @@ You need a Mac, Windows or Linux laptop with these tools:
 |---|---|
 | [uv](https://docs.astral.sh/uv/) | runs the app (installs Python for you) |
 | cloudflared | gives phones a public address to your laptop |
-| [Claude Code](https://claude.com/claude-code) | groups text answers; polls work without it. Or use Google's Antigravity CLI instead (see below) |
+| [Claude Code](https://claude.com/claude-code) | groups text answers; polls work without it. Or use Google's Antigravity CLI, or an AI API such as a model on your own server (both below) |
 | git | gets the code |
 
 **macOS** (with [Homebrew](https://brew.sh/)):
@@ -421,7 +421,7 @@ Write `time_limit` with two numbers, `time_limit: [5, 20]`: seconds to read (0 t
 - A short line on top says what the order means (e.g. "Top 3 most innovative"), in the file's `language`.
 - The sort runs right after the last grouping pass and usually takes 5–20 seconds. If you open Show answers before it's done, the list shows "Sorting…" and re-sorts by itself when the sort arrives. If it fails twice, the list says "Couldn't sort" and keeps the original order.
 - The AI only orders the answers: it can't add, remove or reword one, and automatically hidden answers are not sent to it.
-- It uses a stronger model than grouping: Sonnet with Claude, `gemini-4-hydrogen-medium` with Antigravity (or your `--ai-model`).
+- It uses a stronger model than grouping: Sonnet with Claude, `gemini-4-hydrogen-medium` with Antigravity (or your `--ai-model`). With an AI API: `SIMPLE_ARS_AI_SORT_MODEL` if set, else the same model as grouping (`--ai anthropic` with no model set: `claude-sonnet-5-5`).
 - Without an AI CLI, the answers stay in the order they came in.
 - `answers.csv` gets the order in its `rank` column.
 
@@ -459,7 +459,7 @@ questions:
 ```
 
 - **Names.** A phone asks for a name before anything else. It must be 1 to 20 characters. Two guests can have the same name; the second shows as "Amy (2)". A guest can tap "change" on the phone and pick another name while you are on the title page, and it changes everywhere at once. Once you move to the questions, names stay put, so nobody can switch names in the middle of the game. Guests who join late still type their name once, and a guest whose name was turned down can always pick another one. A phone with no name can't answer.
-- **Name check.** The same AI as the word cloud (Claude Code, or Antigravity) checks new names in batches, with the same standard as answers: abusive, hateful, sexual or person-targeting names are refused. Until a name is checked, and if it is refused, the projector shows "Guest 7" instead; a refused guest sees "Please choose another name" on their phone. There is no button to hide a name by hand. If the AI fails three times in a row or isn't installed, names are shown unchecked and the status line says "Names are not being checked".
+- **Name check.** The same AI as the word cloud (Claude Code, Antigravity or the AI API you set up) checks new names in batches, with the same standard as answers: abusive, hateful, sexual or person-targeting names are refused. Until a name is checked, and if it is refused, the projector shows "Guest 7" instead; a refused guest sees "Please choose another name" on their phone. There is no button to hide a name by hand. If the AI fails three times in a row or isn't installed, names are shown unchecked and the status line says "Names are not being checked".
 - **Title page.** It lists the guests who have joined ("12 guests", up to 30 names, the newest fading in), so people see their name appear.
 - **After Stop Vote.** A "Fastest" panel shows the 5 fastest guests, from 5th to 1st, with 1st larger; the QR code gets smaller but stays. Time is measured by the server from Start Vote to the guest's answer. [Show answers] on a text question shows the name beside each answer.
 - **Scoreboard.** An item with `type: scoreboard` (a `title`, an optional `subtitle`, nothing else) shows the top 10 when you arrive on it: places 10 to 4 appear together, then 3, 2 and 1 one at a time, with 1st larger. Put one halfway and one at the end. Scoreboards are allowed only when `audience: named`. Phones show a short waiting message.
@@ -525,7 +525,7 @@ Enter means no. Type `y` for a report with:
 
 The report is written in the question file's `language`: `en` in English, `zh-TW` in Traditional Chinese, `bilingual` in both (headings as "English / 中文", sentences in English with the Chinese below). The AI summary follows the same setting. The run folder keeps the setting in `state.json`, so a report made later uses it even if the question file has moved or changed.
 
-The summary is one more AI call over all the answers, with Sonnet (Antigravity: its sort model). It usually takes 10–30 seconds, and with Antigravity up to a minute, including the safety test. If it fails, the report is made without it. The call is saved in `ai_calls.jsonl` like the others. If AI grouping was unavailable during the talk, the question says `Make a PDF report of this run?` and the report has no summary.
+The summary is one more AI call over all the answers, with Sonnet (Antigravity, or an AI API: its sort model). It usually takes 10–30 seconds, and with Antigravity up to a minute, including the safety test; a slow local model can take longer. If it fails, the report is made without it. The call is saved in `ai_calls.jsonl` like the others. If AI grouping was unavailable during the talk, the question says `Make a PDF report of this run?` and the report has no summary.
 
 To make a report later, or again (for example after you have logged in to Claude):
 
@@ -534,6 +534,7 @@ uv run simple-ars-report runs/20261204-140544             # summary by the AI th
 uv run simple-ars-report                                  # the newest run under runs/
 uv run simple-ars-report runs/20261204-140544 --no-ai     # results only, no AI call
 uv run simple-ars-report runs/20261204-140544 --ai antigravity
+uv run simple-ars-report runs/20261204-140544 --ai openai      # or anthropic; reads the same .env
 ```
 
 It writes `runs/20261204-140544/ars_report_20261204-140544.pdf` (`--out FILE` to put it elsewhere). The PDF is printed by Chrome, Edge, Chromium or Brave without opening a window. If none is installed, you get the same report as an HTML file: open it in a browser and print it to PDF. To choose the browser, set `SIMPLE_ARS_BROWSER` to its path. Linux usually comes with Firefox only, which can't print the PDF: install Chromium (`sudo apt install chromium-browser` or `sudo snap install chromium`). Google Chrome has no ARM64 Linux build, so use Chromium on ARM computers.
@@ -555,7 +556,9 @@ The terminal prints one line per call, for example:
 
 With Antigravity, calls take about 5–10 seconds and `ai_calls.jsonl` records token usage instead of a cost; usage counts against your Google plan's limits.
 
-If the AI CLI is missing, not logged in, or fails 3 times in a row on one round, that round shows answers as typed. Polls are not affected.
+With an AI API (`--ai openai` or `--ai anthropic`, see §1), `ai_calls.jsonl` records the tokens each call used. A hosted API bills your account for them; a local model costs nothing per call but is often slower. In testing, Anthropic's Haiku grouped in 1–3 seconds; a local `gpt-oss-120b` on vLLM took about 20 seconds with `SIMPLE_ARS_AI_REASONING_EFFORT=low`, so the cloud showed raw answers a little longer.
+
+If the AI is missing, not logged in, not reachable, or fails 3 times in a row on one round, that round shows answers as typed. Polls are not affected.
 
 ---
 
@@ -563,9 +566,9 @@ If the AI CLI is missing, not logged in, or fails 3 times in a row on one round,
 
 Allow 10 minutes:
 
-1. Check that `claude -p "Reply with the word OK."` prints `OK` (or `agy -p "Reply with the word OK."` if you use `--ai antigravity`; see §1).
+1. Check that `claude -p "Reply with the word OK."` prints `OK` (or `agy -p "Reply with the word OK."` if you use `--ai antigravity`; see §1). With an AI API, check that `.env` is in the folder you start from, and that a local model's server is running and reachable from this computer.
 2. Start the app on the computer and network you will use: the laptop at the venue, or your home or office computer if you run it there (see "Running it on another computer" in §3).
-3. Wait for "Public URL ready" on the status line, and check the terminal shows `AI grouping ready` (with Antigravity: `… tools locked`; this takes 15–20 seconds).
+3. Wait for "Public URL ready" on the status line, and check the terminal shows `AI grouping ready` (with Antigravity: `… tools locked`; this takes 15–20 seconds; with an AI API it names the model and address).
 4. Turn Wi-Fi off on your own phone and scan the title-page QR code over mobile data.
 5. Go to a question, Start Vote, send a vote from your phone, and check it appears.
 6. Do the same for one text question and check the cloud appears.
@@ -587,6 +590,11 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | "AI grouping unavailable. claude said: Not logged in" (or a message about `claude setup-token`) | Claude Code on this laptop is not logged in, or its login expired. Run `claude` in a terminal and log in, check that `claude -p "hi"` answers, then restart the app. Details of any failed call are in `ai_calls.jsonl`. |
 | "AI grouping unavailable. agy -p said: … authentication required" | Run `agy` in a terminal, log in with Google, check `agy -p "hi"` answers, then restart. |
 | "… invalid model selection … run `agy models`" | Your account doesn't have the default model. Run `agy models` and start with `--ai-model <name>`. |
+| "can't reach http://…" or "can't reach the Anthropic API" (AI API) | The address in `SIMPLE_ARS_AI_BASE_URL` is wrong, or the server isn't running or isn't reachable from this computer. Try `curl <address>/models` for an OpenAI-compatible server. |
+| "the server refused the API key" or "the API key was refused" (AI API) | Check `SIMPLE_ARS_AI_API_KEY` in `.env`, or in your terminal, which wins over `.env`. |
+| "HTTP 404: no such model or address" (AI API) | Check `SIMPLE_ARS_AI_MODEL`, and that `SIMPLE_ARS_AI_BASE_URL` ends in `/v1` for most OpenAI-compatible servers. |
+| "--ai openai needs a model" | Set `SIMPLE_ARS_AI_MODEL` in `.env`, or start with `--ai-model <name>`. |
+| Grouping keeps failing with "timeout after 60s" (AI API) | The model is too slow for the limit. Raise `SIMPLE_ARS_AI_TIMEOUT`, or for a reasoning model set `SIMPLE_ARS_AI_REASONING_EFFORT=low`. |
 | "safety test failed" (Antigravity) | This `agy` version let a tool through despite the deny rules, so simple-ars won't use it. Use `--ai claude`, or update `agy` and try again. |
 | A phone says "Please allow cookies in this browser to vote" | The browser is blocking cookies (e.g. some private modes). Use a normal browser tab. |
 | Question file error at start | Read the message; it names the question and line. Check that the code is quoted. |
