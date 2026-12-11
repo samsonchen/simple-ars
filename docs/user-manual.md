@@ -593,6 +593,7 @@ More on tunnels and venue networks: [tunnel-setup.md](tunnel-setup.md).
 | "can't reach http://…" or "can't reach the Anthropic API" (AI API) | The address in `SIMPLE_ARS_AI_BASE_URL` is wrong, or the server isn't running or isn't reachable from this computer. Try `curl <address>/models` for an OpenAI-compatible server. |
 | "the server refused the API key" or "the API key was refused" (AI API) | Check `SIMPLE_ARS_AI_API_KEY` in `.env`, or in your terminal, which wins over `.env`. |
 | "HTTP 404: no such model or address" (AI API) | Check `SIMPLE_ARS_AI_MODEL`, and that `SIMPLE_ARS_AI_BASE_URL` ends in `/v1` for most OpenAI-compatible servers. |
+| "InvalidURL: Invalid port …" mentioning NO_PROXY (AI API) | The HTTP library can't read one of the proxy settings (`NO_PROXY`, `HTTP_PROXY`, `HTTPS_PROXY`); some VMs put `[::1]` in `NO_PROXY`. Fix or remove that entry. A server on the same computer (`http://127.0.0.1:…` or `localhost`) ignores proxy settings and isn't affected. |
 | "--ai openai needs a model" | Set `SIMPLE_ARS_AI_MODEL` in `.env`, or start with `--ai-model <name>`. |
 | Grouping keeps failing with "timeout after 60s" (AI API) | The model is too slow for the limit. Raise `SIMPLE_ARS_AI_TIMEOUT`, or for a reasoning model set `SIMPLE_ARS_AI_REASONING_EFFORT=low`. |
 | "safety test failed" (Antigravity) | This `agy` version let a tool through despite the deny rules, so simple-ars won't use it. Use `--ai claude`, or update `agy` and try again. |

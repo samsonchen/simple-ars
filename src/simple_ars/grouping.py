@@ -348,6 +348,8 @@ async def _check_once(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:
         return False, f"{getattr(run, 'label', 'claude -p')} did not answer within {getattr(run, 'timeout', TIMEOUT):.0f}s"
     except (GroupingError, ValueError, OSError) as e:
         return False, str(e)
+    except Exception as e:  # anything else must still end in a warning, never a silently dead check
+        return False, f"{type(e).__name__}: {e}"
 
 
 async def check_available(run: Callable[..., Awaitable[bytes]]) -> tuple[bool, str]:

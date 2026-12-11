@@ -336,3 +336,44 @@ def test_anthropic_makes_a_new_client_for_each_event_loop(monkeypatch):
     run(twice())               # the talk: one loop, one client
     run(r("p", schema=None))   # the report: a new loop, a new client
     assert len(made) == 2
+
+
+# ---- proxy settings the HTTP library can't read (seen on a Muse VM) ------------
+
+BAD_NO_PROXY = "localhost,127.0.0.1,[::1]"
+
+
+def test_local_server_ignores_unreadable_proxy_settings(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", BAD_NO_PROXY)
+    r = ar.OpenAIRunner(ar.ApiSettings({"SIMPLE_ARS_AI_BASE_URL": "http://127.0.0.1:8200/v1", "SIMPLE_ARS_AI_MODEL": "m"}),
+                        transport=httpx.MockTransport(lambda req: httpx.Response(200, json=completion("OK"))))
+    assert run(check_available(r)) == (True, "")
+
+
+def test_remote_server_with_unreadable_proxy_settings_fails_with_a_hint(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", BAD_NO_PROXY)
+    r = ar.OpenAIRunner(ar.ApiSettings({"SIMPLE_ARS_AI_BASE_URL": "https://api.example.com/v1", "SIMPLE_ARS_AI_MODEL": "m"}))
+    ok, why = run(check_available(r))
+    assert ok is False and "NO_PROXY" in why
+
+
+def test_anthropic_with_unreadable_proxy_settings_fails_with_a_hint(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", BAD_NO_PROXY)
+    r = ar.AnthropicRunner(ar.ApiSettings({"SIMPLE_ARS_AI_API_KEY": "sk-ant-test"}))
+    ok, why = run(check_available(r))
+    assert ok is False and "NO_PROXY" in why
+
+
+def test_startup_check_never_dies_silently():
+    async def broken(prompt, **kw):
+        raise KeyError("something odd")
+
+    ok, why = run(check_available(broken))
+    assert ok is False and "KeyError" in why
+
+
+@pytest.mark.parametrize("url,local", [("http://127.0.0.1:8200/v1", True), ("http://localhost:11434/v1", True),
+                                       ("http://[::1]:8000/v1", True), ("https://api.openai.com/v1", False),
+                                       (None, False)])
+def test_is_loopback(url, local):
+    assert ar.is_loopback(url) is local

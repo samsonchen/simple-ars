@@ -121,6 +121,29 @@ def load_env_file(path: str | Path = ".env", environ: MutableMapping[str, str] |
     return loaded
 
 
+LOOPBACK = {"localhost", "127.0.0.1", "::1", "[::1]"}
+
+
+def is_loopback(url: str | None) -> bool:
+    """True for a server on this computer, which never needs a proxy."""
+    if not url:
+        return False
+    try:
+        return (httpx.URL(url).host or "").lower() in LOOPBACK
+    except Exception:
+        return False
+
+
+def unexpected(e: Exception) -> GroupingError:
+    """A GroupingError for an error the HTTP library raised outside its usual ones. The common one: it
+    can't read the proxy settings, e.g. a NO_PROXY entry like [::1] (seen on a Muse VM)."""
+    text = f"{type(e).__name__}: {e}"
+    if type(e).__name__ == "InvalidURL":
+        text += (" (often an entry in NO_PROXY, HTTP_PROXY or HTTPS_PROXY that the HTTP library can't read; "
+                 "fix or remove it, or for a server on this computer use http://127.0.0.1:…)")
+    return GroupingError(text)
+
+
 class ApiSettings:
     """The four SIMPLE_ARS_AI_* settings. `model` from --ai-model wins over SIMPLE_ARS_AI_MODEL."""
 
@@ -223,7 +246,13 @@ class OpenAIRunner(_HttpRunnerBase):
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
+        try:
+            # No proxy for a server on this computer; a proxy setting httpx can't read would stop it too.
+            client_cm = httpx.AsyncClient(timeout=timeout, transport=self.transport,
+                                          trust_env=not is_loopback(self.base_url))
+        except Exception as e:
+            raise unexpected(e) from e
+        async with client_cm as client:
             while True:
                 fmt = self.FORMATS[self.format] if schema is not None else "none"
                 try:
@@ -233,6 +262,9 @@ class OpenAIRunner(_HttpRunnerBase):
                 except httpx.HTTPError as e:
                     self.last.update(stderr=str(e))
                     raise GroupingError(f"can't reach {self.base_url}: {e}") from e
+                except Exception as e:  # e.g. httpx.InvalidURL, which is not an HTTPError
+                    self.last.update(stderr=str(e))
+                    raise unexpected(e) from e
                 self.last.update(returncode=r.status_code, stdout=r.text, format=fmt)
                 if r.status_code == 400 and schema is not None and self.format < len(self.FORMATS) - 1 \
                         and "format" in r.text.lower():
@@ -344,6 +376,11 @@ class AnthropicRunner(_HttpRunnerBase):
         except anthropic.AnthropicError as e:  # e.g. no credentials at all
             self.last.update(stderr=str(e))
             raise GroupingError(str(e).splitlines()[0]) from e
+        except (asyncio.CancelledError, GroupingError):
+            raise
+        except Exception as e:  # e.g. the HTTP library can't read the proxy settings
+            self.last.update(stderr=str(e))
+            raise unexpected(e) from e
         out = msg.to_json().encode()
         self.last.update(returncode=200, stdout=out.decode())
         if msg.stop_reason == "refusal":
