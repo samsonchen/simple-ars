@@ -520,3 +520,23 @@ def test_grouper_ignores_reading(engine_quick):
     assert g.wanted() is None
     run_steps(g)
     assert fake.calls == []
+
+
+def test_sanitize_keeps_one_wording_per_language_the_answers_use():
+    texts = ["神明", "the sky", "cooking", "燒飯", "做菜"]
+    raw = {
+        "themes": ["信仰", "生活"],
+        "terms": [
+            {"labels": ["神明", "神"], "theme": "信仰", "answer_ids": ["a1"]},          # a made-up second wording
+            {"labels": ["the sky", "天空"], "theme": "信仰", "answer_ids": ["a2"]},     # a translation nobody typed
+            {"labels": ["cooking", "燒飯", "做菜"], "theme": "生活", "answer_ids": ["a3", "a4", "a5"]},
+        ],
+        "hidden": [],
+    }
+    lines = {t["label"]: t["lines"] for t in sanitize(raw, texts, "zh-TW")["terms"]}
+    assert lines == {"神明": ["神明"], "the sky": ["the sky"], "cooking / 燒飯": ["cooking", "燒飯"]}
+
+
+def test_sanitize_falls_back_to_the_answer_when_no_wording_fits():
+    raw = {"themes": ["Life"], "terms": [{"labels": ["天空"], "theme": "Life", "answer_ids": ["a1"]}], "hidden": []}
+    assert sanitize(raw, ["the sky"], "en")["terms"][0]["lines"] == ["the sky"]

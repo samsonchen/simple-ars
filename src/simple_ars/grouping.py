@@ -133,6 +133,17 @@ def clean_label(value: Any, limit: int = LABEL_MAX) -> str:
     return " ".join(value.split())[:limit]
 
 
+def script(text: str) -> str:
+    """"cjk" if the text has Chinese, Japanese or Korean characters, else "latin". Rough, but it is all the
+    word cloud needs: one wording per language, and the audience mixes English with Chinese."""
+    for ch in text:
+        o = ord(ch)
+        if (0x3040 <= o <= 0x30FF or 0x3400 <= o <= 0x4DBF or 0x4E00 <= o <= 0x9FFF
+                or 0xAC00 <= o <= 0xD7AF or 0xF900 <= o <= 0xFAFF or 0x20000 <= o <= 0x2FFFF):
+            return "cjk"
+    return "latin"
+
+
 def sanitize(raw: Any, texts: list[str], language: str) -> dict:
     """Turn model output into a trusted grouping for answers a1..aN (N = len(texts)).
 
@@ -172,12 +183,17 @@ def sanitize(raw: Any, texts: list[str], language: str) -> dict:
                 ids.append(a)
         if not ids:
             continue
+        # One wording per language the term's answers actually use (decisions.md Q12); the model sometimes
+        # adds a second one of its own, e.g. ["神明", "神"] for the single answer 神明.
+        used = {script(texts[int(a[1:]) - 1]) for a in ids}
         lines: list[str] = []
+        scripts: set[str] = set()
         raw_labels = t.get("labels")
         for w in (raw_labels if isinstance(raw_labels, list) else [t.get("label")]):
             w = clean_label(w)
-            if w and w not in lines and len(lines) < MAX_WORDINGS:
+            if w and script(w) in used and script(w) not in scripts and len(lines) < MAX_WORDINGS:
                 lines.append(w)
+                scripts.add(script(w))
         if not lines:
             lines = [raw_term(texts[int(ids[0][1:]) - 1])]
         label = " / ".join(lines)  # the term's identity (hide/unhide, CSV); the screen draws `lines`
