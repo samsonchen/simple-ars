@@ -1,0 +1,123 @@
+"""LaTeX formulas in question text (`math: true`, decisions.md Q41).
+
+A string is split into plain text and `$...$` formulas (`\\$` is a literal dollar sign). Each formula is converted
+to MathML with latex2mathml and kept as a small JSON tree, `[tag, attrs, children]`, limited to MathML Core
+elements and harmless attributes. The pages build that tree node by node (no HTML parsing), and the report writes
+it back out as escaped MathML. Done once when the question file is loaded.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from typing import Any
+from xml.sax.saxutils import escape, quoteattr
+
+from latex2mathml.converter import convert
+
+Node = list  # [tag: str, attrs: dict[str, str], children: list[Node | str]]
+Segment = dict  # {"t": text} or {"m": Node}
+
+_COMMON = {"mathvariant", "mathcolor", "mathbackground", "displaystyle", "scriptlevel"}
+_MO = {"form", "fence", "separator", "stretchy", "symmetric", "lspace", "rspace", "minsize", "maxsize",
+       "largeop", "movablelimits"}
+_SPACE = {"width", "height", "depth"}
+ALLOWED: dict[str, set[str]] = {
+    "math": _COMMON | {"display"},
+    **{t: set(_COMMON) for t in ("mrow", "mi", "mn", "mtext", "ms", "msqrt", "mroot", "mstyle", "mphantom",
+                                  "merror", "msub", "msup", "msubsup", "semantics", "mtr")},
+    "mo": _COMMON | _MO,
+    "mspace": _COMMON | _SPACE,
+    "mpadded": _COMMON | _SPACE | {"lspace", "voffset"},
+    "mfrac": _COMMON | {"linethickness"},
+    "munder": _COMMON | {"accentunder"},
+    "mover": _COMMON | {"accent"},
+    "munderover": _COMMON | {"accent", "accentunder"},
+    "mtable": _COMMON | {"columnalign", "rowalign", "columnspacing", "rowspacing", "columnlines", "rowlines",
+                         "frame", "framespacing", "equalrows", "equalcolumns"},
+    "mtd": _COMMON | {"columnalign", "rowalign", "columnspan", "rowspan"},
+    "annotation": {"encoding"},
+}
+_NS = "{http://www.w3.org/1998/Math/MathML}"
+
+
+class MathError(ValueError):
+    """A formula that can't be shown; the message is plain English."""
+
+
+def _split(text: str) -> list[tuple[str, str]]:
+    """[("t", text) | ("m", latex)]. Raises MathError for an unclosed or empty formula."""
+    parts: list[tuple[str, str]] = []
+    buf: list[str] = []
+    in_math = False
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and i + 1 < len(text) and text[i + 1] == "$" and not in_math:
+            buf.append("$")
+            i += 2
+            continue
+        if c == "$":
+            if in_math:
+                latex = "".join(buf)
+                if not latex.strip():
+                    raise MathError("empty formula $$")
+                parts.append(("m", latex))
+            elif buf:
+                parts.append(("t", "".join(buf)))
+            buf = []
+            in_math = not in_math
+            i += 1
+            continue
+        buf.append(c)
+        i += 1
+    if in_math:
+        raise MathError("unclosed $ (write \\$ for a dollar sign)")
+    if buf:
+        parts.append(("t", "".join(buf)))
+    return parts
+
+
+def has_math(text: str) -> bool:
+    """True if the text has an unescaped `$`."""
+    return any(c == "$" and (i == 0 or text[i - 1] != "\\") for i, c in enumerate(text))
+
+
+def _tree(el: ET.Element) -> Node:
+    tag = el.tag.removeprefix(_NS)
+    if tag not in ALLOWED:
+        raise MathError(f"unsupported MathML element <{tag}>")
+    attrs = {k: v for k, v in el.attrib.items() if k in ALLOWED[tag]}
+    kids: list[Any] = [el.text] if el.text else []
+    for child in el:
+        kids.append(_tree(child))
+        if child.tail:
+            kids.append(child.tail)
+    return [tag, attrs, kids]
+
+
+def formula(latex: str) -> Node:
+    """One LaTeX formula (without the dollars) as an allow-listed MathML tree."""
+    try:
+        markup = convert(latex)
+        root = ET.fromstring(markup)
+    except Exception as e:  # latex2mathml raises many kinds of errors for bad input
+        raise MathError(f"cannot read LaTeX: {latex}") from e
+    node = _tree(root)
+    node[1]["display"] = "inline"
+    return node
+
+
+def rich(text: str) -> list[Segment]:
+    """Text and formulas, in order. A string with no formula is one text segment."""
+    return [{"t": v} if k == "t" else {"m": formula(v)} for k, v in _split(text)] or [{"t": ""}]
+
+
+def to_mathml(node: Node | str) -> str:
+    """Escaped MathML markup for a tree from formula()."""
+    if isinstance(node, str):
+        return escape(node)
+    tag, attrs, kids = node
+    a = "".join(f" {k}={quoteattr(v)}" for k, v in attrs.items())
+    if tag == "math":
+        a = ' xmlns="http://www.w3.org/1998/Math/MathML"' + a
+    return f"<{tag}{a}>{''.join(to_mathml(k) for k in kids)}</{tag}>"

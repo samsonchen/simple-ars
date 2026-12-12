@@ -1,0 +1,67 @@
+import pytest
+
+from simple_ars.mathtext import ALLOWED, MathError, has_math, rich, to_mathml
+
+
+def test_plain_text_is_one_segment():
+    assert rich("Hello") == [{"t": "Hello"}]
+
+
+def test_split_keeps_text_around_formula():
+    segs = rich("計算極限值 $\\lim_{x\\to 2}\\frac{x^2-4}{x-2}$ 為何？")
+    assert segs[0] == {"t": "計算極限值 "}
+    assert segs[2] == {"t": " 為何？"}
+    assert segs[1]["m"][0] == "math"
+
+
+def test_integral_converts():
+    node = rich("$\\int_0^2 3x^2\\,dx$")[0]["m"]
+    assert "msubsup" in repr(node)
+
+
+def test_root_is_inline():
+    assert rich("$x$")[0]["m"][1].get("display") == "inline"
+
+
+def test_escaped_dollar():
+    assert rich("Costs \\$5") == [{"t": "Costs $5"}]
+    assert not has_math("Costs \\$5")
+    assert has_math("a $x$")
+
+
+@pytest.mark.parametrize("bad", ["$x", "a $ b", "$\\frac{1}{$"])
+def test_errors(bad):
+    with pytest.raises(MathError):
+        rich(bad)
+
+
+def test_empty_formula_is_error():
+    with pytest.raises(MathError):
+        rich("$$")
+
+
+def _walk(n):
+    if isinstance(n, str):
+        return
+    tag, attrs, kids = n
+    assert tag in ALLOWED, tag
+    assert set(attrs) <= ALLOWED[tag], (tag, attrs)
+    assert not any(a.startswith("on") or a == "href" for a in attrs)
+    for k in kids:
+        _walk(k)
+
+
+def test_tree_has_only_allowed_elements_and_no_script_attrs():
+    _walk(rich("$\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}$")[0]["m"])
+    _walk(rich("$\\sqrt[3]{x} + \\sum_{i=1}^n i^2 + \\hat{y} + \\mathbb{R}$")[0]["m"])
+
+
+def test_to_mathml_escapes_text():
+    out = to_mathml(["math", {}, [["mo", {}, ["<"]]]])
+    assert "&lt;" in out
+    assert out.startswith("<math")
+
+
+def test_to_mathml_round_trip_of_rich():
+    out = to_mathml(rich("$\\frac{1}{2}$")[0]["m"])
+    assert "<mfrac>" in out
