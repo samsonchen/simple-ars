@@ -42,6 +42,19 @@ def me(engine: Engine, device: str | None) -> dict | None:
     return {"name": guest.name, "rejected": guest.check == "rejected", "can_change": engine.can_change_name(device)}
 
 
+def with_rich(qf, d: dict) -> dict:
+    """In `math: true` files, add `<key>_rich` (text and formula segments) next to `title`, `subtitle` and
+    `options`. The plain strings stay as they are; files without math get no extra keys."""
+    if not qf.math:
+        return d
+    for k in ("title", "subtitle"):
+        if d.get(k):
+            d[f"{k}_rich"] = qf.rich_of(d[k])
+    if "options" in d:
+        d["options_rich"] = [qf.rich_of(o) for o in d["options"]]
+    return d
+
+
 def _json(data: dict, status: int = 200, etag: str | None = None) -> JSONResponse:
     headers = dict(NO_STORE)
     if etag:
@@ -166,9 +179,9 @@ def create_app(engine: Engine) -> FastAPI:
     async def meta(request: Request) -> JSONResponse:
         """Landing-page title and UI strings."""
         device, _ = read_device(request)
-        return _json({"title": engine.qfile.title, "subtitle": engine.qfile.subtitle,
-                      "ui": ui_strings(engine.qfile.language),
-                      "named": engine.named, "me": me(engine, device)})
+        return _json(with_rich(engine.qfile, {"title": engine.qfile.title, "subtitle": engine.qfile.subtitle,
+                                              "ui": ui_strings(engine.qfile.language),
+                                              "named": engine.named, "me": me(engine, device)}))
 
     @app.get("/api/q/{token}/state")
     async def q_state(token: str, request: Request) -> Response:
@@ -189,8 +202,9 @@ def create_app(engine: Engine) -> FastAPI:
         status = engine.status_for(q)
         body: dict = {
             "v": engine.v,
-            "question": {"title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options),
-                         "time_limit": q.time_limit, "read_time": q.read_time},
+            "question": with_rich(engine.qfile, {
+                "title": q.title, "subtitle": q.subtitle, "type": q.type, "options": list(q.options),
+                "time_limit": q.time_limit, "read_time": q.read_time}),
             "status": status,
             "session_id": engine.session.id if status != "not_current" and engine.session else None,
             "has_voted": engine.has_voted(q, device),
@@ -389,11 +403,11 @@ def presenter_payload(engine: Engine) -> dict:
     if q is None:
         return {
             **base,
-            "title_page": {
+            "title_page": with_rich(qf, {
                 "title": qf.title,
                 "subtitle": qf.subtitle,
                 "url": f"{public}/" if public else "",
-            },
+            }),
             "question": None,
             "session": None,
             "lobby": ({"count": len(engine.players.guests),
@@ -418,7 +432,7 @@ def presenter_payload(engine: Engine) -> dict:
         **extra,
         **base,
         "title_page": None,
-        "question": {
+        "question": with_rich(qf, {
             "id": q.id,
             "type": q.type,
             "title": q.title,
@@ -432,6 +446,6 @@ def presenter_payload(engine: Engine) -> dict:
             "read_time": q.read_time,
             "read_left_ms": engine.read_left_ms(),
             **({"answer": q.answer} if quiz and s is not None and s.state == "stopped" else {}),
-        },
+        }),
         "session": session,
     }

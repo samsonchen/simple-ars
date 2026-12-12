@@ -779,3 +779,74 @@ def test_speed_round_is_marked_in_the_question_list(engine_quick0):
     body = presenter(create_app(engine_quick0)).get("/api/presenter/state").json()
     assert [x["speed_round"] for x in body["questions"]] == [True, True, False]
     assert [x["quick_fire"] for x in body["questions"]] == [True, True, False]
+
+
+# ---- math: true (decisions.md Q41) ----------------------------------------------------------------
+
+from simple_ars.questions import parse_questions
+
+MATH_FILE = r"""
+title: 'Calculus $\int$ check'
+language: zh-TW
+math: true
+questions:
+  - id: lim
+    type: choice
+    title: '計算極限值 $\lim_{x\to 2}\frac{x^2-4}{x-2}$ 為何？'
+    subtitle: 'Hint: $x \ne 2$'
+    options: ['$0$', '$4$', '$2$', 極限不存在]
+    answer: '$4$'
+"""
+
+
+@pytest.fixture
+def math_engine(sink):
+    e = Engine(parse_questions(MATH_FILE)[0], run_secret=b"s" * 32, presenter_key=KEY, sink=sink)
+    e.public_url = "http://test.local"
+    e.start()
+    return e
+
+
+def _is_math(segs, i=1):
+    return isinstance(segs, list) and segs[i]["m"][0] == "math"
+
+
+def test_no_rich_keys_without_math(app, engine):
+    p, a = presenter(app), phone(app)
+    texts = [a.get("/api/meta").text, a.get(f"/api/q/{tok(engine, 'q1')}/state").text,
+             p.get("/api/presenter/state").text]
+    engine.action("prev", engine.session.id)
+    texts.append(p.get("/api/presenter/state").text)
+    assert all("_rich" not in t for t in texts)
+
+
+def test_rich_fields_with_math(math_engine):
+    app = create_app(math_engine)
+    p, a = presenter(app), phone(app)
+    meta = a.get("/api/meta").json()
+    assert meta["title"] == r"Calculus $\int$ check" and _is_math(meta["title_rich"])
+    assert "subtitle_rich" not in meta  # no talk subtitle
+    tp = p.get("/api/presenter/state").json()["title_page"]
+    assert _is_math(tp["title_rich"])
+    math_engine.action("next", None)
+    q = p.get("/api/presenter/state").json()["question"]
+    assert _is_math(q["title_rich"]) and _is_math(q["subtitle_rich"])
+    assert len(q["options_rich"]) == 4 and _is_math(q["options_rich"][1], 0)
+    assert q["options_rich"][3] == [{"t": "極限不存在"}]
+    s = a.get(f"/api/q/{math_engine.token_for('lim')}/state").json()["question"]
+    assert s["title"].startswith("計算極限值 $") and _is_math(s["title_rich"])
+    assert len(s["options_rich"]) == 4
+
+
+def test_quiz_result_has_rich_answer(math_engine):
+    app = create_app(math_engine)
+    math_engine.action("next", None)
+    t = math_engine.token_for("lim")
+    a = phone(app)
+    sid = a.get(f"/api/q/{t}/state").json()["session_id"]
+    act(app, "start")
+    assert a.post(f"/api/q/{t}/vote", json={"session_id": sid, "option": 0}).json() == {"ok": True}
+    act(app, "stop")
+    you = a.get(f"/api/q/{t}/state").json()["you"]
+    assert you["answer"] == "$4$" and you["correct"] is False
+    assert _is_math(you["answer_rich"], 0)

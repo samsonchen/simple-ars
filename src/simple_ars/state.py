@@ -653,6 +653,8 @@ class Engine:
         result = {"answered": answered, "correct": answered and v.option == q.answer,
                   "seconds": seconds_between(s.started_at, v.at) if answered and s.started_at else None,
                   "answer": q.options[q.answer]}
+        if self.qfile.math:
+            result["answer_rich"] = self.qfile.rich_of(q.options[q.answer])
         if self.named:
             row = next((r for r in self.ranking() if r["device_id"] == device_id), None)
             if row is not None:
