@@ -172,8 +172,15 @@ Create a fullstack space (name it in the UI language, e.g.
   panel's job is to
   send the teacher to the original presenter page, whose first page
   shows the QR/code and, in named sessions, joined audience members in real time (anonymous sessions show just QR/code).
-- AI generation panel: prompt textarea, ≤4 image/PDF attachments
-  with previews and size limits, generate button, status polling.
+- AI panel: create/modify mode selector (modify = pick an existing
+  set), prompt textarea, ≤4 image/PDF attachments with previews and
+  size limits in both modes, generate-proposal button, status
+  polling, and a proposal review panel (round, summary + every
+  question) with Accept/Reject and a revise-again prompt +
+  attachments box. Mode/target selection sticks (locked, restored
+  on reload) until final Accept; revision rounds base on the
+  current proposal and repeat without limit; nothing applied before
+  Accept; modify replaces the target set in place keeping its id.
 - Relay base `http://127.0.0.1:8100` hardcoded. No settings page,
   no Apps Script anything, no in-space presenter screen, no blob
   download buttons.
@@ -225,14 +232,22 @@ cp -r simple-ars/.claude/skills/make-ars-questions ~/workspace/custom-skills/
 
 Append to its `SKILL.md` an adaptation section stating: the
 question creator is the ARS space; the four settings map to space
-set fields; after the teacher agrees to the summary, import via the
-space `importset` action, verify with `listsets`, write YAML under
-`~/workspace/ars-muse-space/questions/`, run
-`venv/bin/simple-ars --check` until clean; closing instructions
-point to the space tunnel button, not laptop commands. (Exact text
-used in the reference build is summarized in HOOKS.md's
-ars-ai-questions prompt; the in-space AI panel uses describe-it
-mode, chat use can use the full four-settings flow.)
+set fields; write YAML under `~/workspace/ars-muse-space/questions/`
+and run `venv/bin/simple-ars --check` until clean; closing
+instructions point to the space tunnel button, not laptop commands.
+**The adaptation must distinguish the two entry points, because the
+AI-panel worker reads this same skill file:** importing straight
+away (after the teacher agrees to the summary in chat, import via
+the space `importset` action and verify with `listsets`) is for
+**chat requests only**. Requests from the space's AI panel
+(`ai-request.json` jobs) must return a **proposal only** via relay
+`/ai/status` and never import/apply/modify any set — the teacher
+previews and accepts/rejects or sends revision rounds in the space
+first. State explicitly that the proposal-only rule overrides the
+chat import step whenever both seem to apply. (Exact text used in
+the reference build is summarized in HOOKS.md's ars-ai-questions
+prompt; the in-space AI panel uses describe-it mode, chat use can
+use the full four-settings flow.)
 
 Verify:
 - [ ] Skill is discoverable (or the hook reads the repo copy); a
@@ -276,10 +291,20 @@ unverified rather than substituting a local-only check silently.
    `report_skipped_reason: "no votes recorded"`, and a plain
    no-votes message in the main chat — not a "missing PDF"
    error. Verify this path now, not in production.
-5. **AI generation (prompt)**: generate a small set from a prompt;
-   expect it imported and `--check`-clean.
-6. **AI generation (PDF)**: generate from an uploaded PDF (test a
-   scanned/image PDF too if possible).
+5. **AI create proposal + revision (prompt)**: generate a small set
+   from a prompt; expect a reviewable proposal (`--check`-clean)
+   that is **not** yet in the set list, with create mode stuck.
+   Send a revision prompt and confirm round 2 revises the proposal
+   (still not applied). Also confirm a failed revision round keeps
+   the previous proposal previewable/acceptable with mode/target
+   still locked (error status carries `preserved_proposal`).
+   Reject and confirm nothing was created; generate again and
+   Accept, confirming the new set appears.
+6. **AI modify proposal (PDF/image)**: pick an existing (temporary)
+   set, prompt a specific change with an uploaded PDF or image;
+   expect a proposal preview with a change summary, original set
+   unchanged before Accept, and after Accept the same set id with
+   only the requested change applied.
 7. **Send-files resend**: press the space's 「傳到主聊天室」 /
    "Send to the main chat" button; files arrive again **in the
    main chat**, and the success copy points there.

@@ -71,13 +71,13 @@ flowchart TB
 
 | Component | Where it runs | Role |
 |---|---|---|
-| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + simple-ars **YAML** import/export (via relay; no JSON import/export); AI question panel (prompt + images/PDF); tunnel panel (presenter-page button, AI status, elapsed time, stop, send-files; never QR/join code; clickable presenter/student URLs for sharing). Talks only to the relay. |
+| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + simple-ars **YAML** import/export (via relay; no JSON import/export); AI question panel (create/modify prompt + images/PDF, proposal preview + revision rounds + accept/reject); tunnel panel (presenter-page button, AI status, elapsed time, stop, send-files; never QR/join code; clickable presenter/student URLs for sharing). Talks only to the relay. |
 | **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML (tunnel sessions and YAML export), parses imported YAML back to the internal set shape, records tunnel/AI requests as JSON files, and serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
 | **Hooks** (5) | Muse hook poller | Wake Muse workers: tunnel start/stop, AI grouping, AI question generation, send report files, service health/repair. |
 | **Tunnel worker** `tunnel_session.py` + `launch_tunnel.py` + `proxy_connect.py` | Muse worker process (has proxy env) | Opens Pinggy tunnel through the egress proxy, launches the engine with `--public-url`, parses presenter/audience links + code from the log, reports status to the relay. On stop: kills tunnel+engine, generates report, zips run files, requests chat delivery. |
 | **simple-ars engine** | `127.0.0.1:8000`, tunnelled | Original presenter/audience UIs and APIs. The only publicly exposed port; presenter side protected by its presenter key. |
 | **Muse AI bridge** `muse_ai_bridge.py` | systemd `muse-ai-bridge`, `127.0.0.1:8200` | OpenAI-compatible `POST /v1/chat/completions`. Queues each prompt as a file, waits up to ~280 s for a Muse worker's answer file, returns chat-completions JSON. |
-| **make-ars-questions skill** | Muse custom skill (or the instance's repo copy) | The repo's own skill (`.claude/skills/make-ars-questions`), adapted so generated sets are imported into the space and `--check`-validated. If a custom skill already exists (another instance's), it is **not overwritten** — merge the adaptation or point the hook at the instance's repo copy. |
+| **make-ars-questions skill** | Muse custom skill (or the instance's repo copy) | The repo's own skill (`.claude/skills/make-ars-questions`), adapted so chat requests import after teacher agreement while space AI-panel requests return `--check`-validated proposals only, never importing. If a custom skill already exists (another instance's), it is **not overwritten** — merge the adaptation or point the hook at the instance's repo copy. |
 
 Canonical filesystem layout (all components assume it):
 
@@ -183,24 +183,46 @@ blocks the engine for the full timeout (specification.md §5).
    button can re-request delivery any time via relay
    `/tunnel/send-files`.
 
-### AI question generation
+### AI question generation / modification (proposal + review)
 
-1. Teacher enters a prompt and optionally attaches ≤4 images/PDFs in
-   the space's AI panel.
-2. Space action POSTs `{prompt, images:[{mime, base64}]}` to relay
-   `/ai/generate`; relay saves attachments under `tunnel/ai-images/`,
-   writes `ai-request.json`, sets `ai-status.json` to `generating`.
+1. Teacher chooses **create a new set** or **modify an existing set**
+   (picking the target set), enters a prompt, and optionally attaches
+   ≤4 images/PDFs in the space's AI panel.
+2. Space action POSTs `{prompt, images:[{mime, base64}], mode,
+   target_set_id?, target_set_name?, base_yaml?}` to relay
+   `/ai/generate` (`base_yaml` is the target set exported as
+   simple-ars YAML, modify mode only); relay saves attachments under
+   `tunnel/ai-images/`, writes `ai-request.json`, sets
+   `ai-status.json` to `generating`.
 3. `ars-ai-questions` hook wakes a Muse worker, which reads the
    prompt and attachments (text PDFs directly; scanned PDFs rendered
-   to page images with `pdftoppm`), follows the make-ars-questions
-   skill in describe-it mode, writes YAML, runs
-   `simple-ars --check` until clean, imports the set into the space
-   via its `importset` action (YAML text — the same YAML-only
-   import path teachers use), and POSTs `/ai/status`
-   `{state:"done", set_name, question_count}`.
-4. Space polls `/ai/status` every ~3 s, then refreshes the set list.
-   The teacher reviews/edits before class; generation never starts a
-   tunnel.
+   to page images with `pdftoppm`) and follows the
+   make-ars-questions skill in describe-it mode. When `base_yaml`
+   is present (modify round 1: existing set; revision rounds in
+   either mode: current proposal) it starts from there and changes
+   only what the prompt asks, preserving untouched
+   settings/questions/slugs. It writes the full
+   proposal YAML, runs `simple-ars --check` until clean, and POSTs
+   `/ai/status` `{state:"proposal_ready", mode, target_set_id,
+   set_name, question_count, summary, proposal_yaml}`. **The worker
+   never imports or applies anything.**
+4. Space polls `/ai/status` every ~3 s. On `proposal_ready` it shows
+   a review panel (change summary, proposed settings, every question
+   with options/answers/timing; for modify, target set and current
+   vs proposed counts). The chosen mode/target **sticks** (selector
+   locked, restored from status on reload) until final acceptance.
+   The teacher may instead send another prompt (+ attachments) to
+   revise the current proposal: the space re-posts `/ai/generate`
+   with `revision: true`, `base_yaml` = current `proposal_yaml`,
+   same mode/target, and `revision_round` incremented; rounds repeat
+   without limit. **Accept** applies the latest proposal — create
+   imports a new set, modify replaces the target set in place
+   keeping its id — then discards it. **Reject** discards the whole
+   proposal chain and leaves all sets untouched. A failed revision
+   round preserves the last good proposal in the status
+   (`preserved_proposal`, with mode/target) through `generating`
+   and `error`, so the teacher can still accept it or retry.
+   Generation never starts a tunnel.
 
 ## Platform constraints (discovered by testing)
 

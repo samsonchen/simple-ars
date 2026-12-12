@@ -13,10 +13,17 @@ A teacher opens one Muse space to:
   speed-round timing. Sets **import/export as native simple-ars
   YAML** (the same question files a presenter's laptop uses) —
   YAML only, no JSON import/export.
-- **Generate question sets with AI**: type a prompt, optionally attach up to
-  4 images or PDFs (slides, textbook pages, worksheets), and Muse drafts a
-  complete set following the repo's `make-ars-questions` skill rules,
-  validates it with `simple-ars --check`, and imports it into the space.
+- **Create or modify question sets with AI**: type a prompt, optionally
+  attach up to 4 images or PDFs (slides, textbook pages, worksheets),
+  and Muse drafts a complete new set — or a revised version of an
+  existing set — following the repo's `make-ars-questions` skill
+  rules and validating it with `simple-ars --check`. The result is a
+  **proposal**: the teacher previews the summary and every question
+  in the space and accepts or rejects it; nothing is created or
+  changed until they accept. The chosen create/modify mode (and
+  target set) sticks through the whole process, and the teacher can
+  send further prompts (with attachments) to revise the proposal
+  round after round until they finally accept it.
 - **Start a class with one button**: the original simple-ars presenter and
   audience UIs are served to student phones through a Pinggy tunnel. The
   space then directs the teacher to open the original presenter page:

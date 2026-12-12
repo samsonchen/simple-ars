@@ -439,6 +439,22 @@ def tunnel_stop():
     return {"ok": True, "state": "stopping"}
 
 
+
+def _preserved_proposal(status):
+    """Last good proposal carried through generating/error so a failed
+    revision never loses it. Accepts a proposal_ready status or one
+    already carrying preserved_proposal."""
+    if not isinstance(status, dict):
+        return None
+    if isinstance(status.get("preserved_proposal"), dict) and status["preserved_proposal"].get("proposal_yaml"):
+        return status["preserved_proposal"]
+    if status.get("proposal_yaml"):
+        keys = ("mode", "target_set_id", "target_set_name", "set_name",
+                "question_count", "summary", "proposal_yaml", "revision_round")
+        return {k: status.get(k) for k in keys}
+    return None
+
+
 def ai_generate(payload):
     prompt = (payload.get("prompt") or "").strip() if isinstance(payload.get("prompt"), str) else ""
     if not prompt:
@@ -470,9 +486,41 @@ def ai_generate(payload):
         name = f"ai-{int(time.time())}-{i}{ext}"
         (imgdir / name).write_bytes(raw)
         images.append(str(imgdir / name))
-    _write("ai-request.json", {"prompt": prompt, "images": images,
-                               "requested_at": time.time()})
-    _write("ai-status.json", {"state": "generating", "requested_at": time.time()})
+    mode = payload.get("mode") or "create"
+    if mode not in ("create", "modify"):
+        return 400, {"error": "mode must be create or modify"}
+    target_set_id = payload.get("target_set_id")
+    base_yaml = payload.get("base_yaml") or ""
+    if mode == "modify" and (target_set_id is None or not isinstance(base_yaml, str) or not base_yaml.strip()):
+        return 400, {"error": "modify requires target_set_id and base_yaml"}
+    revision = bool(payload.get("revision"))
+    if revision and not (isinstance(base_yaml, str) and base_yaml.strip()):
+        return 400, {"error": "revision requires base_yaml (current proposal)"}
+    try:
+        revision_round = int(payload.get("revision_round") or (2 if revision else 1))
+    except (TypeError, ValueError):
+        return 400, {"error": "revision_round must be an integer"}
+    request = {"prompt": prompt, "images": images, "mode": mode,
+               "revision": revision, "revision_round": revision_round,
+               "requested_at": time.time()}
+    status = {"state": "generating", "mode": mode, "revision": revision,
+              "revision_round": revision_round,
+              "requested_at": request["requested_at"]}
+    if base_yaml:
+        # create revision: base is the current proposal; modify (first
+        # or later round): base is the target set / current proposal
+        request["base_yaml"] = base_yaml
+    if mode == "modify":
+        request.update({"target_set_id": target_set_id,
+                        "target_set_name": payload.get("target_set_name") or ""})
+        status.update({"target_set_id": target_set_id,
+                       "target_set_name": payload.get("target_set_name") or ""})
+    if revision:
+        preserved = _preserved_proposal(_read("ai-status.json") or {})
+        if preserved:
+            status["preserved_proposal"] = preserved
+    _write("ai-request.json", request)
+    _write("ai-status.json", status)
     return 200, {"ok": True, "state": "generating"}
 
 
@@ -497,7 +545,25 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/tunnel/status":
                 return self._send(200, _read("status.json") or {"state": "idle"})
             if self.path == "/ai/status":
-                return self._send(200, _read("ai-status.json") or {"state": "idle"})
+                status = _read("ai-status.json") or {"state": "idle"}
+                if status.get("state") == "proposal_ready" and status.get("proposal_yaml"):
+                    try:
+                        proposal_set, warnings = parse_yaml_set(status["proposal_yaml"])
+                        status = {**status, "proposal_set": proposal_set,
+                                  "warnings": warnings}
+                    except ValueError as e:
+                        status = {**status, "state": "error",
+                                  "error": f"invalid proposal YAML: {e}"}
+                preserved = _preserved_proposal(status)
+                if preserved and status.get("state") in ("generating", "error"):
+                    status = {**status, "preserved_proposal": preserved}
+                    try:
+                        pset, pwarn = parse_yaml_set(preserved["proposal_yaml"])
+                        status["preserved_proposal_set"] = pset
+                        status["preserved_warnings"] = pwarn
+                    except ValueError:
+                        pass
+                return self._send(200, status)
             if self.path.startswith("/tunnel/download"):
                 # Kept for completeness; the Muse space webview blocks blob
                 # downloads, so report/zip are normally delivered in chat
@@ -577,9 +643,23 @@ class Handler(BaseHTTPRequestHandler):
                 code, obj = ai_generate(payload)
                 return self._send(code, obj)
             if self.path == "/ai/status":
-                # worker reports generation result (done/error)
+                # worker reports generation result (proposal_ready/error);
+                # it must never import/apply the proposal itself. On
+                # error, preserve the last good proposal (and mode/target)
+                # so the teacher can still accept it or retry.
+                if payload.get("state") == "error":
+                    preserved = _preserved_proposal(_read("ai-status.json") or {})
+                    if preserved:
+                        payload = {**payload, "preserved_proposal": preserved}
+                        for k in ("mode", "target_set_id", "target_set_name"):
+                            if payload.get(k) is None:
+                                payload[k] = preserved.get(k)
                 _write("ai-status.json", payload)
                 return self._send(200, {"ok": True})
+            if self.path == "/ai/discard":
+                _write("ai-status.json", {"state": "idle",
+                                          "discarded_at": time.time()})
+                return self._send(200, {"ok": True, "state": "idle"})
             return self._send(404, {"error": "not_found"})
         except Exception as e:
             log("request error", self.path, repr(e))
