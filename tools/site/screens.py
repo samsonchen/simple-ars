@@ -8,8 +8,9 @@ simulated phones vote over HTTP.
     uv run --with playwright python tools/site/screens.py zh-TW      # one language
     uv run --with playwright python tools/site/screens.py --party    # only the party screenshots
     uv run --with playwright python tools/site/screens.py --theme    # only the theme screenshots
+    uv run --with playwright python tools/site/screens.py --math     # only the math screenshots
 
-Needs network for `claude -p` (run outside the Claude Code sandbox; `--theme` alone needs no AI)
+Needs network for `claude -p` (run outside the Claude Code sandbox; `--theme` and `--math` alone need no AI)
 and a Playwright Chromium (`uv run --with playwright playwright install chromium`).
 """
 
@@ -305,12 +306,67 @@ async def run_theme(lang: str) -> None:
     await stop()
 
 
+async def launch(pw):
+    """Playwright's own Chromium, or the installed Google Chrome when that is missing."""
+    try:
+        return await pw.chromium.launch()
+    except Exception:
+        return await pw.chromium.launch(channel="chrome")
+
+
+MATH_FILE = {"en": "../../questions/sample-math.yaml", "zh-TW": "../../questions/sample-math.zh-TW.yaml"}
+
+
+async def run_math(lang: str) -> None:
+    """The math sample (math: true): the derivative question on a phone, and its result after Stop."""
+    out = ROOT / "site" / "img" / lang
+    out.mkdir(parents=True, exist_ok=True)
+    engine, _, client, act, stop = await start_app(MATH_FILE[lang], ai=False)
+    key = engine.presenter_key
+
+    async with async_playwright() as pw:
+        browser = await launch(pw)
+        pres = await browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        phone_ctx = await browser.new_context(viewport={"width": 390, "height": 680}, device_scale_factor=2,
+                                              is_mobile=True, has_touch=True)
+        phone = await phone_ctx.new_page()
+
+        async def shot(page, name: str) -> None:
+            await page.wait_for_timeout(600)
+            await page.screenshot(path=str(out / f"{name}.png"))
+            print(f"  {lang}/{name}.png")
+
+        await pres.goto(f"{BASE}/present?key={key}")
+        await pres.wait_for_timeout(1500)
+        while engine.current is None or engine.current.id != "derivative":
+            await act("next")
+        await act("start")
+        token = engine.token_for(engine.current.id)
+        await phone.goto(f"{BASE}/q/{token}")
+        await phone.wait_for_timeout(1500)
+        await phone.locator("button.opt").nth(1).click()
+        await shot(phone, "math-phone")
+        for i in CHOICE_VOTES:
+            await vote(client, token, engine.session.id, option=(1, 0, 2, 3)[i])
+        await act("stop")  # a quiz question shows its bars and the correct answer after Stop
+        await pres.wait_for_timeout(2000)
+        await shot(pres, "math-present")
+
+        await browser.close()
+
+    await stop()
+
+
 async def main() -> None:
     args = sys.argv[1:]
     party_only = "--party" in args
     theme_only = "--theme" in args
-    for lang in [a for a in args if a not in ("--party", "--theme")] or ["en", "zh-TW"]:
+    math_only = "--math" in args
+    for lang in [a for a in args if a not in ("--party", "--theme", "--math")] or ["en", "zh-TW"]:
         print(lang)
+        if math_only:
+            await run_math(lang)
+            continue
         if theme_only:
             await run_theme(lang)
             continue
@@ -319,6 +375,7 @@ async def main() -> None:
         await run_party(lang)
         if not party_only:
             await run_theme(lang)
+            await run_math(lang)
 
 
 if __name__ == "__main__":
