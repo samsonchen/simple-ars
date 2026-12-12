@@ -195,6 +195,7 @@ Claude：已存檔並檢查：
       </ul>
       <p class="note">上傳步驟參考 Claude 說明頁面 <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（英文）。Team 或 Enterprise 方案可能要先請管理者開放 skill。選單名稱依 Claude 介面語言而不同。</p>
     </div>
+    <p>想自己寫或修改題目檔？<a href="question-file.html">題目檔設定說明</a>會逐項解釋每個設定，附上範例和 <code>--check</code> 的訊息。</p>
   </section>
 
   <section id="theme">
@@ -217,7 +218,7 @@ Claude：已存檔並檢查：
   background: "#f4f8f7"    # 頁面背景
   font: rounded            # sans（預設）| serif | rounded
   logo: logos/riverside.svg  # PNG、JPEG、WebP 或 SVG，最大 1 MB</code></pre>
-    <p>每一行都可以省略，logo 也是。不容易閱讀的配色，例如淺色背景配淺色文字，會在啟動時或用 <code>simple-ars --check</code> 檢查時顯示警告，但程式一定會照常啟動。QR code 維持白底黑字，正確答案的綠色也不會改變。完整規則請見<a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#2-write-your-question-file">使用手冊</a>（英文）。</p>
+    <p>每一行都可以省略，logo 也是。不容易閱讀的配色，例如淺色背景配淺色文字，會在啟動時或用 <code>simple-ars --check</code> 檢查時顯示警告，但程式一定會照常啟動。QR code 維持白底黑字，正確答案的綠色也不會改變。完整規則請見<a href="question-file.html#theme">題目檔說明頁</a>。</p>
     <p class="note">上面的藍綠色適合一般投票；在有 <code>answer</code> 的測驗或派對檔中，藍綠、綠色與棕色的主色可能看起來像「正確答案的綠色」或「錯誤的紅色」而出現警告。沒有加 <code>theme:</code> 就一切照舊：畫面維持標準外觀。</p>
   </section>
 

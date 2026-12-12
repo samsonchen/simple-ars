@@ -206,106 +206,15 @@ questions:
     sort_answers: "pick the 3 most innovative answers"
 ```
 
-**Top level**
+**Every key explained.** The [question-file reference](https://samsonchen.github.io/simple-ars/question-file.html) on the website lists every key, with what it does, what values are allowed and what `--check` says when something is wrong. A few places to start:
 
-| Key | Required | Meaning |
-|---|---|---|
-| `title` | yes | Talk title, shown on the title page and on phones. |
-| `subtitle` | no | Second line on the title page. |
-| `code` | no | The session code: one code for the whole talk, shown with the QR code on every screen. Typing it on the audience page, or scanning the QR code, joins. Without it, a random code is made up each time the app starts; set it if you print it on a handout or slide. |
-| `language` | no | Fixed text on phones and the presenter screen, and the language of AI theme labels: `en`, `zh-TW`, or `bilingual` (both). Default `bilingual`. |
-| `audience` | no | `anonymous` (default) or `named`. Named files ask each guest for a name: see "Party games: named mode" in §4. |
-| `theme` | no | Your own colors, font style and logo: see "Your own look" below. Leave it out for the standard look. |
-| `math` | no | `true` turns `$...$` in titles, subtitles and options into formulas: see "Math formulas" below. Default `false`. |
-| `questions` | yes | The list of questions, in presentation order. |
+- Put the code in quotes (`code: "0123"`): without quotes, YAML reads `0123` as a number. Questions have no codes of their own.
+- Top level: [`title`](https://samsonchen.github.io/simple-ars/question-file.html#title), [`code`](https://samsonchen.github.io/simple-ars/question-file.html#code), [`language`](https://samsonchen.github.io/simple-ars/question-file.html#language), [`audience`](https://samsonchen.github.io/simple-ars/question-file.html#audience).
+- Your own colors, font style and logo: [`theme`](https://samsonchen.github.io/simple-ars/question-file.html#theme). The easiest way is to ask Claude: at the end, `/make-ars-questions` asks whether you want your own look, and picks colors that read well. "Use the theme from my last talk" copies the block from that file. Hard-to-read colors only give a warning; the app still starts.
+- Formulas in titles and options: [`math`](https://samsonchen.github.io/simple-ars/question-file.html#math).
+- Each question: [`id`](https://samsonchen.github.io/simple-ars/question-file.html#id), [`type`](https://samsonchen.github.io/simple-ars/question-file.html#type), [`options`](https://samsonchen.github.io/simple-ars/question-file.html#options), [`answer`](https://samsonchen.github.io/simple-ars/question-file.html#answer), [`time_limit`](https://samsonchen.github.io/simple-ars/question-file.html#time-limit), [`sort_answers`](https://samsonchen.github.io/simple-ars/question-file.html#sort-answers).
 
-**Each question**
-
-| Key | Required | Meaning |
-|---|---|---|
-| `id` | yes | Unique name: lowercase letters, digits, hyphens. |
-| `type` | yes | `choice`, `text`, or `scoreboard` (named files only, see §4). |
-| `title` | yes | The question. |
-| `subtitle` | no | A second line, e.g. a translation. |
-| `options` | for `choice` | 2 to 8 options. |
-| `hide_results` | no | `true` shows the options and the response count, but no counts per option, until you press Stop Vote. |
-| `time_limit` | no | Choice and text questions only. One number: whole seconds to answer, 5 to 600; a countdown shows on the projector and on every phone, and the vote stops by itself at zero. Two numbers, `[5, 20]`: a quick-fire question, seconds to read (0 to 60) then seconds to answer (5 to 600). See "Timed questions" and "Quick-fire questions" in §4. |
-| `answer` | no | Choice questions only. The correct option: its number (`2` is the second option) or its exact text. Makes the question a quiz question; see "Quiz questions" in §4. |
-| `sort_answers` | no | Text questions only, up to 200 characters. An instruction for the AI to order the answers after Stop Vote, e.g. `"pick the 3 most innovative answers"` or `"most practical first"`. See "Sorting answers" in §4. |
-
-Rules:
-
-- Put the code in quotes: `code: "0123"`. Without quotes, YAML reads `0123` as a number.
-- Questions don't have their own code. An old file with a `code` on a question still loads; that code is ignored and the app prints a warning.
-- Text answers can be up to 140 characters.
-
-**Your own look**
-
-The optional `theme:` block gives the presenter screen and the phone pages your event's colors, a font style and a logo. The layout stays the same. The easiest way is to ask Claude: at the end, `/make-ars-questions` asks whether you want your own look. Describe it ("our company blue", "sage and gold for the wedding") or give it your logo; it picks colors that pass every check below and shows them in plain words with the hex codes. "Use the theme from my last talk" copies the block from that file.
-
-```yaml
-theme:
-  accent: "#6b3a5b"        # buttons, bars, live markers, highlights
-  background: "#fbf8f3"    # page background
-  text: "#2b2420"          # titles and body text
-  font: serif              # sans | serif | rounded
-  logo: logos/amy-ben.svg  # relative to this question file
-```
-
-| Key | Meaning |
-|---|---|
-| `accent` | Buttons, bars, the selected option and highlights. Default `"#2c5ea8"` (blue). |
-| `background` | Page background. Default `"#f7f6f3"` (warm white). |
-| `text` | Titles and body text. Left out: `#111111` or `#f7f6f3`, whichever reads better on the background. |
-| `font` | `sans` (default, the standard font), `serif` (book-like) or `rounded` (friendly). These are fonts already on the laptop and phones; no font files are downloaded. |
-| `logo` | A `.png`, `.jpg`, `.jpeg`, `.webp` or `.svg` file. A relative path is read from the question file's folder (for example `questions/logos/`); an absolute path also works. At most 1 MB. |
-
-Every key is optional, and so is `theme:` itself. A file without `theme:`, or with an empty one, looks exactly as before. `theme:` with only a `logo:` keeps the standard colors.
-
-Colors are hex codes, `#rgb` or `#rrggbb`, **in quotes**. Without quotes, YAML reads everything after `#` as a comment, so `accent: #1f4e79` is empty and gives an error. Color names (`navy`) are not accepted.
-
-Where the logo shows: above the title on the title page (up to 120 px tall and 360 px wide; 72 px tall in named files, to leave room for the guest names), small in the top-right corner of every other presenter screen, next to the session code (up to 40 px tall and 160 px wide), and centered at the top of the phone pages (up to 36 px tall and 60% of the page width). Wide logos are made smaller to fit. Each phone downloads the logo once for the whole talk.
-
-What never changes: the layout, the correct-answer green, the error and warning colors, and the QR code, which stays black on white so every camera can read it.
-
-Errors (the app doesn't start; `--check` prints them and exits with code 2):
-
-- `theme: accent must be a quoted hex color like "#2c5ea8"` (same for `background` and `text`): the value is not `#rgb`/`#rrggbb`, or it was not quoted.
-- `theme: font must be one of sans, serif, rounded`
-- `theme: logo file not found: …`, `theme: logo is not a file: …`, `theme: logo must be a .png, .jpg, .jpeg, .webp, .svg file`, or `theme: logo is … KB; at most 1 MB`.
-
-Warnings (the app starts anyway). The app checks colors but never stops for them: if you write colors by hand, you get what you wrote, plus a warning when they are hard to read. The contrast numbers are the WCAG contrast ratio.
-
-- `theme: text on background is 2.1:1, hard to read (aim for 4.5:1)`
-- `theme: accent on background is …:1, bars and buttons fade (aim for 3:1)`
-- `theme: button text on accent is …:1, hard to read (aim for 4.5:1)`. Button text is white or near-black, whichever reads better on the accent, so a middle-bright accent (orange, sky blue) fails with both.
-- Only in files with any `answer:`: `theme: accent looks like the correct-answer green; correct answers won't stand out`, or `theme: accent looks like the error red; it may read as "wrong"`.
-- `theme: dark backgrounds are not fully supported; some parts stay light`
-- `theme: logo is … KB; phones download it once, smaller loads faster (aim for under 200 KB)`
-- `theme: unknown key '…' ignored`
-
-Safe choices: a clearly light background, dark text (or leave `text` out), and a deep accent such as navy, indigo, plum or deep blue (these give no warning in any file). Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files with `answer`, because they look like the correct-answer green or the error red. The party and quiz samples (`questions/sample-party.yaml`, `questions/sample-quiz.yaml`) each have a theme; `questions/sample.yaml` keeps the standard look.
-
-### Math formulas
-
-Put `math: true` at the top of the file and write LaTeX between dollar signs. A formula can sit anywhere in a title, a subtitle or an option, in the middle of a sentence. It shows as real math on the projector, on phones (also in "The answer was: …" after Stop), on the landing page and in the report. Start from `questions/sample-math.yaml` or `questions/sample-math.zh-TW.yaml`.
-
-```yaml
-math: true
-questions:
-  - id: integral
-    type: choice
-    title: 'Use the fundamental theorem of calculus: what is $\int_0^2 3x^2\,dx$ ?'
-    options: ['$6$', '$12$', '$8$', '$24$']
-    answer: '$8$'
-```
-
-- **Quotes.** Put a line with a formula in single quotes, or no quotes. In double quotes YAML treats backslashes as escapes: `"\frac"` quietly becomes a form feed and `"\int"` is a YAML error, so `--check` stops with a message telling you to use single quotes.
-- **Dollar signs.** Write `\$` for a dollar sign in a math file. Without `math: true` a `$` is just a `$`; `--check` only warns that you may have meant `math: true`.
-- **What works.** Formulas within a line: fractions, powers, roots, limits, sums, integrals, Greek letters, small matrices. There is no display math on its own line (`\dfrac` and `\displaystyle` draw like `\frac`, so a formula stays about one line high), and the audience never types formulas. If many options with fractions don't fit, the presenter screen shrinks the list.
-- **Answers.** `answer:` as text must match the option exactly, dollars and all (`answer: '$8$'`); a number is easier. `answers.csv` and the AI prompts keep the LaTeX as written.
-- **Looks.** Phones and browsers draw the formulas with their own math font, so they can look slightly different from one device to another. Try your file on a phone before the class.
-- **Mistakes.** `--check` names the question and the field: `unclosed $`, `empty formula $$`, `cannot read LaTeX: …`, or `a formula lost its backslash …` (double quotes).
+How the keys behave while you present is in §4: "Party games: named mode", "Timed questions", "Quick-fire questions", "Quiz questions" and "Text questions". Every sample also links to the reference at the top.
 
 If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only the samples (`questions/sample*.yaml`) are.
 

@@ -4,6 +4,8 @@ The reference for writing a simple_ars question file. The app's loader is the au
 
 The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitles, options, the code, `answer` text). Inside a double-quoted value, write a double quote as `\"`.
 
+Every key is also explained, for the presenter, on the website: English https://samsonchen.github.io/simple-ars/question-file.html and Traditional Chinese https://samsonchen.github.io/simple-ars/zh-tw/question-file.html. Point people there when they ask what a key does.
+
 ## Top-level keys
 
 | Key | Required | Rule |

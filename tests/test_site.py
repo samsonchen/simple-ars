@@ -1,0 +1,55 @@
+"""The website's question-file reference pages (English and Traditional Chinese)."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from simple_ars.questions import QUESTION_KEYS, TOP_KEYS
+from simple_ars.theme import FONTS, THEME_KEYS
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+PAGES = {"en": SITE / "question-file.html", "zh-TW": SITE / "zh-tw" / "question-file.html"}
+ANCHORS = ["title", "subtitle", "code", "language", "audience", "theme", "math", "questions", "id", "type",
+           "options", "hide-results", "answer", "time-limit", "sort-answers", "samples", "mistakes"]
+
+
+def _read(lang: str) -> str:
+    return PAGES[lang].read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("lang", PAGES)
+def test_reference_pages_mention_every_key(lang):
+    html = _read(lang)
+    missing = [k for k in sorted(TOP_KEYS | QUESTION_KEYS | THEME_KEYS | set(FONTS))
+               if f"<code>{k}</code>" not in html and f"{k}:" not in html]
+    assert not missing
+
+
+@pytest.mark.parametrize("lang", PAGES)
+def test_reference_has_every_anchor(lang):
+    ids = set(re.findall(r'\bid="([^"]+)"', _read(lang)))
+    assert not [a for a in ANCHORS if a not in ids]
+
+
+@pytest.mark.parametrize("lang", PAGES)
+def test_reference_anchor_links_exist(lang):
+    html = _read(lang)
+    ids = set(re.findall(r'\bid="([^"]+)"', html))
+    assert not [h for h in re.findall(r'href="#([^"]+)"', html) if h not in ids]
+
+
+def test_reference_pages_link_each_other():
+    assert re.search(r'<a[^>]*hreflang="zh-Hant-TW"[^>]*href="zh-tw/question-file.html"'
+                     r'|<a[^>]*href="zh-tw/question-file.html"[^>]*hreflang="zh-Hant-TW"', _read("en"))
+    assert 'href="../question-file.html"' in _read("zh-TW")
+
+
+def test_reference_zh_has_no_simplified_markers():
+    html = _read("zh-TW")
+    assert not [c for c in "这个们说选项题设时间显开关请数" if c in html]  # characters only Simplified Chinese uses
+
+
+def test_home_pages_link_reference():
+    assert "question-file.html" in (SITE / "index.html").read_text(encoding="utf-8")
+    assert "question-file.html" in (SITE / "zh-tw" / "index.html").read_text(encoding="utf-8")
