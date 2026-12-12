@@ -6,6 +6,28 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 1.4.1 — 2026-12-12
+
+### New
+- Math formulas (`math: true`) are now covered on the website under question types, with screenshots of a formula on the projector and on a phone.
+- The website has a new section for the question file, with its own menu link.
+
+### Changed
+- The question-file reference is easier to read. Each key has a plain explanation, like the old sample headers. It also has short notes on math and themes.
+
+### Fixed
+- Function names such as sin, cos and log now get the small space around them that LaTeX gives. You now see 2x cos x, not 2xcosx.
+
+<details>
+<summary>All commits (4)</summary>
+
+- Question-file reference: easier to read, laid out like the old sample headers (each key with a plain explanation), plus short math and theme notes (c9ca814)
+- Website: the question file gets its own section and menu link, and math formulas (math: true) are mentioned under question types (caaf856)
+- Website: screenshots of math formulas on the projector and a phone, from the math sample (screens.py --math) (afccdc7)
+- Formulas: function names such as sin, cos and log get the small space around them that LaTeX gives (2x cos x, not 2xcosx) (c04eb73)
+
+</details>
+
 ## 1.4.0 — 2026-12-12
 
 ### New
