@@ -850,3 +850,10 @@ def test_quiz_result_has_rich_answer(math_engine):
     you = a.get(f"/api/q/{t}/state").json()["you"]
     assert you["answer"] == "$4$" and you["correct"] is False
     assert _is_math(you["answer_rich"], 0)
+
+
+def test_no_html_parsing_in_static():
+    for f in app_module.STATIC.glob("*.js"):
+        text = f.read_text(encoding="utf-8")
+        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "DOMParser"):
+            assert bad not in text, (f.name, bad)
