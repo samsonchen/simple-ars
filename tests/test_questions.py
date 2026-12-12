@@ -362,13 +362,19 @@ def test_math_sample_loads(path):
     assert any("m" in qf.rich_of(o)[0] for q in qf.questions for o in q.options)
 
 
-def test_every_sample_header_explains_every_key():
+def test_sample_header_links_reference():
     from pathlib import Path
 
-    from simple_ars.questions import QUESTION_KEYS, TOP_KEYS
-
+    en = "https://samsonchen.github.io/simple-ars/question-file.html"
+    zh = "https://samsonchen.github.io/simple-ars/zh-tw/question-file.html"
     for f in sorted(Path("questions").glob("sample*.yaml")):
-        header = "".join(line for line in f.read_text(encoding="utf-8").splitlines(keepends=True)
-                         if line.startswith("#"))
-        missing = [k for k in sorted(TOP_KEYS | QUESTION_KEYS) if f"{k}:" not in header and f"{k}：" not in header]
-        assert missing == [], (f.name, missing)
+        block = []
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if not line.startswith("#"):
+                break
+            block.append(line)
+        text = "\n".join(block)
+        want, other = (zh, en) if f.name.endswith(".zh-TW.yaml") else (en, zh)
+        assert want in text, f.name
+        assert other not in text.replace(want, ""), f.name
+        assert len(block) <= 10, (f.name, len(block))

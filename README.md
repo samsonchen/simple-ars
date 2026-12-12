@@ -168,7 +168,7 @@ theme:
   logo: logos/acme.png     # optional; PNG, JPEG, WebP or SVG relative to the question file, at most 1 MB
 ```
 
-The easiest way is to ask Claude: `/make-ars-questions` offers a look at the end ("our company blue", "match this logo") and picks colors that read well. Every key is optional, and a file without `theme:` looks as before. Colors that are hard to read only give a warning (from `--check` and at startup); the app still starts. The layout, the QR code and the correct-answer green never change. Details: [user manual §2](docs/user-manual.md#2-write-your-question-file).
+The easiest way is to ask Claude: `/make-ars-questions` offers a look at the end ("our company blue", "match this logo") and picks colors that read well. Every key is optional, and a file without `theme:` looks as before. Colors that are hard to read only give a warning (from `--check` and at startup); the app still starts. The layout, the QR code and the correct-answer green never change. Details: [question-file reference](https://samsonchen.github.io/simple-ars/question-file.html#theme).
 
 ## Results
 
