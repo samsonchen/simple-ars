@@ -97,6 +97,10 @@ def _tree(el: ET.Element) -> Node:
 
 def formula(latex: str) -> Node:
     """One LaTeX formula (without the dollars) as an allow-listed MathML tree."""
+    if any(ord(c) < 0x20 for c in latex):
+        # "\frac" or "\beta" in a double-quoted YAML string became a control character.
+        raise MathError("a formula lost its backslash: in YAML double quotes \\f, \\b, \\n, \\t ... are special; "
+                        "write formulas in single quotes or without quotes")
     try:
         markup = convert(latex)
         root = ET.fromstring(markup)

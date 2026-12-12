@@ -15,6 +15,7 @@ The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitle
 | `audience` | no | `anonymous` (default) or `named`. `audience: named` makes guests type a name (1 to 20 characters) before answering, shows a "Fastest" podium after each question, and allows scoreboards. |
 | `questions` | yes | A list of 1 to 200 questions, in presentation order. |
 | `theme` | no | Optional look: colors, a font style and a logo. See "Theme" below. Leave it out for the standard look. |
+| `math` | no | `true` or `false` (default). With `math: true`, `$...$` in titles, subtitles and options is a LaTeX formula, e.g. `'Find $\int_0^2 3x^2\,dx$'`; write `\$` for a dollar sign. Write formulas in single quotes or without quotes, never in double quotes. |
 
 Any other top-level key is ignored with a warning. Do not add one.
 

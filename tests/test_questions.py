@@ -287,3 +287,62 @@ def test_quick_fire_zero_reading_warns_on_short_answer_time():
     assert any("phones may arrive 1-3 s late" in w for w in warnings)
     for quiet in ("[0, 10]", "[3, 5]", "5"):
         assert not any("phones may arrive" in w for w in parse_questions(base + f"    time_limit: {quiet}\n")[1]), quiet
+
+
+# ---- math: true (decisions.md Q41) ----------------------------------------------------------------
+
+MATH_BASE = "title: Calc\nmath: true\nquestions:\n"
+
+
+def test_math_off_by_default():
+    qf, _ = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: T}\n")
+    assert qf.math is False
+    assert qf.rich == {}
+    assert qf.rich_of("T") is None
+
+
+def test_math_file_builds_rich():
+    qf, w = parse_questions(MATH_BASE + "  - id: a\n    type: text\n    title: 'Area $\\pi r^2$ here'\n")
+    assert w == []
+    segs = qf.rich_of(qf.questions[0].title)
+    assert segs[0] == {"t": "Area "} and segs[1]["m"][0] == "math" and segs[2] == {"t": " here"}
+    assert qf.rich_of("Calc") == [{"t": "Calc"}]
+
+
+def test_math_error_names_question_and_option():
+    msg = errs(MATH_BASE + "  - id: lim\n    type: choice\n    title: T\n    options:\n      - '$\\frac{1}{$'\n      - b\n")
+    assert "question 'lim'" in msg and "option 1" in msg
+
+
+def test_math_error_in_talk_title():
+    msg = errs("title: 'Bad $x'\nmath: true\nquestions:\n  - {id: a, type: text, title: T}\n")
+    assert "title:" in msg and "unclosed" in msg
+
+
+def test_dollar_without_math_warns():
+    qf, w = parse_questions("title: X\nquestions:\n  - {id: a, type: text, title: 'Pay $5 or $6'}\n")
+    assert qf.questions[0].title == "Pay $5 or $6"
+    assert any("math: true" in x for x in w)
+
+
+def test_double_quoted_backslash_is_error():
+    # "\frac" in double quotes is a form feed + "rac": the formula would be silently wrong.
+    msg = errs(MATH_BASE + '  - id: a\n    type: text\n    title: "Half: $\\frac{1}{2}$"\n')
+    assert "single quotes" in msg
+
+
+def test_double_quoted_unknown_escape_hint():
+    # "\int" in double quotes is a YAML error; the message says what to do.
+    msg = errs(MATH_BASE + '  - id: a\n    type: text\n    title: "$\\int_0^1 x\\,dx$"\n')
+    assert "single quotes" in msg
+
+
+def test_math_must_be_bool():
+    assert "math: must be true or false" in errs("title: X\nmath: yes\nquestions:\n  - {id: a, type: text, title: T}\n")
+
+
+def test_answer_text_matches_raw_latex():
+    qf, _ = parse_questions(MATH_BASE + "  - id: a\n    type: choice\n    title: T\n    options: ['$\\frac12$', '$2$']\n"
+                            "    answer: '$2$'\n")
+    assert qf.questions[0].answer == 1
+    assert qf.rich_of("$2$")[0]["m"][0] == "math"
