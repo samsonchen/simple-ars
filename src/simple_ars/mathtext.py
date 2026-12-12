@@ -47,6 +47,50 @@ _ARITY = {"mfrac": 2, "msub": 2, "msup": 2, "mroot": 2, "munder": 2, "mover": 2,
 _TEXT_TAGS = {"mi", "mo", "mn", "mtext"}
 
 
+# Names that LaTeX sets upright with a thin space around them. latex2mathml writes them as plain <mi>, which
+# browsers space like a variable ("2xcos(x)"), so _space_functions adds the space: next to a letter, number or
+# another group, not next to an operator or bracket (those space themselves), as LaTeX does.
+_FUNCTIONS = {"sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh",
+              "coth", "log", "ln", "lg", "exp", "det", "dim", "ker", "hom", "arg", "deg", "gcd", "Pr"}
+_ROWS = {"math", "mrow", "mstyle", "msqrt", "mtd", "mpadded", "mphantom"}
+
+
+def _thin() -> Node:
+    return ["mspace", {"width": "0.1667em"}, []]
+
+
+def _is_function(node: Any) -> bool:
+    if not isinstance(node, list):
+        return False
+    tag, _, kids = node
+    if tag in ("msub", "msup", "msubsup") and kids:
+        return _is_function(kids[0])  # \log_2
+    return tag == "mi" and len(kids) == 1 and kids[0] in _FUNCTIONS
+
+
+def _space_functions(node: Any) -> None:
+    if not isinstance(node, list):
+        return
+    tag, _, kids = node
+    for kid in kids:
+        _space_functions(kid)
+    if tag not in _ROWS:
+        return  # msub, mfrac ... have a fixed number of children
+    out: list[Any] = []
+    for i, kid in enumerate(kids):
+        if _is_function(kid):
+            prev = out[-1] if out else None
+            if isinstance(prev, list) and prev[0] not in ("mo", "mspace"):
+                out.append(_thin())
+            out.append(kid)
+            nxt = kids[i + 1] if i + 1 < len(kids) else None
+            if isinstance(nxt, list) and nxt[0] != "mo":
+                out.append(_thin())
+        else:
+            out.append(kid)
+    kids[:] = out
+
+
 class _Incomplete(Exception):
     pass
 
@@ -129,6 +173,7 @@ def formula(latex: str) -> Node:
     except _Incomplete:
         raise MathError(f"incomplete formula: {latex} (a {{}} is empty or missing, e.g. \\frac needs two)") from None
     node[1]["display"] = "inline"
+    _space_functions(node)
     return node
 
 

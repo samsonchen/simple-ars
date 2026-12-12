@@ -1,6 +1,6 @@
 import pytest
 
-from simple_ars.mathtext import ALLOWED, MathError, has_math, rich, to_mathml
+from simple_ars.mathtext import ALLOWED, MathError, formula, has_math, rich, to_mathml
 
 
 def test_plain_text_is_one_segment():
@@ -87,3 +87,32 @@ def test_display_style_is_dropped_so_formulas_stay_line_high():
     # \dfrac and \displaystyle would make tall rows that push options off the 1280x720 stage (inline only, Q41).
     for f in ("$\\dfrac{1}{2}$", "$\\displaystyle\\sum_{n=1}^{\\infty} n$"):
         assert "displaystyle" not in repr(rich(f)[0]["m"])
+
+
+def _row(latex):
+    """The top row of a formula as short labels: 'cos' for a function name, '_' for a thin space."""
+    row = formula(latex)[2][0]
+    out = []
+    for kid in row[2]:
+        tag, attrs, kids = kid
+        if tag == "mspace":
+            assert attrs == {"width": "0.1667em"}
+            out.append("_")
+        elif tag in ("msub", "msup"):
+            out.append(tag)
+        else:
+            out.append(kids[0] if kids and isinstance(kids[0], str) else tag)
+    return out
+
+
+@pytest.mark.parametrize("latex, row", [
+    (r"2x\cos(x^2)", ["2", "x", "_", "cos", "(", "msup", ")"]),   # space before the name, none before "("
+    (r"2\cos x", ["2", "_", "cos", "_", "x"]),                     # space on both sides
+    (r"\sin(x)", ["sin", "(", "x", ")"]),                          # nothing at the start
+    (r"a+\sin x", ["a", "+", "sin", "_", "x"]),                    # the + already spaces it
+    (r"\log_2 x", ["msub", "_", "x"]),                             # a name with a subscript
+    (r"\ln x + \exp(y)", ["ln", "_", "x", "+", "exp", "(", "y", ")"]),
+    (r"xy", ["x", "y"]),                                           # plain letters: no change
+])
+def test_function_names_get_thin_spaces_like_latex(latex, row):
+    assert _row(latex) == row
