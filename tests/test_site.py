@@ -53,3 +53,14 @@ def test_reference_zh_has_no_simplified_markers():
 def test_home_pages_link_reference():
     assert "question-file.html" in (SITE / "index.html").read_text(encoding="utf-8")
     assert "question-file.html" in (SITE / "zh-tw" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("home", [SITE / "index.html", SITE / "zh-tw" / "index.html"])
+def test_home_pages_have_question_file_section(home):
+    html = home.read_text(encoding="utf-8")
+    assert '<section id="question-file">' in html
+    assert 'href="#question-file"' in html  # in the top menu
+    section = html[html.index('<section id="question-file">'):]
+    section = section[:section.index("</section>")]
+    assert 'href="question-file.html"' in section
+    assert "math: true" in html  # math formulas are mentioned on the home page
