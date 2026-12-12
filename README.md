@@ -270,7 +270,7 @@ simple-ars normally runs on your own computer. If you don't have one, it can run
    **➜ [docs/muse-space/prompts/build-zh-TW.md](docs/muse-space/prompts/build-zh-TW.md)** (Traditional Chinese: the space and Muse's replies will be in Chinese)
 
    Copy the text box in that file and paste it into a Muse conversation. Muse builds everything by itself and tests it. This takes a while; you only answer if it asks you something.
-2. In the space, make a question set, or describe one and let AI write it (you can attach slides, textbook pages or a PDF). Check the questions and answers.
+2. In the space, make a question set yourself, or describe what you want and let AI write a new set or change one you already have (you can attach slides, textbook pages or a PDF). You see AI's suggestion first: ask for more changes as often as you like, then accept or reject it. Nothing is saved until you accept. Check the questions and answers before class.
 3. Press the start button, then open the presenter page on a tablet connected to the projector. Its first page shows the QR code and the session code. Students scan the QR code and answer on their phones. The space also shows the student link, if you want to share it another way.
 4. When you stop, the report (PDF) and the result files arrive in your Muse chat.
 
