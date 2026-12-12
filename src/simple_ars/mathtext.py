@@ -17,7 +17,9 @@ from latex2mathml.converter import convert
 Node = list  # [tag: str, attrs: dict[str, str], children: list[Node | str]]
 Segment = dict  # {"t": text} or {"m": Node}
 
-_COMMON = {"mathvariant", "mathcolor", "mathbackground", "displaystyle", "scriptlevel"}
+# No displaystyle/scriptlevel: formulas stay inline, one line or a small fraction high (\dfrac draws like \frac),
+# so tall rows never push options off the 1280x720 stage.
+_COMMON = {"mathvariant", "mathcolor", "mathbackground"}
 _MO = {"form", "fence", "separator", "stretchy", "symmetric", "lspace", "rspace", "minsize", "maxsize",
        "largeop", "movablelimits"}
 _SPACE = {"width", "height", "depth"}

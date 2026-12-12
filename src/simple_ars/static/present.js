@@ -432,6 +432,14 @@ function build() {
   stage.append(foot);
 
   stage.append(statusRow());
+  // Options or bars too tall for the stage (8 options with fractions, decisions.md Q41): shrink the list.
+  for (const list of stage.querySelectorAll(".body .preview, .body .bars")) fitList(list, list.closest(".results") || list);
+}
+
+// Zoom a list out in steps, down to 60%, until its box no longer overflows. Runs once per rebuild.
+function fitList(list, box) {
+  list.style.zoom = "";
+  for (let z = 0.95; box.scrollHeight > box.clientHeight + 1 && z >= 0.6; z -= 0.05) list.style.zoom = z.toFixed(2);
 }
 
 function update() {

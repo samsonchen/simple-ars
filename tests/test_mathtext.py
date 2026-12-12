@@ -81,3 +81,9 @@ def test_broken_latex_that_converts_silently_is_an_error(bad, needle):
 
 def test_backslash_symbol_is_fine():
     assert rich("$a \\backslash b$")[0]["m"][0] == "math"
+
+
+def test_display_style_is_dropped_so_formulas_stay_line_high():
+    # \dfrac and \displaystyle would make tall rows that push options off the 1280x720 stage (inline only, Q41).
+    for f in ("$\\dfrac{1}{2}$", "$\\displaystyle\\sum_{n=1}^{\\infty} n$"):
+        assert "displaystyle" not in repr(rich(f)[0]["m"])
