@@ -6,6 +6,37 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+## 1.3.0 — 2026-12-12
+
+### New
+
+- **Run simple-ars without a computer.** Paste one prompt into Muse and it builds simple-ars in a Muse space. You get a one-button class start, AI-made questions, and the report sent to the chat. The website and README show a screenshot of the English space during a class.
+- **Muse setup prompt.** The website and README link only the prompt in the page's own language. The README also points to the Traditional Chinese prompt. On the website, the prompt is a button that opens its own file.
+- **Pinggy limits explained.** The docs now say the Pinggy tunnel lasts one hour, and that Pinggy Pro is the option for classes with no time limit. The Pinggy address is written out in full.
+- **Muse question sets.** Question sets import and export as simple-ars YAML. AI-made question sets are imported as YAML too.
+- **Muse class status.** The class status can include the QR code.
+- **Muse reports.** Reports always go to the main chat. If a session has no votes, only the results zip is sent.
+- **Two copies at once.** A second copy of the Muse version can run beside the first.
+- **Guest answers in the report.** In a run with guest names, the report ends with a table for each question. It shows each guest's answer, whether it was right, and their time.
+
+<details>
+<summary>All commits (12)</summary>
+
+- added a document placeholder. (229d0cd)
+- corrected the folder for the placeholder (de18cd3)
+- Website and README: no computer? Paste one prompt into Muse and it builds simple-ars in a Muse space, with a one-button class start, AI questions and the report sent to the chat (b960efb)
+- README: shows the presenter screen with a word cloud at the top, like the website (c27337c)
+- refine the images (08e0cea)
+- Website and README: the Muse setup links only the prompt in the page's own language, and explains the one-hour limit of the free Pinggy tunnel and Pinggy Pro for classes with no time limit (d84c999)
+- Website and README: the Muse build prompt is now a clear link to its own file (a button on the website), and the README also points to the Traditional Chinese prompt (13136aa)
+- Website and README: the Pinggy address is written out in full (edea225)
+- Website and README: the Muse section shows a screenshot of the English space during a class (9dccc85)
+- Muse version docs: question sets import and export as simple-ars YAML, reports always go to the main chat, sessions with no votes send the results zip only, and a second copy can run beside the first (8a50f51)
+- Muse version docs: AI-made question sets are imported as YAML too, and the class status can include the QR code (6179e23)
+- Report: in a run with guest names, the report ends with a table per question of each guest's answer, whether it was right, and their time (682d6a9)
+
+</details>
+
 ## 1.2.1 — 2026-12-11
 
 ### Fixed
