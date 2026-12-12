@@ -4,7 +4,7 @@
 #
 # ----------------------------------------------------------------------------------------------------
 # Every key a question file can use. Full reference: docs/user-manual.md §2.
-# Not used in this sample: audience, theme, type: scoreboard, answer, time_limit.
+# Not used in this sample: audience, theme, type: scoreboard, answer, time_limit, math.
 # Check a file without starting anything: uv run simple-ars --check questions/my-file.yaml
 #
 # Top level
@@ -33,6 +33,8 @@
 #                Hard-to-read colors, and accents that look like the quiz's green or red, only give a
 #                warning; the app always starts. Safe picks: a light background with navy, indigo,
 #                plum or deep blue.
+#   math:        true: $...$ in titles, subtitles and options is a LaTeX formula (default false).
+#                Example and rules: questions/sample-math.yaml.
 #   questions:   required. The list of questions, in presentation order.
 #
 # Each question

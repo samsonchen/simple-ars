@@ -216,6 +216,7 @@ questions:
 | `language` | no | Fixed text on phones and the presenter screen, and the language of AI theme labels: `en`, `zh-TW`, or `bilingual` (both). Default `bilingual`. |
 | `audience` | no | `anonymous` (default) or `named`. Named files ask each guest for a name: see "Party games: named mode" in §4. |
 | `theme` | no | Your own colors, font style and logo: see "Your own look" below. Leave it out for the standard look. |
+| `math` | no | `true` turns `$...$` in titles, subtitles and options into formulas: see "Math formulas" below. Default `false`. |
 | `questions` | yes | The list of questions, in presentation order. |
 
 **Each question**
@@ -284,6 +285,27 @@ Warnings (the app starts anyway). The app checks colors but never stops for them
 - `theme: unknown key '…' ignored`
 
 Safe choices: a clearly light background, dark text (or leave `text` out), and a deep accent such as navy, indigo, plum or deep blue (these give no warning in any file). Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files with `answer`, because they look like the correct-answer green or the error red. The party and quiz samples (`questions/sample-party.yaml`, `questions/sample-quiz.yaml`) each have a theme; `questions/sample.yaml` keeps the standard look.
+
+### Math formulas
+
+Put `math: true` at the top of the file and write LaTeX between dollar signs. A formula can sit anywhere in a title, a subtitle or an option, in the middle of a sentence. It shows as real math on the projector, on phones (also in "The answer was: …" after Stop), on the landing page and in the report. Start from `questions/sample-math.yaml` or `questions/sample-math.zh-TW.yaml`.
+
+```yaml
+math: true
+questions:
+  - id: integral
+    type: choice
+    title: 'Use the fundamental theorem of calculus: what is $\int_0^2 3x^2\,dx$ ?'
+    options: ['$6$', '$12$', '$8$', '$24$']
+    answer: '$8$'
+```
+
+- **Quotes.** Put a line with a formula in single quotes, or no quotes. In double quotes YAML treats backslashes as escapes: `"\frac"` quietly becomes a form feed and `"\int"` is a YAML error, so `--check` stops with a message telling you to use single quotes.
+- **Dollar signs.** Write `\$` for a dollar sign in a math file. Without `math: true` a `$` is just a `$`; `--check` only warns that you may have meant `math: true`.
+- **What works.** Formulas within a line: fractions, powers, roots, limits, sums, integrals, Greek letters, small matrices. There is no display math on its own line (`\dfrac` and `\displaystyle` draw like `\frac`, so a formula stays about one line high), and the audience never types formulas. If many options with fractions don't fit, the presenter screen shrinks the list.
+- **Answers.** `answer:` as text must match the option exactly, dollars and all (`answer: '$8$'`); a number is easier. `answers.csv` and the AI prompts keep the LaTeX as written.
+- **Looks.** Phones and browsers draw the formulas with their own math font, so they can look slightly different from one device to another. Try your file on a phone before the class.
+- **Mistakes.** `--check` names the question and the field: `unclosed $`, `empty formula $$`, `cannot read LaTeX: …`, or `a formula lost its backslash …` (double quotes).
 
 If the file has a mistake, the app prints what is wrong and on which line, and doesn't start. Your own question files in `questions/` are not added to git; only the samples (`questions/sample*.yaml`) are.
 

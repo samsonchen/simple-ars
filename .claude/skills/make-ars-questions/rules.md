@@ -15,6 +15,7 @@ The file is YAML, UTF-8. Put every text value in double quotes (titles, subtitle
 | `audience` | no | `anonymous` (default) or `named`. `audience: named` makes guests type a name (1 to 20 characters) before answering, shows a "Fastest" podium after each question, and allows scoreboards. |
 | `questions` | yes | A list of 1 to 200 questions, in presentation order. |
 | `theme` | no | Optional look: colors, a font style and a logo. See "Theme" below. Leave it out for the standard look. |
+| `math` | no | `true` or `false` (default). With `math: true`, `$...$` in titles, subtitles and options is a LaTeX formula, e.g. `'Find $\int_0^2 3x^2\,dx$'`; write `\$` for a dollar sign. Write formulas in single quotes or without quotes, never in double quotes. Offer `math: true` when the questions have formulas (math, physics, chemistry); write each formula in LaTeX and check it with `--check`. |
 
 Any other top-level key is ignored with a warning. Do not add one.
 
@@ -47,7 +48,7 @@ Other facts the presenter may ask about:
 
 - **Talk**: anonymous, no `answer`. Choice polls and text questions (word clouds). Sample: `sample.yaml`.
 - **Party**: `audience: named`. Guests give a name; choice questions with `answer`, text questions, and `scoreboard` items. Put one scoreboard about halfway and one at the end. Sample: `sample-party.yaml`.
-- **Quiz**: anonymous, choice questions with `answer`. A class or a training check. Sample: `sample-quiz.yaml`.
+- **Quiz**: anonymous, choice questions with `answer`. A class or a training check. Sample: `sample-quiz.yaml`. For a math or science class with formulas, add `math: true` (sample: `sample-math.yaml`).
 
 A named file without any `answer` is also fine (points for answering), and a talk may have a few `answer` questions.
 
@@ -123,6 +124,8 @@ Four samples, each in English and in Traditional Chinese (Taiwan), so eight file
 | `sample-quiz.zh-TW.yaml` | The same quiz in Traditional Chinese. |
 | `sample-pop-culture.yaml` | A named pop-culture quiz night (happy US moments, 1995–2005): every question quick-fire (`[3, 10]`) or a speed round (`[0, 15]`), a word cloud, two scoreboards, a theme without a logo. |
 | `sample-pop-culture.zh-TW.yaml` | The same kind of quiz night about Taiwan, in Traditional Chinese (its own questions, not a translation). |
+| `sample-math.yaml` | An anonymous calculus quiz with `math: true`: formulas inside sentences, in a subtitle and as options, `answer` given as a number and as an option's exact text. |
+| `sample-math.zh-TW.yaml` | The same math quiz in Traditional Chinese. |
 
 Never write over a sample; save a new file.
 

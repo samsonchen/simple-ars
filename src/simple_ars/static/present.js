@@ -34,6 +34,24 @@ function el(tag, cls, text) {
   return n;
 }
 
+// Question-file text with LaTeX formulas (`math: true`, decisions.md Q41): the server sends `<key>_rich`, a list
+// of {t: text} and {m: MathML tree} segments. Built node by node; never parsed as HTML.
+const MATHNS = "http://www.w3.org/1998/Math/MathML";
+function mathNode(n) {
+  if (typeof n === "string") return document.createTextNode(n);
+  const e = document.createElementNS(MATHNS, n[0]);
+  for (const [k, v] of Object.entries(n[1])) e.setAttribute(k, v);
+  for (const c of n[2]) e.append(mathNode(c));
+  return e;
+}
+// An element showing `plain`, or its text and formulas when `segs` is given.
+function rich(tag, cls, plain, segs) {
+  const n = el(tag, cls, segs ? null : plain);
+  if (segs) for (const x of segs) n.append("m" in x ? mathNode(x.m) : document.createTextNode(x.t));
+  return n;
+}
+const optRich = (q, i) => q.options_rich && q.options_rich[i];
+
 function lines(k, vars = {}) {
   const raw = (S && S.ui && S.ui[k]) || [k];
   return raw.map((s) => s.replace(/\{(\w+)\}/g, (_, v) => (v in vars ? vars[v] : "")));
@@ -179,7 +197,7 @@ function showFatal(msg) {
 function render() {
   if (!S.question) {
     const tp = S.title_page;
-    const k = ["title", tp.title, tp.subtitle, S.code, S.public_url, S.questions.length, !!S.lobby].join("|");
+    const k = ["title", tp.title, tp.subtitle, !!tp.title_rich, S.code, S.public_url, S.questions.length, !!S.lobby].join("|");
     if (k !== layoutKey) { layoutKey = k; buildTitlePage(); }
     update();
     return;
@@ -187,7 +205,7 @@ function render() {
   const q = S.question, s = S.session;
   const hideNow = (q.hide_results || q.quiz) && s && s.state === "voting";
   const k = [q.id, q.type, s && s.id, s && s.state, hideNow, S.public_url, S.current_index,
-    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), S.code, S.language,
+    S.questions.length, q.title, q.subtitle, q.options.join("\u0001"), !!q.title_rich, S.code, S.language,
     !!S.named, q.answer, !!(s && s.fastest && s.fastest.length), q.time_limit, q.read_time].join("|");
   if (k !== layoutKey) {
     layoutKey = k;
@@ -252,8 +270,8 @@ function buildTitlePage() {
   const text = el("div", "tp-text");
   const logo = logoImg("logo-title");
   if (logo) text.append(logo);
-  text.append(el("h1", "title", tp.title));
-  if (tp.subtitle) text.append(el("div", "subtitle", tp.subtitle));
+  text.append(rich("h1", "title", tp.title, tp.title_rich));
+  if (tp.subtitle) text.append(rich("div", "subtitle", tp.subtitle, tp.subtitle_rich));
   text.append(el("div", "tp-join", inline("join_scan_or_code")));
   if (S.public_host) text.append(el("div", "tp-url", S.public_host));
   text.append(codeChip("chip tp-code"));
@@ -308,8 +326,8 @@ function build() {
   if (logo) head.append(logo);
   head.append(codeChip("chip"));
   stage.append(head);
-  stage.append(el("h1", "title", q.title));
-  if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+  stage.append(rich("h1", "title", q.title, q.title_rich));
+  if (q.subtitle) stage.append(rich("div", "subtitle", q.subtitle, q.subtitle_rich));
   refs.timer = null;
   if (q.time_limit) stage.append(timeBox(q, state));
 
@@ -321,7 +339,7 @@ function build() {
     if (q.type === "choice") {
       q.options.forEach((o, i) => {
         const row = el("div", "opt");
-        row.append(el("span", "num", String(i + 1)), el("span", null, o));
+        row.append(el("span", "num", String(i + 1)), rich("span", null, o, optRich(q, i)));
         pv.append(row);
       });
     } else {
@@ -344,7 +362,7 @@ function build() {
       const list = el("div", `preview hidden-opts${q.options.length > 4 ? " two-col" : ""}`);  // 5-8 options: two columns
       q.options.forEach((o, i) => {
         const row = el("div", "opt");
-        const txt = el("span", "opt-text", o);
+        const txt = rich("span", "opt-text", o, optRich(q, i));
         txt.title = o;
         row.append(el("span", "num", String(i + 1)), txt);
         list.append(row);
@@ -364,7 +382,7 @@ function build() {
         const row = el("div", "bar");
         const isRight = q.quiz && state === "stopped" && q.answer === i;
         const lab = el("div", "lab");
-        lab.append(el("span", "opt-text", o));
+        lab.append(rich("span", "opt-text", o, optRich(q, i)));
         if (isRight) { row.classList.add("correct"); lab.append(el("span", "mark", inline("correct"))); }
         lab.title = o;
         const track = el("div", "track");
@@ -414,6 +432,14 @@ function build() {
   stage.append(foot);
 
   stage.append(statusRow());
+  // Options or bars too tall for the stage (8 options with fractions, decisions.md Q41): shrink the list.
+  for (const list of stage.querySelectorAll(".body .preview, .body .bars")) fitList(list, list.closest(".results") || list);
+}
+
+// Zoom a list out in steps, down to 60%, until its box no longer overflows. Runs once per rebuild.
+function fitList(list, box) {
+  list.style.zoom = "";
+  for (let z = 0.95; box.scrollHeight > box.clientHeight + 1 && z >= 0.6; z -= 0.05) list.style.zoom = z.toFixed(2);
 }
 
 function update() {
@@ -579,8 +605,8 @@ function buildScoreboard() {
   if (logo) head.append(logo);
   head.append(codeChip("chip"));
   stage.append(head);
-  stage.append(el("h1", "title", q.title || inline("top_guests")));
-  if (q.subtitle) stage.append(el("div", "subtitle", q.subtitle));
+  stage.append(q.title ? rich("h1", "title", q.title, q.title_rich) : el("h1", "title", inline("top_guests")));
+  if (q.subtitle) stage.append(rich("div", "subtitle", q.subtitle, q.subtitle_rich));
 
   const body = el("div", "body");
   const board = el("div", "board");

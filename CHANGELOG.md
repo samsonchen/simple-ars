@@ -6,6 +6,8 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
+- **Math formulas in quizzes.** Add `math: true` to a question file and write LaTeX between dollar signs, e.g. `'What is $\int_0^2 3x^2\,dx$ ?'`. Formulas show as real math inside the sentence on the projector, on phones, on the landing page and in the report. `--check` reports broken LaTeX. New samples: `questions/sample-math.yaml` and `questions/sample-math.zh-TW.yaml`.
+
 ## 1.3.0 — 2026-12-12
 
 ### New

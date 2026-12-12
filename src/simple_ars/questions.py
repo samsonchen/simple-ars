@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from .mathtext import MathError, Segment, has_math, rich
 from .theme import Theme, parse_theme
 
 LANGUAGES = ("en", "zh-TW", "bilingual")
@@ -17,7 +18,7 @@ TYPES = ("choice", "text", "scoreboard")
 ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
 
-TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions", "theme"}
+TOP_KEYS = {"title", "subtitle", "code", "language", "audience", "questions", "theme", "math"}
 QUESTION_KEYS = {"id", "type", "title", "subtitle", "options", "hide_results", "sort_answers", "answer", "time_limit"}
 RETIRED_KEYS = {"cloud_language": "cloud_language is no longer used: AI theme labels follow the top-level `language`"}
 # Per-question codes were dropped on 2026-12-02: phones follow the presenter, so one session code is enough.
@@ -73,6 +74,14 @@ class QuestionFile:
     code: str | None = None   # session code, shown on every screen; None → the engine makes one up at start
     audience: str = "anonymous"  # "named" = guests give a name (party games)
     theme: Theme | None = None   # optional colors, font style and logo; None = today's look
+    math: bool = False           # `math: true`: $...$ in titles, subtitles and options are LaTeX formulas
+    rich: dict[str, list[Segment]] = field(default_factory=dict, compare=False)  # text -> segments, math files only
+
+    def rich_of(self, text: str) -> list[Segment] | None:
+        """Text and formulas for a question-file string; None when the file has no `math: true`."""
+        if not self.math:
+            return None
+        return self.rich.get(text) or [{"t": text}]
 
     @property
     def named(self) -> bool:
@@ -118,6 +127,8 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
         mark = getattr(e, "problem_mark", None)
         where = f" (line {mark.line + 1}, column {mark.column + 1})" if mark else ""
         problem = getattr(e, "problem", None) or str(e)
+        if "unknown escape" in problem:
+            problem += " (a backslash in double quotes starts an escape: write LaTeX in single quotes)"
         raise QuestionFileError([f"YAML syntax error{where}: {problem}"]) from e
 
     errors: list[str] = []
@@ -158,6 +169,11 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
     if audience not in AUDIENCES:
         errors.append(f"audience: must be one of {', '.join(AUDIENCES)} (got {audience!r})")
         audience = "anonymous"
+
+    math = data.get("math", False)
+    if not isinstance(math, bool):
+        errors.append("math: must be true or false")
+        math = False
 
     raw_questions = data.get("questions")
     if not isinstance(raw_questions, list) or not raw_questions:
@@ -303,11 +319,30 @@ def parse_questions(text: str, base_dir: Path | None = None) -> tuple[QuestionFi
         data.get("theme"), base_dir, has_quiz=any(q.answer is not None for q in questions))
     errors += theme_errors
     warnings += theme_warnings
+    rich_map: dict[str, list[Segment]] = {}
+    texts = [("title", title), ("subtitle", file_subtitle)]
+    for q in questions:
+        label = f"question '{q.id}'" if q.id else "question"
+        texts += [(f"{label}: title", q.title), (f"{label}: subtitle", q.subtitle)]
+        texts += [(f"{label}: option {j + 1}", o) for j, o in enumerate(q.options)]
+    for where, text in texts:
+        text = text.strip() if isinstance(text, str) else ""
+        if not text:
+            continue
+        if not math:
+            if has_math(text):
+                warnings.append(f"{where}: has $; add `math: true` at the top to show $...$ as a formula "
+                                "(and write \\$ for a dollar sign)")
+            continue
+        try:
+            rich_map[text] = rich(text)
+        except MathError as e:
+            errors.append(f"{where}: {e}")
     if errors:
         raise QuestionFileError(errors)
     qf = QuestionFile(
         title=title.strip(), language=language, questions=tuple(questions),
         subtitle=file_subtitle.strip(), code=session_code, audience=audience,
-        theme=theme,
+        theme=theme, math=math, rich=rich_map,
     )
     return qf, warnings

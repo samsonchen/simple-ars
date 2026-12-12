@@ -37,6 +37,33 @@ function el(tag, cls, text) {
   if (text != null) n.textContent = text;
   return n;
 }
+// Question-file text with LaTeX formulas (`math: true`, decisions.md Q41): `<key>_rich` is a list of {t: text}
+// and {m: MathML tree} segments, built node by node (never parsed as HTML).
+function mathNode(n) {
+  if (typeof n === "string") return document.createTextNode(n);
+  const e = document.createElementNS("http://www.w3.org/1998/Math/MathML", n[0]);
+  for (const [k, v] of Object.entries(n[1])) e.setAttribute(k, v);
+  for (const c of n[2]) e.append(mathNode(c));
+  return e;
+}
+const richNodes = (segs) => segs.map((x) => ("m" in x ? mathNode(x.m) : document.createTextNode(x.t)));
+function richInto(node, plain, segs) {
+  node.textContent = segs ? "" : plain;
+  if (segs) node.append(...richNodes(segs));
+  return node;
+}
+// Replace each `mark` in node's text with the segments (for {answer} inside a UI sentence).
+function swapIn(node, mark, segs) {
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  while (w.nextNode()) if (w.currentNode.data.includes(mark)) hits.push(w.currentNode);
+  for (const t of hits) {
+    const parts = t.data.split(mark);
+    const out = [document.createTextNode(parts[0])];
+    for (const p of parts.slice(1)) out.push(...richNodes(segs), document.createTextNode(p));
+    t.replaceWith(...out);
+  }
+}
 // Poll while visible; no timers at all while hidden.
 function visiblePoll(fn, ms) {
   let timer = null, running = false, again = false;
@@ -66,7 +93,7 @@ const $ = (id) => document.getElementById(id);
 const content = $("content"), note = $("note");
 
 let S = null, etag = null, viewKey = null, sending = false, selected = null, haveUI = false, lastSession, pendingNote = null;
-let noteKey = null, failedPolls = 0, editingName = false, needName = false, meKey = null;
+let noteKey = null, failedPolls = 0, editingName = false, needName = false, meKey = null, titleKey = null;
 
 // Problems that fix themselves are handled here, without asking the audience to do anything:
 // after 2 failed polls in a row a small "Reconnecting…" note shows, and it goes away on the next good poll.
@@ -132,7 +159,7 @@ async function refresh() {
   if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // e.g. a Cloudflare 429/5xx page: try again next poll
   const data = await r.json();
   if (data.ui) { UI = data.ui; haveUI = true; }
-  if (r.status === 404) { $("title").textContent = ""; S = null; syncDeadline(null, 0); showOnly("unknown_question"); return; }
+  if (r.status === 404) { $("title").textContent = ""; titleKey = null; S = null; syncDeadline(null, 0); showOnly("unknown_question"); return; }
   if (data.device) saveDevice(data.device);
   etag = r.headers.get("ETag");
   S = data;
@@ -149,7 +176,9 @@ function showOnly(key, cls = "") {
 function showResult(you) {
   content.textContent = "";
   const key = you.correct ? "you_correct" : you.answered ? "you_wrong" : "you_none";
-  const card = say(el("div", "msg " + (you.correct ? "ok" : "warn")), key, { s: you.seconds == null ? "" : you.seconds.toFixed(1), answer: you.answer });
+  const mark = "\u0001";
+  const card = say(el("div", "msg " + (you.correct ? "ok" : "warn")), key, { s: you.seconds == null ? "" : you.seconds.toFixed(1), answer: you.answer_rich ? mark : you.answer });
+  if (you.answer_rich) swapIn(card, mark, you.answer_rich);
   content.append(card);
   if (S.named && you.place != null) {
     const k = you.points === 1 ? "you_place_1" : "you_place";
@@ -169,11 +198,15 @@ function render() {
   // an unsent answer is dropped. On the title page there is nowhere to go, so stay.
   if (S.current && S.current.token) { location.replace(`/q/${S.current.token}`); return; }
   const q = S.question;
-  $("title").textContent = q.title;
-  document.title = q.title;
-  const sub = $("subtitle");
-  sub.hidden = !q.subtitle;
-  sub.textContent = q.subtitle || "";
+  const tk = [q.title, q.subtitle, !!q.title_rich].join("\u0001");
+  if (tk !== titleKey) {
+    titleKey = tk;
+    richInto($("title"), q.title, q.title_rich);
+    document.title = q.title;
+    const sub = $("subtitle");
+    sub.hidden = !q.subtitle;
+    richInto(sub, q.subtitle || "", q.subtitle_rich);
+  }
   const named = !!S.named && q.type !== "scoreboard";
   const me = S.me || null;
   needName = named && (!me || me.rejected);
@@ -184,7 +217,7 @@ function render() {
   // The name area has its own key, so a half-typed name survives the start of a new round.
   const mk = [named, me && me.name, me && me.rejected, me && me.can_change, showBox].join("|");
   if (mk !== meKey) { meKey = mk; renderMe(named, me, showBox); }
-  const k = [S.status, S.session_id, S.has_voted, JSON.stringify(S.you || null), q.type, q.options.join("\u0001"), needName].join("|");
+  const k = [S.status, S.session_id, S.has_voted, JSON.stringify(S.you || null), q.type, q.options.join("\u0001"), !!q.options_rich, needName].join("|");
   if (k === viewKey) return;
   if (S.session_id !== lastSession) { lastSession = S.session_id; selected = null; setNote(pendingNote); pendingNote = null; }
   viewKey = k;
@@ -199,7 +232,7 @@ function render() {
   content.textContent = "";
   if (q.type === "choice") {
     const list = el("div", "opts");
-    q.options.forEach((o) => { const b = el("button", "opt", o); b.disabled = true; list.append(b); });
+    q.options.forEach((o, i) => { const b = richInto(el("button", "opt"), o, q.options_rich && q.options_rich[i]); b.disabled = true; list.append(b); });
     content.append(list);
   }
   if (S.status !== "reading") content.append(say(el("div", "msg"), "waiting"));
@@ -269,7 +302,7 @@ function renderForm(q) {
     say(send, "send_vote");
     const list = el("div", "opts");
     const btns = q.options.map((o, i) => {
-      const b = el("button", "opt", o);
+      const b = richInto(el("button", "opt"), o, q.options_rich && q.options_rich[i]);
       b.type = "button";
       b.setAttribute("aria-pressed", String(selected === i));
       b.onclick = () => { selected = i; btns.forEach((x, j) => x.setAttribute("aria-pressed", String(j === i))); send.disabled = false; };

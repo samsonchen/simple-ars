@@ -93,7 +93,17 @@ async function loadMeta() {
   const r = await fetch("/api/meta", { cache: "no-store", credentials: "same-origin", headers: getDevice() ? { "X-ARS-Device": getDevice() } : {} });
   const m = await r.json();
   UI = m.ui || {};
-  $("title").textContent = m.title || "";
+  const t = $("title");
+  t.textContent = m.title_rich ? "" : m.title || "";
+  // `math: true` (decisions.md Q41): text and MathML segments, built node by node (never parsed as HTML).
+  const mathNode = (n) => {
+    if (typeof n === "string") return document.createTextNode(n);
+    const e = document.createElementNS("http://www.w3.org/1998/Math/MathML", n[0]);
+    for (const [k, v] of Object.entries(n[1])) e.setAttribute(k, v);
+    for (const c of n[2]) e.append(mathNode(c));
+    return e;
+  };
+  if (m.title_rich) t.append(...m.title_rich.map((x) => ("m" in x ? mathNode(x.m) : document.createTextNode(x.t))));
   if (m.title) document.title = m.title;
   say($("lbl"), "enter_code");
   if (new URLSearchParams(location.search).get("joined") === "1") {
