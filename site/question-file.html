@@ -155,8 +155,10 @@ questions:
         <tr><td><code>logo</code></td><td>A <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.webp</code> or <code>.svg</code> file, at most 1 MB (under 200 KB loads faster). A relative path is read from the question file's folder; an absolute path also works. It shows above the title on the title page, small next to the session code on other presenter screens, and at the top of the phone pages.</td></tr>
       </table>
       </div>
-      <p>Colors need quotes: without them YAML reads everything after <code>#</code> as a comment. Color names such as <code>navy</code> are not accepted. The QR code, the correct-answer green and the error colors never change.</p>
-      <p>Colors only ever give warnings, never errors: you get what you wrote, plus a note when it is hard to read. Safe choices are a clearly light background with navy, indigo, plum or deep blue. Deep teal, dark green, dark brown and gold-brown warn in files that have <code>answer:</code>, because they look like the correct-answer green or the error red.</p>
+      <p>Colors need quotes: without them YAML reads everything after <code>#</code> as a comment. Color names such as <code>navy</code> are not accepted. </p>
+      <p><b>Where the logo shows.</b> Above the title on the title page (up to 120 px tall and 360 px wide; 72 px tall in named files, to leave room for the guest names), small in the top-right corner of every other presenter screen, next to the session code (up to 40 px tall and 160 px wide), and centered at the top of the phone pages (up to 36 px tall and 60% of the page width). Wide logos are made smaller to fit. Each phone downloads the logo once for the whole talk.</p>
+      <p><b>What never changes.</b> The layout, the correct-answer green, the error and warning colors, and the QR code, which stays black on white so every camera can read it.</p>
+      <p>Colors only ever give warnings, never errors: you get what you wrote, plus a note when it is hard to read. Safe choices: a clearly light background, dark text (or leave <code>text</code> out), and a deep accent such as navy, indigo, plum or deep blue; these give no warning in any file. Deep teal, dark green, dark brown and gold-brown are fine in plain polls and talks, but warn in files that have <code>answer:</code>, because they look like the correct-answer green or the error red.</p>
       <p><b>Errors</b> (the file does not load):</p>
       <ul class="msgs">
         <li><code>theme: must be a mapping with accent, background, text, font or logo</code></li>
