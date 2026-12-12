@@ -14,6 +14,8 @@ SAMPLES = (
     "sample-quiz.zh-TW.yaml",
     "sample-pop-culture.yaml",
     "sample-pop-culture.zh-TW.yaml",
+    "sample-math.yaml",
+    "sample-math.zh-TW.yaml",
 )
 LOGOS = ("sample-party.svg", "sample-party.zh-TW.svg")
 

@@ -200,7 +200,7 @@ def test_samples_come_in_english_and_traditional_chinese():
 
     from simple_ars.questions import load_questions
 
-    for en in ("sample", "sample-party", "sample-quiz", "sample-pop-culture"):
+    for en in ("sample", "sample-party", "sample-quiz", "sample-pop-culture", "sample-math"):
         assert load_questions(f"questions/{en}.yaml")[0].language == "en"
         assert load_questions(f"questions/{en}.zh-TW.yaml")[0].language == "zh-TW"
 
@@ -346,3 +346,29 @@ def test_answer_text_matches_raw_latex():
                             "    answer: '$2$'\n")
     assert qf.questions[0].answer == 1
     assert qf.rich_of("$2$")[0]["m"][0] == "math"
+
+
+@pytest.mark.parametrize("path", ["questions/sample-math.yaml", "questions/sample-math.zh-TW.yaml"])
+def test_math_sample_loads(path):
+    from simple_ars.questions import load_questions
+
+    qf, warnings = load_questions(path)
+    assert warnings == []
+    assert qf.math and qf.has_quiz and not qf.named
+    assert all(q.answer is not None for q in qf.questions)
+    # a formula in the middle of a sentence, and formulas as options
+    assert any(len(segs := qf.rich_of(q.title)) >= 3 and "t" in segs[0] and "m" in segs[1] and "t" in segs[2]
+               for q in qf.questions)
+    assert any("m" in qf.rich_of(o)[0] for q in qf.questions for o in q.options)
+
+
+def test_every_sample_header_explains_every_key():
+    from pathlib import Path
+
+    from simple_ars.questions import QUESTION_KEYS, TOP_KEYS
+
+    for f in sorted(Path("questions").glob("sample*.yaml")):
+        header = "".join(line for line in f.read_text(encoding="utf-8").splitlines(keepends=True)
+                         if line.startswith("#"))
+        missing = [k for k in sorted(TOP_KEYS | QUESTION_KEYS) if f"{k}:" not in header and f"{k}：" not in header]
+        assert missing == [], (f.name, missing)
