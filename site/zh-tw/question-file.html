@@ -86,7 +86,7 @@ questions:
 
     <div class="key" id="title">
       <h3><code>title</code></h3>
-      <p>活動或演講的名稱，顯示在標題頁和每個手機頁面的最上方。</p>
+      <p>活動或演講的名稱，顯示在標題頁，以及手機在等第一題時的第一個畫面；題目頁面則顯示該題自己的標題。</p>
       <p class="vals"><b>必填。</b>文字，1 到 200 字。</p>
 <pre><code>title: "我的演講"</code></pre>
       <ul class="msgs">
@@ -139,7 +139,7 @@ questions:
 
     <div class="key" id="theme">
       <h3><code>theme</code></h3>
-      <p>用你活動的顏色、字體風格和 logo，投影畫面和每支手機都看得到。版面不會改變；沒有 <code>theme:</code> 就是標準外觀。裡面每一項都是選填。</p>
+      <p>用你活動的顏色、字體風格和 logo，投影畫面和每支手機都看得到。版面不會改變；沒有 <code>theme:</code> 就是標準外觀。裡面每一項都是選填。只寫空的 <code>theme:</code>，或只寫 <code>logo:</code>，顏色仍是標準外觀。</p>
 <pre><code>theme:
   accent: "#6b3a5b"        # 按鈕、長條、即時標記、強調色
   background: "#fbf8f3"    # 頁面背景
@@ -157,8 +157,8 @@ questions:
       </table>
       </div>
       <p>顏色一定要加引號：沒有引號的話，YAML 會把 <code>#</code> 後面的內容當成註解。也不接受 <code>navy</code> 這類顏色名稱。</p>
-       <p><b>logo 顯示的位置。</b>標題頁的標題上方（最高 120 px、最寬 360 px；具名檔案為 72 px 高，好留空間給來賓名字）；其他講者畫面的右上角，緊鄰場次代碼，小小的一個（最高 40 px、最寬 160 px）；手機頁面則置中顯示在最上方（最高 36 px、最寬為頁面寬度的 60%）。太寬的 logo 會自動縮小以符合。每支手機在整場活動中只下載一次 logo。</p>
-       <p><b>永遠不會改變的東西。</b>版面配置、答對的綠色、錯誤與警告的顏色，還有 QR code：它一律維持白底黑字，讓每支相機都讀得到。</p>
+      <p><b>logo 顯示的位置。</b>標題頁的標題上方（最高 120 px、最寬 360 px；具名檔案為 72 px 高，好留空間給來賓名字）；其他講者畫面的右上角，緊鄰場次代碼，小小的一個（最高 40 px、最寬 160 px）；手機頁面則置中顯示在最上方（最高 36 px、最寬為頁面寬度的 60%）。太寬的 logo 會自動縮小以符合。每支手機在整場活動中只下載一次 logo。</p>
+      <p><b>永遠不會改變的東西。</b>版面配置、答對的綠色、錯誤與警告的顏色，還有 QR code：它一律維持白底黑字，讓每支相機都讀得到。</p>
       <p>顏色只會出現警告，不會變成錯誤：你寫什麼就用什麼，只是太難閱讀時會提醒你。穩當的選擇：明顯偏淺的背景、深色文字（或不寫 <code>text</code>），再搭配深藍、靛藍、梅紫或藏青這類深色強調色；這些在任何檔案裡都不會有警告。深青、深綠、深棕和金棕色用在一般投票和演講沒問題，但在有 <code>answer:</code> 的檔案裡會被警告，因為它們看起來像答對的綠色或錯誤的紅色。</p>
       <p><b>錯誤</b>（檔案無法載入）：</p>
       <ul class="msgs">
@@ -170,7 +170,7 @@ questions:
         <li><code>theme: logo file not found: …</code> 和 <code>theme: logo is not a file: …</code></li>
         <li><code>theme: logo is 1500 KB; at most 1 MB</code></li>
       </ul>
-      <p><b>警告</b>（程式照常啟動）：</p>
+      <p><b>警告</b>（程式照常啟動）。數字是 WCAG 對比度：</p>
       <ul class="msgs">
         <li><code>theme: text on background is 2.1:1, hard to read (aim for 4.5:1)</code></li>
         <li><code>theme: accent on background is 2.1:1, bars and buttons fade (aim for 3:1)</code></li>
@@ -322,8 +322,8 @@ answer: 1            # 或：answer: "巴黎"</code></pre>
       <p class="vals"><b>選填，選擇題和文字題。</b>有三種寫法：</p>
       <ul>
         <li><code>20</code>：作答秒數，5 到 600 的整數。你按下開始，倒數到零就自動停止。</li>
-        <li><code>[5, 20]</code>：<b>快問快答。</b>先是閱讀秒數（0 到 60），再是作答秒數（5 到 600）。下一步的按鈕會寫「快問快答」；先顯示題目讓大家閱讀，然後自動開放作答、自動停止。按「清除投票」會從閱讀倒數重新開始這一題。</li>
-        <li><code>[0, 20]</code>：<b>搶答</b>，也就是不給閱讀時間的快問快答。下一步的按鈕會寫「搶答」，讓你能在大家看到題目之前先預告，按下後立刻開放作答。</li>
+        <li><code>[5, 20]</code>：<b>快問快答。</b>先是閱讀秒數（0 到 60），再是作答秒數（5 到 600）。「下一題」按鈕會寫「下一題：快問快答」；先顯示題目讓大家閱讀，然後自動開放作答、自動停止。按「清除投票」會從閱讀倒數重新開始這一題。</li>
+        <li><code>[0, 20]</code>：<b>搶答</b>，也就是不給閱讀時間的快問快答。「下一題」按鈕會寫「下一題：搶答」，讓你能在大家看到題目之前先預告，按下後立刻開放作答。</li>
       </ul>
 <pre><code>time_limit: 20          # 20 秒內作答
 time_limit: [5, 20]     # 先讀 5 秒，再作答 20 秒
@@ -332,7 +332,7 @@ time_limit: [0, 20]     # 搶答</code></pre>
         <li><code>question 'x': time_limit must be a whole number of seconds from 5 to 600</code></li>
         <li><code>question 'x': time_limit must be one number (seconds to answer, 5 to 600) or two: [seconds to read, 0 to 60, seconds to answer, 5 to 600]</code></li>
         <li><code>question 'x': time_limit is not allowed on a scoreboard</code></li>
-        <li>警告：<code>question 'x': time_limit [0, 5] opens voting the moment you press Next; phones may arrive 1-3 s late, so guests get less time to answer</code>（作答時間少於 10 秒時才會出現）</li>
+        <li>警告：<code>question 'x': time_limit [0, 5] opens voting the moment you press Next; phones may arrive 1-3 s late, so guests get less time to answer</code>（只有搶答 <code>[0, n]</code> 且作答秒數 n 少於 10 秒時才會出現）</li>
       </ul>
     </div>
 
@@ -357,7 +357,7 @@ sort_answers: "最實用的排最前面"</code></pre>
       <tr><th>檔案</th><th>適合</th></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample.zh-TW.yaml">sample.zh-TW.yaml</a></td><td>演講或課堂：選擇題和文字雲。</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-party.zh-TW.yaml">sample-party.zh-TW.yaml</a></td><td>派對遊戲：來賓名字、排行榜和主題外觀。</td></tr>
-      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.zh-TW.yaml">sample-quiz.zh-TW.yaml</a></td><td>匿名小測驗：選擇題加上 <code>answer:</code>。</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.zh-TW.yaml">sample-quiz.zh-TW.yaml</a></td><td>匿名小測驗：選擇題加上 <code>answer:</code>，並有主題外觀（沒有 logo）。</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-pop-culture.zh-TW.yaml">sample-pop-culture.zh-TW.yaml</a></td><td>快節奏的問答之夜：每一題都是快問快答或搶答。</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-math.zh-TW.yaml">sample-math.zh-TW.yaml</a></td><td>數學測驗，用 <code>math: true</code> 顯示數學式。</td></tr>
     </table>

@@ -85,7 +85,7 @@ questions:
 
     <div class="key" id="title">
       <h3><code>title</code></h3>
-      <p>The name of the talk or game. It shows on the title page and at the top of every phone page.</p>
+      <p>The name of the talk or game. It shows on the title page and on the phones' first page while people wait for the first question. Question pages show the question's own title.</p>
       <p class="vals"><b>Required.</b> Text, 1 to 200 characters.</p>
 <pre><code>title: "My talk"</code></pre>
       <ul class="msgs">
@@ -138,7 +138,7 @@ questions:
 
     <div class="key" id="theme">
       <h3><code>theme</code></h3>
-      <p>Your event's colors, a font style and a logo, on the projector and on every phone. The layout never changes, and a file without <code>theme:</code> looks like the standard version. Every key inside it is optional.</p>
+      <p>Your event's colors, a font style and a logo, on the projector and on every phone. The layout never changes, and a file without <code>theme:</code> looks like the standard version. Every key inside it is optional. An empty <code>theme:</code>, or one with only <code>logo:</code>, keeps the standard colors.</p>
 <pre><code>theme:
   accent: "#6b3a5b"        # buttons, bars, live markers, highlights
   background: "#fbf8f3"    # page background
@@ -169,7 +169,7 @@ questions:
         <li><code>theme: logo file not found: …</code> and <code>theme: logo is not a file: …</code></li>
         <li><code>theme: logo is 1500 KB; at most 1 MB</code></li>
       </ul>
-      <p><b>Warnings</b> (simple-ars starts anyway):</p>
+      <p><b>Warnings</b> (simple-ars starts anyway). The numbers are WCAG contrast ratios:</p>
       <ul class="msgs">
         <li><code>theme: text on background is 2.1:1, hard to read (aim for 4.5:1)</code></li>
         <li><code>theme: accent on background is 2.1:1, bars and buttons fade (aim for 3:1)</code></li>
@@ -321,8 +321,8 @@ answer: 1            # or: answer: "Paris"</code></pre>
       <p class="vals"><b>Optional, <code>choice</code> and <code>text</code>.</b> Three forms:</p>
       <ul>
         <li><code>20</code>: a whole number of seconds to answer, 5 to 600. You press Start, and voting stops at zero.</li>
-        <li><code>[5, 20]</code>: <b>quick-fire.</b> Seconds to read (0 to 60), then seconds to answer (5 to 600). The Next button says "Quick-fire"; the question shows for the reading time, then voting opens and stops by itself. Clear Vote runs the question again from the reading time.</li>
-        <li><code>[0, 20]</code>: a <b>speed round</b>, quick-fire with no reading time. The Next button says "Speed round", so you can announce it before anyone sees the question, and voting opens at once.</li>
+        <li><code>[5, 20]</code>: <b>quick-fire.</b> Seconds to read (0 to 60), then seconds to answer (5 to 600). The Next button reads "Next: Quick-fire"; the question shows for the reading time, then voting opens and stops by itself. Clear Vote runs the question again from the reading time.</li>
+        <li><code>[0, 20]</code>: a <b>speed round</b>, quick-fire with no reading time. The Next button reads "Next: Speed round", so you can announce it before anyone sees the question, and voting opens at once.</li>
       </ul>
 <pre><code>time_limit: 20          # answer in 20 s
 time_limit: [5, 20]     # read 5 s, then answer 20 s
@@ -331,7 +331,7 @@ time_limit: [0, 20]     # speed round</code></pre>
         <li><code>question 'x': time_limit must be a whole number of seconds from 5 to 600</code></li>
         <li><code>question 'x': time_limit must be one number (seconds to answer, 5 to 600) or two: [seconds to read, 0 to 60, seconds to answer, 5 to 600]</code></li>
         <li><code>question 'x': time_limit is not allowed on a scoreboard</code></li>
-        <li>Warning: <code>question 'x': time_limit [0, 5] opens voting the moment you press Next; phones may arrive 1-3 s late, so guests get less time to answer</code> (shown when the answer time is under 10 seconds)</li>
+        <li>Warning: <code>question 'x': time_limit [0, 5] opens voting the moment you press Next; phones may arrive 1-3 s late, so guests get less time to answer</code> (only for a speed round, <code>[0, n]</code>, with an answer time n under 10 seconds)</li>
       </ul>
     </div>
 
@@ -356,7 +356,7 @@ sort_answers: "most practical first"</code></pre>
       <tr><th>File</th><th>For</th></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample.yaml">sample.yaml</a></td><td>A talk or class: choice questions and word clouds.</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-party.yaml">sample-party.yaml</a></td><td>A party game: guest names, scoreboards and a theme.</td></tr>
-      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.yaml">sample-quiz.yaml</a></td><td>An anonymous quiz: <code>answer:</code> on choice questions.</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.yaml">sample-quiz.yaml</a></td><td>An anonymous quiz: <code>answer:</code> on choice questions, with a theme (no logo).</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-pop-culture.yaml">sample-pop-culture.yaml</a></td><td>A fast quiz night where every question is quick-fire or a speed round.</td></tr>
       <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-math.yaml">sample-math.yaml</a></td><td>A math quiz with <code>math: true</code> formulas.</td></tr>
     </table>
