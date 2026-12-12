@@ -145,10 +145,8 @@ Worker prompt:
 > `<WORKDIR>/questions/` and run
 > `<WORKDIR>/venv/bin/simple-ars --check` on it
 > until OK with no warnings; 2) import the set into the space via
-> its `importset` action with JSON `{name, subtitle, code, language,
-> audience, theme, questions:[{slug, type, title, subtitle, options,
-> answer (0-based or null), hideResults, sortAnswers, readTimeSec,
-> timeLimitSec}]}`; 3) POST `http://127.0.0.1:<RELAY_PORT>/ai/status` with
+> its `importset` action with `{"yaml": "<full YAML text>"}` (the
+> same YAML-only contract as manual import; no JSON import); 3) POST `http://127.0.0.1:<RELAY_PORT>/ai/status` with
 > `{"state":"done","set_name":"<name>","question_count":<n>}`. On
 > failure POST `{"state":"error","error":"<reason>"}`. Then notify
 > the teacher in chat briefly: set name, question count, and that it

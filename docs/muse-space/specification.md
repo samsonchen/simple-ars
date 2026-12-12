@@ -188,7 +188,7 @@ Tunnel session:
 | Action | Args | Behavior / returns |
 |---|---|---|
 | `tunnelstartsession` | `{setId}` | Loads set, POSTs relay `/tunnel/request` (payload §3). Returns starting status |
-| `tunnelstatus` | — | GET relay `/tunnel/status`, normalized for UI (state, title, code, presenter/audience URLs, aiReady, startedAt, expiresAt, export/report paths, error, logTail) |
+| `tunnelstatus` | — | GET relay `/tunnel/status`, normalized for UI (state, title, code, presenter/audience URLs, aiReady, startedAt, expiresAt, export/report paths, error, logTail; may also include `qrSvg` fetched from relay `/tunnel/qr`, so no separate QR action is required) |
 | `tunnelstopsession` | — | POST relay `/tunnel/stop` |
 | `tunnelsendfiles` | — | POST relay `/tunnel/send-files`; ok → success copy says to check the **main chat** (en: "Sent — check your main chat"; zh-TW: 「已傳送，請到主聊天室查看」); 404 → no files yet |
 
@@ -293,7 +293,7 @@ or `{ "action": "stop", "requested_at": ... }`.
 
 **Empty / no-vote sessions are normal, not an error:** a session
 with no recorded votes produces the CSV zip only — `report: null`
-plus `report_skipped_reason` (e.g. `"no votes recorded"`) in both
+plus a human-readable `report_skipped_reason` (short string or full sentence, e.g. `"no votes recorded"`) in both
 status and notify. The send-files message must say that plainly
 (en: "No votes were recorded, so there is no report PDF — here is
 the CSV zip"; zh-TW: 「這場沒有投票紀錄，因此沒有結案報告 PDF，
