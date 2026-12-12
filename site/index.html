@@ -18,6 +18,7 @@
       <a class="sec" href="#types">Question types</a>
       <a class="sec" href="#start">Quick start</a>
       <a class="sec" href="#make-ars-questions">Make questions</a>
+      <a class="sec" href="#question-file">Question file</a>
       <a class="sec" href="#presenter">Presenter</a>
       <a class="sec" href="#audience">Audience</a>
       <a class="sec" href="#party">Party games</a>
@@ -76,6 +77,8 @@
       <li><b>Quick-fire</b><code>time_limit: [5, 20]</code>. The Next button says "Quick-fire". Everyone reads for 5 seconds, then voting opens and stops by itself after 20.</li>
       <li><b>Speed round</b><code>time_limit: [0, 20]</code>. The Next button says "Speed round", so you can announce it before anyone sees the question. Voting opens at once: a race.</li>
     </ul>
+    <h3>Math formulas</h3>
+    <p>Add <code>math: true</code> at the top of the file and write LaTeX between <code>$...$</code> in titles, subtitles and options, for example <code>'What is $\int_0^2 3x^2\,dx$ ?'</code>. Formulas show as real math on the projector, on phones and in the report, inside the sentence. The audience never types formulas. See <a href="question-file.html#math-details">Math formulas</a> in the reference.</p>
   </section>
 
   <section id="start">
@@ -196,7 +199,27 @@ Claude: Saved and checked:
       </ul>
       <p class="note">Upload steps from Claude's help page <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>. On a Team or Enterprise plan, an owner may need to allow skills first.</p>
     </div>
-    <p>Writing or editing a file by hand? <a href="question-file.html">The question file reference</a> explains every key, with examples and the messages <code>--check</code> prints.</p>
+  </section>
+
+  <section id="question-file">
+    <h2>The question file</h2>
+    <p class="sub">Each talk, party game or quiz is one YAML text file in the <code>questions/</code> folder. Claude can write it for you, or you can copy a sample and edit it. Every key it can use, explained in plain words, is on one page.</p>
+    <div class="cta">
+      <a class="btn primary" href="question-file.html">Question file reference</a>
+    </div>
+<pre><code>title: "Calculus check"
+code: "0314"            # the session code, in quotes
+language: en            # en | zh-TW | bilingual
+math: true              # $...$ is a LaTeX formula
+
+questions:
+  - id: limit
+    type: choice
+    title: 'What is $\lim_{x\to 2}\frac{x^2-4}{x-2}$ ?'
+    options: ['$0$', '$2$', '$4$']
+    answer: 3           # makes it a quiz question
+    time_limit: 30      # seconds to answer</code></pre>
+    <p>Check a file without starting anything: <code>uv run simple-ars --check questions/my-file.yaml</code>. It prints an <code>OK:</code> line, or what is wrong and where.</p>
   </section>
 
   <section id="theme">

@@ -18,6 +18,7 @@
       <a class="sec" href="#types">題型</a>
       <a class="sec" href="#start">快速開始</a>
       <a class="sec" href="#make-ars-questions">用 Claude 出題</a>
+      <a class="sec" href="#question-file">題目檔</a>
       <a class="sec" href="#presenter">講者畫面</a>
       <a class="sec" href="#audience">聽眾畫面</a>
       <a class="sec" href="#party">派對遊戲</a>
@@ -76,6 +77,8 @@
       <li><b>快問快答</b><code>time_limit: [5, 20]</code>。「下一題」按鈕會顯示「快問快答」。大家先閱讀 5 秒，接著自動開放作答，20 秒後自動停止。</li>
       <li><b>搶答</b><code>time_limit: [0, 20]</code>。「下一題」按鈕會顯示「搶答」，你可以在大家看到題目前先預告。按下後立刻開放作答，比誰最快。</li>
     </ul>
+    <h3>數學式</h3>
+    <p>在題目檔最上面加上 <code>math: true</code>，再把 LaTeX 寫在標題、副標題和選項的 <code>$...$</code> 之間，例如 <code>'計算 $\int_0^2 3x^2\,dx$ 的值'</code>。投影畫面、手機和報告都會在句子裡顯示成真正的數學式。聽眾不需要輸入數學式。詳見設定說明的<a href="question-file.html#math-details">數學式</a>。</p>
   </section>
 
   <section id="start">
@@ -195,7 +198,27 @@ Claude：已存檔並檢查：
       </ul>
       <p class="note">上傳步驟參考 Claude 說明頁面 <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>（英文）。Team 或 Enterprise 方案可能要先請管理者開放 skill。選單名稱依 Claude 介面語言而不同。</p>
     </div>
-    <p>想自己寫或修改題目檔？<a href="question-file.html">題目檔設定說明</a>會逐項解釋每個設定，附上範例和 <code>--check</code> 的訊息。</p>
+  </section>
+
+  <section id="question-file">
+    <h2>題目檔</h2>
+    <p class="sub">每一場演講、派對遊戲或測驗，就是 <code>questions/</code> 資料夾裡的一個 YAML 文字檔。可以請 Claude 幫你寫，也可以複製一份範例來改。它能用的每一個設定，都用白話寫在同一頁。</p>
+    <div class="cta">
+      <a class="btn primary" href="question-file.html">題目檔設定說明</a>
+    </div>
+<pre><code>title: "微積分小測驗"
+code: "0314"            # 場次代碼，一定要加引號
+language: zh-TW         # en | zh-TW | bilingual
+math: true              # $...$ 是 LaTeX 數學式
+
+questions:
+  - id: limit
+    type: choice
+    title: '極限 $\lim_{x\to 2}\frac{x^2-4}{x-2}$ 的值為何？'
+    options: ['$0$', '$2$', '$4$']
+    answer: 3           # 寫了就是測驗題
+    time_limit: 30      # 作答秒數</code></pre>
+    <p>不啟動、只檢查檔案：<code>uv run simple-ars --check questions/my-file.yaml</code>。沒問題時會印出一行 <code>OK:</code>，有問題就列出錯在哪裡。</p>
   </section>
 
   <section id="theme">
