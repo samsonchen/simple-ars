@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from .grouping import GroupingError, clean_label, parse_output
+from .mathtext import to_mathml
 from .questions import QuestionFileError, load_questions
 from .storage import now_iso
 
@@ -192,6 +193,7 @@ class Run:
     first_vote: str | None
     last_stop: str | None
     ai: str | None  # the AI CLI the run used for grouping ("claude" / "antigravity"), if any
+    rich: dict[str, list] = field(default_factory=dict)  # `math: true` files: question-file text -> segments
 
 
 def _read_csv(path: Path) -> list[dict]:
@@ -335,6 +337,7 @@ def load_run(run_dir: str | Path) -> Run:
         first_vote=min((v["at"] for v in votes), default=None),
         last_stop=max(stops, default=None),
         ai=ai,
+        rich=qfile.rich if qfile else {},
     )
 
 
@@ -449,6 +452,7 @@ def E(s: Any) -> str:
 CSS = """
 @page { size: A4; margin: 16mm 15mm; }
 * { box-sizing: border-box; }
+math { font-size: 1.1em; }
 body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei",
   "Noto Sans CJK TC", "Noto Sans TC", sans-serif; color: #191919; font-size: 10pt; line-height: 1.45; margin: 0; }
 h1 { font-size: 28pt; margin: 4mm 0 1mm; letter-spacing: -0.5px; }
@@ -514,14 +518,22 @@ def _hm(s: str | None) -> str:
     return t.strftime("%H:%M") if t else ""
 
 
-def _bars(rows: list[tuple[str, int]], total: int, pct: bool = True) -> str:
+def R(run: Run, text: str) -> str:
+    """Escaped HTML for question-file text; formulas as MathML when the question file has `math: true`."""
+    segs = run.rich.get(text)
+    if not segs:
+        return E(text)
+    return "".join(to_mathml(x["m"]) if "m" in x else E(x["t"]) for x in segs)
+
+
+def _bars(rows: list[tuple[str, int]], total: int, pct: bool = True, esc: Callable[[str], str] | None = None) -> str:
     if not rows:
         return ""
     top = max([v for _, v in rows] + [1])
     out = ['<table class="bars">']
     for label, v in rows:
         p = f' <span class="pct">{100 * v / total:.0f}%</span>' if pct and total else ""
-        out.append(f'<tr><td class="lab">{E(label)}</td><td class="bar"><div class="fill" '
+        out.append(f'<tr><td class="lab">{(esc or E)(label)}</td><td class="bar"><div class="fill" '
                    f'style="width:{84 * v / top:.1f}%"></div><span class="val">{v}{p}</span></td></tr>')
     out.append("</table>")
     return "".join(out)
@@ -539,7 +551,7 @@ def _by_name_section(run: Run) -> str:
     for r in run.rounds:
         if not r.by_name:
             continue
-        h.append(f'<h3><span class="qn">{E(r.label)}</span> {E(r.title)}</h3><table class="names"><thead><tr>'
+        h.append(f'<h3><span class="qn">{E(r.label)}</span> {R(run, r.title)}</h3><table class="names"><thead><tr>'
                  f'<th>{E(tr("col_name", lang))}</th><th>{E(tr("col_answer", lang))}</th>'
                  f'<th>{E(tr("col_correct", lang))}</th><th class="num">{E(tr("col_time", lang))}</th>'
                  '</tr></thead><tbody>')
@@ -547,7 +559,8 @@ def _by_name_section(run: Run) -> str:
             ok = tr(a["correct"], lang) if a["correct"] in ("yes", "no") else "–"
             hid = f' <span class="hid">({E(tr("hidden", lang))})</span>' if a["hidden"] else ""
             secs = f'{a["seconds"]:.2f}' if a["seconds"] is not None else "–"
-            h.append(f'<tr><td>{E(a["name"])}</td><td>{E(a["answer"])}{hid}</td>'
+            ans = R(run, a["answer"]) if r.type == "choice" else E(a["answer"])
+            h.append(f'<tr><td>{E(a["name"])}</td><td>{ans}{hid}</td>'
                      f'<td class="{E(a["correct"])}">{E(ok)}</td><td class="num">{secs}</td></tr>')
         h.append("</tbody></table>")
     h.append("</section>")
@@ -569,12 +582,17 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
         first = _t(run.first_vote)
         when = tr("voting_from", lang, a=_hm(run.first_vote), b=_hm(run.last_stop),
                   d=first.strftime("%Y-%m-%d") if first else "") + " "
-    ov_rows = [(f"{r.label}  {r.title[:58]}{'…' if len(r.title) > 58 else ''}", r.total) for r in run.rounds]
+    if run.rich:  # math files: the whole title, so no formula is cut in half
+        ov_rows = [(f"{E(r.label)}  {R(run, r.title)}", r.total) for r in run.rounds]
+        ov_esc = lambda html: html  # noqa: E731 - already escaped
+    else:
+        ov_rows = [(f"{r.label}  {r.title[:58]}{'…' if len(r.title) > 58 else ''}", r.total) for r in run.rounds]
+        ov_esc = E
     parts.append(
         '<section class="cover">'
         f'<div class="kicker">{E(tr("kicker", lang))}</div>'
-        f"<h1>{E(run.title)}</h1>"
-        + (f'<p class="sub">{E(run.subtitle)}</p>' if run.subtitle else "")
+        f"<h1>{R(run, run.title)}</h1>"
+        + (f'<p class="sub">{R(run, run.subtitle)}</p>' if run.subtitle else "")
         + '<div class="tiles">'
         f'<div class="tile"><b>{len(run.rounds)}</b><span>{E(tr("questions_asked", lang))}</span></div>'
         f'<div class="tile"><b>{run.responses}</b><span>{E(tr("responses_total", lang))}</span></div>'
@@ -585,15 +603,15 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
         f'<p class="note">{E(when + tr("phones_note", lang, ids=run.device_ids, merged=run.devices_merged))}</p>'
         + (f'<h2>{E(tr("ai_summary", lang))}</h2>{_summary_block(summary["overall"], by)}'
            if summary.get("overall") else "")
-        + f'<h2>{E(tr("per_question", lang))}</h2>{_bars(ov_rows, 0, pct=False)}'
+        + f'<h2>{E(tr("per_question", lang))}</h2>{_bars(ov_rows, 0, pct=False, esc=ov_esc)}'
         "</section>"
     )
 
     for qid, r in zip(summary_ids(run), run.rounds):
         h = [f'<section class="q"><div class="qn">{E(r.label)} · {E(tr(r.type if r.type == "choice" else "text", lang))}</div>'
-             f"<h2>{E(r.title)}</h2>"]
+             f"<h2>{R(run, r.title)}</h2>"]
         if r.subtitle:
-            h.append(f'<p class="zh">{E(r.subtitle)}</p>')
+            h.append(f'<p class="zh">{R(run, r.subtitle)}</p>')
         start, stop = _t(r.started_at), _t(r.stopped_at)
         dur = ""
         if start and stop:
@@ -605,7 +623,7 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
         if r.total == 0:
             h.append(f'<p class="rest">{E(tr("no_answers", lang))}</p>')
         elif r.type == "choice":
-            h.append(_bars(list(zip(r.options, r.counts)), r.total))
+            h.append(_bars(list(zip(r.options, r.counts)), r.total, esc=lambda t: R(run, t)))
         else:
             rows = [(t["label"], t["count"]) for t in r.terms if not t["hidden"]]
             if rows:

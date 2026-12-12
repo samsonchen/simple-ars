@@ -321,3 +321,54 @@ def test_named_run_ends_with_a_table_of_answers_by_name(named_run_dir):
 
 def test_unnamed_run_has_no_table_of_answers_by_name(run_dir):
     assert "Answers by name" not in report.render_html(report.load_run(run_dir))
+
+
+# ---- math: true (decisions.md Q41) ----------------------------------------------------------------
+
+MATH_QUESTIONS = r"""
+title: 'Calculus $\int$ check'
+language: en
+math: true
+questions:
+  - id: lim
+    type: choice
+    title: 'Find $\lim_{x\to 2}\frac{x^2-4}{x-2}$ please'
+    subtitle: 'Hint: $x \ne 2$'
+    options: ['$0$', '$\frac{8}{2}$', 'No <limit>']
+    answer: 2
+"""
+
+
+@pytest.fixture
+def math_run_dir(tmp_path):
+    qpath = tmp_path / "calc.yaml"
+    qpath.write_text(MATH_QUESTIONS, encoding="utf-8")
+    qfile, _ = load_questions(qpath)
+    d = tmp_path / "runs" / "20261212-100000"
+    storage = RunStorage(d)
+    e = Engine(qfile, run_secret=b"s" * 32, presenter_key="k" * 24, sink=storage, question_file=str(qpath))
+    e.public_url = "http://test.local"
+    e.start()
+    e.action("next", None)
+    sid = e.session.id
+    e.action("start", sid)
+    e.vote(qfile.questions[0], device_id="d1", session_id=sid, option=1, ip="10.0.0.1")
+    e.action("stop", sid)
+    e.shutdown()
+    storage.close()
+    return d
+
+
+def test_report_draws_math(math_run_dir):
+    doc = report.render_html(report.load_run(math_run_dir))
+    assert "<h1>Calculus <math" in doc
+    assert "<h2>Find <math" in doc and "</math> please</h2>" in doc
+    assert "Hint: <math" in doc
+    assert '<td class="lab"><math' in doc and "<mfrac>" in doc
+    assert "No &lt;limit&gt;" in doc  # plain option text is still escaped
+    assert "\\lim" not in doc  # the overview line shows the formula too, not raw LaTeX
+
+
+def test_report_without_math_has_no_math(run_dir):
+    doc = report.render_html(report.load_run(run_dir))
+    assert "<math" not in doc
