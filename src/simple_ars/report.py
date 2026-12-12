@@ -115,9 +115,19 @@ TEXT = {
     "no_answers": ("No responses.", "沒有回應。"),
     "option": ("Option {n}", "選項 {n}"),
     "minutes": ("{d} min", "{d} 分鐘"),
+    "by_name": ("Answers by name", "各來賓的回答"),
+    "by_name_note": ("Every guest's answer to each question, fastest first. Time is counted from the moment "
+                     "voting opened.", "每位來賓在每一題的回答，最快的排在最前面。時間從開放投票那一刻算起。"),
+    "col_name": ("Name", "名字"),
+    "col_answer": ("Answer", "回答"),
+    "col_correct": ("Correct?", "答對了嗎"),
+    "col_time": ("Time (s)", "時間（秒）"),
+    "yes": ("Correct", "答對"),
+    "no": ("Wrong", "答錯"),
+    "hidden": ("hidden", "已隱藏"),
 }
 # Sentences: bilingual puts the Chinese on its own line instead of after " / ".
-LONG = {"phones_note", "ai_written", "voting_from", "picks", "no_answers", "meta"}
+LONG = {"by_name_note", "phones_note", "ai_written", "voting_from", "picks", "no_answers", "meta"}
 LANGUAGES = ("en", "zh-TW", "bilingual")
 
 
@@ -166,6 +176,7 @@ class Round:
     answers: list[dict] = field(default_factory=list)   # {"text", "term", "hidden", "rank"}, in report order
     picked: int = 0
     brief: str = ""
+    by_name: list[dict] = field(default_factory=list)  # named runs: {"name", "answer", "correct", "seconds", "hidden"}
 
 
 @dataclass
@@ -226,6 +237,20 @@ def _merged_devices(votes: list[dict]) -> int:
         for other in ds[1:]:
             parent[find(other)] = find(ds[0])
     return len({find(d) for d in ids})
+
+
+def _by_name(rows: list[dict]) -> list[dict]:
+    """One round's answers from guests with a name (named runs), fastest first."""
+    def secs(a: dict) -> float | None:
+        try:
+            return float(a.get("seconds") or "")
+        except ValueError:
+            return None
+    out = [{"name": a["name"], "answer": a["answer"], "correct": a.get("correct") or "", "seconds": secs(a),
+            "hidden": bool(a.get("hidden"))}
+           for a in rows if a.get("name")]
+    out.sort(key=lambda a: (a["seconds"] is None, a["seconds"] or 0.0))
+    return out
 
 
 def load_run(run_dir: str | Path) -> Run:
@@ -292,6 +317,7 @@ def load_run(run_dir: str | Path) -> Run:
             rows.sort(key=lambda a: (a.get("rank", "") == "", int(a["rank"]) if a.get("rank") else 0, a.get("at", "")))
             r.answers = [{"text": a["answer"], "term": a.get("term", ""), "hidden": a.get("hidden", ""),
                           "rank": int(a["rank"]) if a.get("rank") else None} for a in rows]
+        r.by_name = _by_name(answers_by_session.get(str(sid), []))
         rounds.append(r)
     for r in rounds:  # label repeats: "Q3 (round 2)"
         if asked[r.question_id] > 1:
@@ -461,6 +487,18 @@ ol.answers li.pick { background: #e9f2fc; font-weight: 600; }
 .sw { display: inline-block; width: 3mm; height: 3mm; background: #e9f2fc; border: 1px solid #b9d4f3;
   vertical-align: middle; }
 .hid { font-size: 8.5pt; color: #888; }
+section.names h3 { break-after: avoid; }
+table.names { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9pt; margin-bottom: 2mm; }
+table.names th { text-align: left; color: #666; font-weight: 600; font-size: 8.5pt;
+  border-bottom: 1px solid #ccc; padding: 1mm 1.5mm; }
+table.names td { border-bottom: 1px solid #f0f0f0; padding: 0.8mm 1.5mm; vertical-align: top; }
+table.names tr { break-inside: avoid; }
+table.names th:first-child { width: 30%; }
+table.names th:nth-child(3) { width: 16%; }
+table.names td { overflow-wrap: anywhere; }
+table.names .num { text-align: right; font-variant-numeric: tabular-nums; width: 18mm; }
+table.names td.yes { color: #1a7f37; font-weight: 600; }
+table.names td.no { color: #c4302b; }
 """
 
 
@@ -492,6 +530,28 @@ def _bars(rows: list[tuple[str, int]], total: int, pct: bool = True) -> str:
 def _summary_block(text: str, by: str) -> str:
     paras = "".join(f"<p>{E(p)}</p>" for p in text.split("\n") if p.strip())
     return f'<div class="summary">{paras}<p class="by">{E(by)}</p></div>'
+
+
+def _by_name_section(run: Run) -> str:
+    lang = run.language
+    h = [f'<section class="q names"><h2>{E(tr("by_name", lang))}</h2>'
+         f'<p class="meta">{E(tr("by_name_note", lang))}</p>']
+    for r in run.rounds:
+        if not r.by_name:
+            continue
+        h.append(f'<h3><span class="qn">{E(r.label)}</span> {E(r.title)}</h3><table class="names"><thead><tr>'
+                 f'<th>{E(tr("col_name", lang))}</th><th>{E(tr("col_answer", lang))}</th>'
+                 f'<th>{E(tr("col_correct", lang))}</th><th class="num">{E(tr("col_time", lang))}</th>'
+                 '</tr></thead><tbody>')
+        for a in r.by_name:
+            ok = tr(a["correct"], lang) if a["correct"] in ("yes", "no") else "–"
+            hid = f' <span class="hid">({E(tr("hidden", lang))})</span>' if a["hidden"] else ""
+            secs = f'{a["seconds"]:.2f}' if a["seconds"] is not None else "–"
+            h.append(f'<tr><td>{E(a["name"])}</td><td>{E(a["answer"])}{hid}</td>'
+                     f'<td class="{E(a["correct"])}">{E(ok)}</td><td class="num">{secs}</td></tr>')
+        h.append("</tbody></table>")
+    h.append("</section>")
+    return "".join(h)
 
 
 def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> str:
@@ -575,6 +635,9 @@ def render_html(run: Run, summary: dict | None = None, ai_label: str = "") -> st
                          + "; ".join(f'“{E(a["text"])}”' for a in by_presenter) + "</p>")
         h.append("</section>")
         parts.append("".join(h))
+
+    if any(r.by_name for r in run.rounds):
+        parts.append(_by_name_section(run))
 
     html_lang = "zh-Hant-TW" if lang == "zh-TW" else "en"  # bilingual: English first
     return (f'<!DOCTYPE html><html lang="{html_lang}"><head><meta charset="utf-8">'

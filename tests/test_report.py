@@ -255,3 +255,69 @@ def test_report_ignores_choice_rows_in_answers_csv(run_dir):
     poll, text = report.load_run(run_dir).rounds
     assert poll.counts == [0, 2] and poll.answers == []
     assert text.total == 3 and len(text.answers) == 3
+
+
+NAMED = """
+title: Party
+language: en
+audience: named
+questions:
+  - id: quiz
+    type: choice
+    title: Capital of Taiwan?
+    options: [Tainan, Taipei]
+    answer: 2
+  - id: poll
+    type: choice
+    title: Tea or coffee?
+    options: [Tea, Coffee]
+  - id: words
+    type: text
+    title: One word?
+"""
+
+
+@pytest.fixture
+def named_run_dir(tmp_path):
+    qpath = tmp_path / "party.yaml"
+    qpath.write_text(NAMED, encoding="utf-8")
+    qfile, _ = load_questions(qpath)
+    d = tmp_path / "runs" / "20261212-200000"
+    storage = RunStorage(d)
+    e = Engine(qfile, run_secret=b"s" * 32, presenter_key="k" * 24, sink=storage, question_file=str(qpath))
+    e.public_url = "http://test.local"
+    e.start()
+    e.set_name("d1", "Amy")
+    e.set_name("d2", "<b>Bo</b>")
+    e.action("next", None)
+    for i, q in enumerate(qfile.questions):
+        sid = e.session.id
+        e.action("start", sid)
+        if q.type == "choice":
+            e.vote(q, device_id="d2", session_id=sid, option=1)
+            e.vote(q, device_id="d1", session_id=sid, option=0)
+        else:
+            e.vote(q, device_id="d1", session_id=sid, text="fun")
+        e.action("stop", sid)
+        if i < len(qfile.questions) - 1:
+            e.action("next", sid)
+    e.shutdown()
+    storage.close()
+    return d
+
+
+def test_named_run_ends_with_a_table_of_answers_by_name(named_run_dir):
+    run = report.load_run(named_run_dir)
+    quiz, poll, words = run.rounds
+    assert [(a["name"], a["answer"], a["correct"]) for a in quiz.by_name] == [("<b>Bo</b>", "Taipei", "yes"),
+                                                                             ("Amy", "Tainan", "no")]
+    assert poll.by_name[0]["correct"] == "" and words.by_name[0]["answer"] == "fun"
+    doc = report.render_html(run)
+    table = doc[doc.index("Answers by name"):]
+    assert "&lt;b&gt;Bo&lt;/b&gt;" in table and "<b>Bo" not in table
+    assert table.index("Capital of Taiwan?") < table.index("Tea or coffee?") < table.index("One word?")
+    assert "Correct" in table and "Wrong" in table and "Time (s)" in table
+
+
+def test_unnamed_run_has_no_table_of_answers_by_name(run_dir):
+    assert "Answers by name" not in report.render_html(report.load_run(run_dir))

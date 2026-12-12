@@ -523,6 +523,8 @@ Enter means no. Type `y` for a report with:
 - a short AI summary of the whole talk, and one for each question, marked as AI-written;
 - each poll's results as a bar chart, and each text question's themes and every answer, in the AI's order, with its picks highlighted.
 
+In a run with guest names, the report ends with a table for each question: every guest's name, answer, whether it was right (quiz questions only) and how many seconds they took, fastest first.
+
 The report is written in the question file's `language`: `en` in English, `zh-TW` in Traditional Chinese, `bilingual` in both (headings as "English / 中文", sentences in English with the Chinese below). The AI summary follows the same setting. The run folder keeps the setting in `state.json`, so a report made later uses it even if the question file has moved or changed.
 
 The summary is one more AI call over all the answers, with Sonnet (Antigravity, or an AI API: its sort model). It usually takes 10–30 seconds, and with Antigravity up to a minute, including the safety test; a slow local model can take longer. If it fails, the report is made without it. The call is saved in `ai_calls.jsonl` like the others. If AI grouping was unavailable during the talk, the question says `Make a PDF report of this run?` and the report has no summary.
