@@ -6,7 +6,52 @@ Changes that matter to people running simple_ars. Newest first. The version is i
 
 ## Unreleased
 
-- **Math formulas in quizzes.** Add `math: true` to a question file and write LaTeX between dollar signs, e.g. `'What is $\int_0^2 3x^2\,dx$ ?'`. Formulas show as real math inside the sentence on the projector, on phones, on the landing page and in the report. `--check` reports broken LaTeX. New samples: `questions/sample-math.yaml` and `questions/sample-math.zh-TW.yaml`.
+## 1.4.0 — 2026-12-12
+
+### New
+- **Math formulas in quizzes.** Add `math: true` to a question file and write LaTeX between dollar signs, e.g. `'What is $\int_0^2 3x^2\,dx$ ?'`. Formulas show as real math inside the sentence on the projector, on phones, on the landing page and in the report. Formulas always draw one line high, and `\dfrac` draws like `\frac`.
+- `--check` reports broken LaTeX. It also catches misspelled LaTeX commands and formulas with a missing or empty part.
+- New samples: `questions/sample-math.yaml` and `questions/sample-math.zh-TW.yaml`.
+- A question-file reference page on the website, in English and Chinese, explains every key. The sample question files now have short headers that link to it.
+- Muse version: AI can now change an existing question set, as well as write a new one. You preview its suggestion, ask for more changes, then accept or reject it. Nothing is saved before you accept.
+- The website header has a Run in Muse link before Buy me a coffee.
+
+### Changed
+- On the presenter screen, option lists that would not fit (for example, 8 options with fractions) now shrink to fit.
+
+### Fixed
+- The website header no longer runs off the screen on tablets and phones.
+- The website and README now describe the Muse version correctly. The space sends you to the presenter page, and its first page shows the QR code and session code. The space shows the elapsed time and sharing links instead of a countdown.
+
+<details>
+<summary>All commits (24)</summary>
+
+- Website: the header has a Run in Muse link before Buy me a coffee, and the header no longer runs off the screen on tablets and phones (1e6d663)
+- CLAUDE.md: files under docs/muse-space are written by Muse and are not changed here (ebf2760)
+- Website and README: in the Muse version the QR code and session code are on the presenter page's first page, not in the space (47be3d5)
+- Muse version docs: the space sends you to the presenter page, whose first page shows the QR code and session code; the space shows the elapsed time and sharing links instead of a countdown (b6c1dbc)
+- Design for LaTeX math in question files (math: true, formulas drawn as MathML), with English and Chinese math sample quizzes (1c2a441)
+- Build plan for LaTeX math in question files (d92bd82)
+- Formulas: turn $...$ LaTeX in question text into MathML (new latex2mathml dependency) (1209938)
+- Question files: math: true turns on formulas; --check reports broken LaTeX (b8e02a0)
+- Phones and the presenter page get formulas as MathML data in math files (08e275c)
+- Formulas show as math on the projector, phones and the landing page (22351c3)
+- Reports show formulas from math question files (99aece0)
+- Math sample quizzes in English and Chinese; docs and the question-writing skill know math: true (8441821)
+- Muse version docs: AI can write a new question set or change an existing one; you preview its suggestion, ask for more changes, then accept or reject it, and nothing is saved before you accept (576e96a)
+- Website and README: in the Muse version AI can also change an existing question set, and you accept or reject its suggestion before anything is saved (3e5373a)
+- --check also catches misspelled LaTeX commands and formulas with a missing or empty part (0d8f7aa)
+- Formulas always draw one line high, and the presenter screen shrinks option lists that would not fit (e.g. 8 options with fractions) (55fd3ee)
+- User manual: \dfrac draws like \frac, and long option lists shrink to fit (16ac96a)
+- Design for a question-file reference page on the website, in English and Chinese, replacing the long sample headers (dd8f98e)
+- Build plan for the question-file reference page (aac3b2e)
+- Muse version: new Chinese screenshot of the space, with the AI panel that writes or changes question sets (e4ed174)
+- Website: a question-file reference page in English and Chinese, with every key explained (81061e5)
+- Sample question files: short headers that link to the question-file reference page (cd80cf2)
+- Question-file reference: logo sizes, what never changes and safe theme colors back on the page (b317bc4)
+- Question-file reference: corrections (where the talk title shows, when the short-time warning appears, button names) and a few theme details (452ffb7)
+
+</details>
 
 ## 1.3.0 — 2026-12-12
 
