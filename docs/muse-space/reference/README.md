@@ -14,7 +14,7 @@ and re-verify each assumption with the checklists in
 
 | File | Installs to | Role |
 |---|---|---|
-| `relay.py` | `~/workspace/ars-muse-space/relay/relay.py` | Relay daemon: localhost control API (8100), question-set → YAML conversion, YAML import/export (`/yaml/export`, `/yaml/import`), student QR SVG (`/tunnel/qr`, via `segno`), tunnel/AI request files. Runs in the venv (PyYAML + segno are simple-ars dependencies); no JSON import/export |
+| `relay.py` | `~/workspace/ars-muse-space/relay/relay.py` | Relay daemon: localhost control API (8100), question-set → YAML conversion, YAML import/export (`/yaml/export`, `/yaml/import`), tunnel/AI request files. Runs in the venv (PyYAML is a simple-ars dependency); no JSON import/export |
 | `ars-relay.service` | workspace copy + `/etc/systemd/system/` | systemd unit for the relay. Replace `/home/USER` with the real home |
 | `muse_ai_bridge.py` | `~/workspace/ars-muse-space/muse_ai_bridge.py` | OpenAI-compatible AI bridge (8200) queuing prompts for Muse workers; always-answer failure contract + stale-pending sweep (504) per specification.md §5 |
 | `muse-ai-bridge.service` | workspace copy + `/etc/systemd/system/` | systemd unit for the bridge. Replace `/home/USER` |
@@ -80,6 +80,8 @@ Keep these invariants whatever you change:
 8. Report + zip are delivered to the teacher's main chat under
    instance-prefixed filenames; the space copy says main chat
    (「傳到主聊天室」 / "Send to the main chat").
-9. Question-set import/export is simple-ars YAML only; the QR
-   comes from the relay `segno` endpoint — no npm QR package, no
-   external QR API.
+9. Question-set import/export is simple-ars YAML only. The space
+   never shows the student QR or join code (clickable presenter/
+   student URLs for sharing are shown as secondary links); its
+   running panel sends the teacher to the original presenter page,
+   whose first page is the joining/lobby screen.

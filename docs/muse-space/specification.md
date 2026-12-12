@@ -188,7 +188,7 @@ Tunnel session:
 | Action | Args | Behavior / returns |
 |---|---|---|
 | `tunnelstartsession` | `{setId}` | Loads set, POSTs relay `/tunnel/request` (payload §3). Returns starting status |
-| `tunnelstatus` | — | GET relay `/tunnel/status`, normalized for UI (state, title, code, presenter/audience URLs, aiReady, startedAt, expiresAt, export/report paths, error, logTail; may also include `qrSvg` fetched from relay `/tunnel/qr`, so no separate QR action is required) |
+| `tunnelstatus` | — | GET relay `/tunnel/status`, normalized for UI (state, title, presenter URL, audience/student URL, aiReady, startedAt, export/report paths, error, logTail). It must not return the join code, QR data, or expiry/countdown data to the space UI |
 | `tunnelstopsession` | — | POST relay `/tunnel/stop` |
 | `tunnelsendfiles` | — | POST relay `/tunnel/send-files`; ok → success copy says to check the **main chat** (en: "Sent — check your main chat"; zh-TW: 「已傳送，請到主聊天室查看」); 404 → no files yet |
 
@@ -207,13 +207,23 @@ UI behavior contract:
 - Poll `tunnelstatus` every ~3 s while starting/running/stopping;
   poll `aistatus` every ~3 s while generating; check both once on
   page load so an in-progress session/generation reappears.
-- Running panel: big join code, QR of audience URL, audience link,
-  presenter link (new tab), AI-ready indicator, expiry countdown,
-  stop button. Error state shows error + collapsible log tail. The
-  QR is fetched from the relay (`GET /tunnel/qr?text=<audience-url>`
-  → `{svg}`, rendered inline; see §3) — no npm QR package and no
-  external QR API/CDN. If the QR fetch fails (`svg: null`), hide
-  the QR and keep code + link; never throw.
+- Running panel: a prominent **Open presenter page** button (new
+  tab), AI-ready indicator, elapsed session time since `startedAt`
+  (whole minutes/seconds, never fractional seconds), and stop
+  button. Never show an expiry countdown: free Pinggy tunnels last
+  about 60 minutes, but Pinggy Pro has no fixed session expiry, so
+  elapsed time is the one display that is correct for both. It must **not** show a
+  student QR code or join code. Below the presenter button, show
+  the clickable presenter URL and student URL as secondary text
+  links so the teacher can copy/send them to someone else. The
+  original
+  simple-ars presenter first page is the joining screen: it displays
+  the QR/code and joined audience members in real time in named sessions (anonymous sessions show just the QR and code). Duplicating
+  joining information in the space is a UX bug because the teacher
+  may stay on the launch panel and never open the presenter lobby.
+  Panel copy must direct the teacher to open the presenter page to
+  show students how to join and watch them arrive. Error state shows
+  error + collapsible log tail.
 - Running panel hint (latency expectation): AI grouping and name
   checks update in steps of ~15–35 s, and placeholder/guest names
   resolve on their own — e.g. en: "AI grouping updates every
@@ -242,7 +252,6 @@ Unauthenticated, loopback only. Errors: `{error: "..."}` with
 | `POST /tunnel/stop` | space | → `{ok: true, state: "stopping"}`. Writes request + status |
 | `GET /tunnel/status` | space | → contents of `status.json`, or `{state: "idle"}` |
 | `POST /tunnel/status` | worker | Any status object → stored verbatim to `status.json`, `{ok: true}` |
-| `GET /tunnel/qr?text=<url>` | space | → `{svg: "<svg …>"}` rendered by `segno` (already a simple-ars dependency in the relay venv). On any failure → `{svg: null}` with 200; the space hides the QR. No npm package, no external QR API |
 | `POST /yaml/export` | space | Set payload (same shape as `/tunnel/request`) → `{yaml}`; 400 `{error}` on no questions / invalid field. No auto-appended scoreboard (see §1) |
 | `POST /yaml/import` | space | `{yaml}` → `{set, warnings}` (internal camelCase shape; warnings cover unknown keys and dropped `theme.logo`); 400 `{error}` on invalid YAML/values, no partial import |
 | `POST /yaml/send` | space | `{yaml, filename}` → `{ok, filename}`; relay saves the file under `exports/` (basename only, leading dots stripped so it cannot become a hidden file, `.yaml` ensured) and writes `notify.json` with a `yaml` path so the send-files hook attaches it in the **main chat** (webview blob download does not work — see architecture) |
@@ -289,7 +298,7 @@ or `{ "action": "stop", "requested_at": ... }`.
 { "state": "error", "title": "...", "error": "tunnel launch failed",
   "log_tail": "<last ~800 chars of tunnel/session.log>" }
 ```
-`expires_at` = `started_at + 3600` for free tunnels.
+`expires_at` is internal diagnostics only (for a free tunnel, `started_at + 3600`; omit or ignore it for Pinggy Pro) and must never be displayed as a countdown. `code` may remain in this internal status file for diagnostics, but the space `tunnelstatus` action must strip it (and any QR data) before returning status to the UI; `presenter_url` and `audience_url` are returned for the clickable sharing links.
 
 **Empty / no-vote sessions are normal, not an error:** a session
 with no recorded votes produces the CSV zip only — `report: null`

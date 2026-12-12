@@ -19,8 +19,14 @@ A teacher opens one Muse space to:
   validates it with `simple-ars --check`, and imports it into the space.
 - **Start a class with one button**: the original simple-ars presenter and
   audience UIs are served to student phones through a Pinggy tunnel. The
-  space shows the join code, student QR code, presenter/audience links,
-  AI-grouping status, and tunnel expiry countdown.
+  space then directs the teacher to open the original presenter page:
+  its first page shows the student QR code/join code and the audience
+  joining in real time in named sessions (anonymous sessions show just the QR and code). The space itself must not duplicate the QR
+  or join code, or teachers may stay on the launch panel and miss the
+  presenter lobby. It shows the presenter-page button, clickable
+  presenter and student URLs (for copying/sharing), AI-grouping
+  status, and elapsed session time (not an expiry countdown, since
+  Pinggy Pro has no fixed session expiry).
 - **AI word-cloud grouping, name checks, answer sorting, and report
   summaries are done by Muse itself** — simple-ars 1.2+ `--ai openai` is
   pointed at a local bridge that routes each prompt to a Muse worker.

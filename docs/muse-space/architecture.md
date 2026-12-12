@@ -71,8 +71,8 @@ flowchart TB
 
 | Component | Where it runs | Role |
 |---|---|---|
-| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + simple-ars **YAML** import/export (via relay; no JSON import/export); AI question panel (prompt + images/PDF); tunnel panel (code, QR, links, AI status, expiry, stop, send-files). Talks only to the relay. |
-| **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML (tunnel sessions and YAML export), parses imported YAML back to the internal set shape, serves the student QR as SVG (`segno`), records tunnel/AI requests as JSON files, serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
+| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + simple-ars **YAML** import/export (via relay; no JSON import/export); AI question panel (prompt + images/PDF); tunnel panel (presenter-page button, AI status, elapsed time, stop, send-files; never QR/join code; clickable presenter/student URLs for sharing). Talks only to the relay. |
+| **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML (tunnel sessions and YAML export), parses imported YAML back to the internal set shape, records tunnel/AI requests as JSON files, and serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
 | **Hooks** (5) | Muse hook poller | Wake Muse workers: tunnel start/stop, AI grouping, AI question generation, send report files, service health/repair. |
 | **Tunnel worker** `tunnel_session.py` + `launch_tunnel.py` + `proxy_connect.py` | Muse worker process (has proxy env) | Opens Pinggy tunnel through the egress proxy, launches the engine with `--public-url`, parses presenter/audience links + code from the log, reports status to the relay. On stop: kills tunnel+engine, generates report, zips run files, requests chat delivery. |
 | **simple-ars engine** | `127.0.0.1:8000`, tunnelled | Original presenter/audience UIs and APIs. The only publicly exposed port; presenter side protected by its presenter key. |
@@ -120,17 +120,25 @@ Canonical filesystem layout (all components assume it):
    `AI grouping ready` from the engine log and POSTs
    `{state:"running", presenter_url, audience_url, code, ai_ready,
    started_at, expires_at}` to relay `/tunnel/status`.
-7. Space polls `/tunnel/status` every ~3 s and shows code, QR of the
-   audience URL, links, AI-ready indicator, and expiry countdown.
-   The QR comes from the relay (`GET /tunnel/qr?text=<audience-url>`
-   → `{svg}` via `segno`, already a simple-ars dependency; failure
-   → `svg: null`, QR hidden). No npm QR package, no external QR
-   API — both were tried/considered in test builds; the relay
-   endpoint is the proven path. Typical time to running: ~25 s.
+7. Space polls `/tunnel/status` every ~3 s. When running, it shows a
+   prominent **Open presenter page** button, AI-ready indicator, and
+   elapsed session time — never an expiry countdown, because a Pinggy
+   Pro tunnel has no fixed 60-minute expiry — and deliberately does
+   **not** show the student
+   QR code or join code. Below the presenter button it may show the
+   clickable presenter URL and student URL as plain text links, so
+   the teacher can copy/send them to someone else; these links are
+   secondary and must not replace opening the presenter lobby. The
+   QR/code display belongs on the original
+   simple-ars presenter first page, which also shows joined audience
+   members in real time in named sessions (anonymous sessions show
+   just the QR and code); duplicating joining information in the space
+   lets the teacher linger on the launch panel and miss that lobby.
+   Typical time to running: ~25 s.
 
 ### Vote + AI grouping
 
-Students join via QR/code on the original audience page; votes go
+Students join via the QR/code shown on the original presenter first page; votes go
 straight to the engine through the tunnel — no relay in the vote path,
 no polling delay. When the engine needs AI (word-cloud grouping, name
 check, `sort_answers`), it POSTs to the bridge at

@@ -16,12 +16,12 @@ egress-proxy credentials. It records requests as JSON files under
 tunnel/; Muse hooks poll those files and wake a worker agent, which
 does the privileged work and reports state back through this API.
 
-Endpoints include GET /tunnel/qr?text=<url> -> {svg} (QR SVG via segno,
-which ships with simple-ars; {svg: null} on any failure, never an error
-the space must handle) and POST /yaml/export / /yaml/import / /yaml/send converting
-between a space question set and simple-ars YAML (PyYAML, also a
-simple-ars dependency — run this with the instance venv's python, as
-ars-relay.service does). No npm QR package and no external QR API.
+Endpoints include POST /yaml/export / /yaml/import / /yaml/send converting
+between a space question set and simple-ars YAML (PyYAML, a simple-ars
+dependency — run this with the instance venv's python, as
+ars-relay.service does). The relay deliberately has no QR endpoint:
+student QR/join code belong on the original presenter first page,
+not in the Muse space.
 
 Stdlib only otherwise. Run:  python3 relay.py
 Env: RELAY_PORT (default 8100), RELAY_WORKDIR (default: parent of the
@@ -496,22 +496,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True})
             if self.path == "/tunnel/status":
                 return self._send(200, _read("status.json") or {"state": "idle"})
-            if urlparse(self.path).path == "/tunnel/qr":
-                # QR SVG for the audience URL, rendered inline by the
-                # space. segno ships with simple-ars, so no npm package
-                # and no external QR API. Any failure (missing text,
-                # segno unavailable) yields {svg: null} — never throw;
-                # the space just shows the URL without a QR.
-                text = parse_qs(urlparse(self.path).query).get("text", [""])[0]
-                svg = None
-                if text:
-                    try:
-                        import segno
-                        svg = segno.make(text, error="m").svg_inline(scale=6, border=2)
-                    except Exception as e:
-                        log("qr failed", repr(e))
-                        svg = None
-                return self._send(200, {"svg": svg})
             if self.path == "/ai/status":
                 return self._send(200, _read("ai-status.json") or {"state": "idle"})
             if self.path.startswith("/tunnel/download"):

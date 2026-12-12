@@ -20,7 +20,7 @@ build or silently time out (both happened in test builds). If an
 approval times out, report that leg as **unverified** — do not
 retry silently, work around it without saying so, or claim it
 passed. Prefer approaches that need **no new packages** (e.g. the
-relay `segno` QR endpoint instead of an npm QR package): every
+presenter-page joining screen instead of duplicating QR/code in the space): every
 install is another approval that can stall the build.
 
 ## Stage 0 — Verify platform assumptions
@@ -157,17 +157,21 @@ Create a fullstack space (name it in the UI language, e.g.
   and **YAML-only import/export** (simple-ars question-file YAML
   via relay `POST /yaml/export` / `POST /yaml/import`, plus a "Send YAML to main chat" button via `POST /yaml/send` (file attached in main chat by the send-files hook); no JSON
   import/export — internal storage/API stays JSON).
-- Start-class card + tunnel panel with 3 s status polling, QR,
-  code, links, AI-ready, expiry countdown, stop, send-files
+- Start-class card + tunnel panel with 3 s status polling, a
+  prominent Open-presenter-page button, AI-ready, elapsed session time (never an expiry countdown; Pinggy Pro has no fixed expiry),
+  stop, send-files
   button labelled for the main chat (en: "Send to the main chat";
   zh-TW: 「傳到主聊天室」; success copy tells the teacher to check
   the main chat). Running panel shows the latency hint: AI
   grouping/name checks update in ~15–35 s steps, placeholder
   names resolve on their own.
-- QR code from the relay: `GET /tunnel/qr?text=<audience-url>` →
-  `{svg}` via `segno` (already a simple-ars dependency), rendered
-  inline; `svg: null` hides the QR without throwing. **No npm QR
-  package, no external QR API/CDN.**
+- **No joining information in the space:** do not render a student
+  QR code or join code in the running panel, and do not return code
+  or QR data from `tunnelstatus`. Do show clickable presenter and
+  student URLs as secondary text links for copying/sharing. The
+  panel's job is to
+  send the teacher to the original presenter page, whose first page
+  shows the QR/code and, in named sessions, joined audience members in real time (anonymous sessions show just QR/code).
 - AI generation panel: prompt textarea, ≤4 image/PDF attachments
   with previews and size limits, generate button, status polling.
 - Relay base `http://127.0.0.1:8100` hardcoded. No settings page,
@@ -193,9 +197,9 @@ Verify:
       round-trip equality: `sortAnswers` is a string (`""`, never
       `false`/`null`), `answer` integer-or-null, `readTimeSec`
       integer-or-null, `hideResults` boolean.
-- [ ] QR endpoint returns an SVG whose content decodes to the
-      audience URL (decode it, don't just eyeball it); QR failure
-      (`svg: null`) leaves code + link usable.
+- [ ] Running panel contains no QR code or join code, but does show clickable presenter/student URLs for sharing;
+      its primary action opens the original presenter page, and the
+      presenter first page shows QR/code plus, for the named sample set, joined audience.
 - [ ] Validation blocks: non-4-digit code, scoreboard + anonymous.
 
 ## Stage 6 — make-ars-questions skill
@@ -238,17 +242,23 @@ Verify:
 ## Stage 7 — End-to-end verification (do all of these live)
 
 Verify the **final user-facing surface**, not just the backend:
-files existing on disk is not delivery, and a QR in panel data is
-not a scannable QR. If an approval card times out during any leg
+files existing on disk is not delivery, and a presenter link in
+panel data is not an opened presenter lobby. If an approval card times out during any leg
 (e.g. sending requests to the tunnel URL), report that leg as
 unverified rather than substituting a local-only check silently.
 
 1. **Tunnel start**: from the space, start the sample set. Expect
-   `running` in ~25–60 s with code, QR, links, `ai_ready: true`.
+   `running` in ~25–60 s with a presenter-page button and
+   `ai_ready: true`, with no QR/join code in the space panel and
+   clickable presenter/student URLs shown only as secondary links.
    If the presenter URL contains `dashboard.pinggy.io`, the URL
    regex regressed — see pitfalls.
-2. **Phone QR scan + vote**: scan the QR **with a real phone
-   camera**, join, and vote from the phone on a choice question
+2. **Presenter lobby + phone QR scan + vote**: open the presenter
+   page from the space, scan the QR **shown on its first page** with
+   a real phone camera, confirm the joined student appears there in
+   real time (the sample set is named; anonymous sessions show just
+   QR/code on the presenter first page), and vote from the phone on
+   a choice question
    and a text question. Confirm counts, fastest, scoreboard in
    the original presenter UI, and no screening page on the phone.
    (Scripted/local votes supplement this; they do not replace it.
@@ -347,7 +357,7 @@ answer, its sets and skill unchanged).
 | Engine port 8000 in use | Previous session not killed | `tunnel_session.kill_existing()` cleans up **this instance's** launcher/engine/ssh only (instance-scoped patterns or pidfile — never bare `pkill -f simple_ars`, which kills other instances); check for orphans |
 | Starting/stopping one instance kills another | Kill patterns not instance-scoped | Scope patterns to launcher path / engine port, or kill by recorded PID (Stage 2 check) |
 | No report PDF, zip only | Empty / no-vote session (normal) | Expected: `report: null` + `report_skipped_reason`; delivery message says no votes plainly. If votes existed, check `tunnel/report.log` |
-| Space shows no QR | QR implementation missing/failed | Use relay `GET /tunnel/qr` (`segno` SVG); no npm package, no external QR API; `svg: null` hides QR, code+link still work |
+| Teacher stays in space and misses joining students | Space duplicated QR/code | Remove QR/code from the space (clickable URLs for sharing are fine); make Open presenter page the primary running-panel action so the original presenter lobby is used |
 | Grouping hangs ~280 s, stale `ai-bridge/pending/` file | Worker refused and wrote no answer | Always-answer contract + safe fallback; bridge stale sweep log-and-drop + 504 (specification.md §5) |
 | Report lands in the wrong chat | Hook delivery chat unspecified | Always the teacher's main chat; button/hint/success copy says main chat (Stage 4 check) |
 | Build/test leg stalls silently | Approval card timed out unattended | Teacher stays present; report the leg unverified, don't claim success |

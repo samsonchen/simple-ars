@@ -3,7 +3,7 @@
 
 Run by a Muse worker (has egress-proxy env) when the space writes a
 tunnel request via the relay. Reports state back through the relay's
-/tunnel/status so the space can show Presenter/Audience links + QR.
+/tunnel/status so the space can direct the teacher to the presenter page.
 
 Process cleanup is INSTANCE-SCOPED: start() records the launcher PID
 (its own process group, via start_new_session) in tunnel/session.pid,
@@ -148,8 +148,13 @@ def start(yaml_path, title):
                      "error": "tunnel launch timed out",
                      "log_tail": LOG.read_text(errors="replace")[-800:]})
         return 1
-    post_status({"state": "running", "title": title, "started_at": time.time(),
-                 "expires_at": time.time() + 3600, **info})
+    status = {"state": "running", "title": title,
+              "started_at": time.time(), **info}
+    # expires_at is internal diagnostics for the free Pinggy tunnel
+    # only; Pinggy Pro has no fixed expiry, and it is never displayed.
+    if not (Path.home() / ".config" / "pinggy" / "token").exists():
+        status["expires_at"] = status["started_at"] + 3600
+    post_status(status)
     print(json.dumps(info))
     return 0
 

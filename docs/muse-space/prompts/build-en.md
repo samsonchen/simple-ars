@@ -23,5 +23,7 @@ Other requirements:
 - Never ask me to paste passwords, tokens, or keys in chat; use secure entry if one is ever needed.
 - Only ask me when a real choice is needed; otherwise use the defaults in the documents and tell me what you chose.
 - Question sets import/export as simple-ars YAML only (no JSON import/export), and the final report is always delivered to my main chat; the space button should say "Send to the main chat".
-- Finally, run the full end-to-end test for real (start class, scan the QR and vote from a phone, AI grouping, stop, report + zip arriving in my main chat, resend button, an empty no-vote session, AI question generation including a PDF upload) and report each result honestly — not just "it should work".
+- The running panel should display elapsed session time, not an expiry countdown, because Pinggy Pro has no fixed session expiry.
+- When a session starts, the space must not show the student QR code or join code, but should still show clickable presenter and student URLs for sharing; it must direct me to open the original presenter page, whose first page shows joining information and joined audience members in real time in named sessions (anonymous sessions show just the QR and code).
+- Finally, run the full end-to-end test for real (start class, open the presenter page, scan its QR and vote from a phone, AI grouping, stop, report + zip arriving in my main chat, resend button, an empty no-vote session, AI question generation including a PDF upload) and report each result honestly — not just "it should work".
 ```
