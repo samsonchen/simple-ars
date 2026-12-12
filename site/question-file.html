@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Question file reference — simple-ars</title>
+<meta name="description" content="Every key of a simple-ars question file: what it does, the values it accepts, a short example and the messages simple-ars --check prints.">
+<link rel="alternate" hreflang="zh-Hant-TW" href="zh-tw/question-file.html">
+<link rel="alternate" hreflang="en" href="question-file.html">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://simple-ars.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">simple-ars</a>
+    <nav>
+      <a class="sec" href="./#types">Question types</a>
+      <a class="sec" href="./#start">Quick start</a>
+      <a class="sec" href="./#make-ars-questions">Make questions</a>
+      <a class="sec" href="./#presenter">Presenter</a>
+      <a class="sec" href="./#audience">Audience</a>
+      <a class="sec" href="./#party">Party games</a>
+      <a class="gh" href="https://github.com/samsonchen/simple-ars">GitHub</a>
+    </nav>
+    <a class="lang" href="zh-tw/question-file.html" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
+  </div>
+</header>
+
+<main class="wrap ref">
+  <div class="hero">
+    <h1>Question file reference</h1>
+    <p class="lead">Every key you can use in a question file: what it does, the values it accepts, a short example, and the messages <code>simple-ars --check</code> prints when something is wrong. New to question files? Ask Claude to <a href="./#make-ars-questions">write one for you</a>, or copy a <a href="#samples">sample</a>.</p>
+  </div>
+
+  <section id="minimal">
+    <h2>A minimal file</h2>
+    <p class="sub">A question file is a YAML text file in the <code>questions/</code> folder. A file with <code>title</code> and one question is enough to run.</p>
+<pre><code>title: "My talk"
+subtitle: "Somewhere · 2026-12-04"
+code: "1810"
+language: en
+
+questions:
+  - id: warm-up
+    type: choice
+    title: "Have you used an AI coding tool?"
+    options: ["Every day", "Sometimes", "Never"]
+
+  - id: one-word
+    type: text
+    title: "One word for AI in your work?"
+    hide_results: true</code></pre>
+    <p>Check a file without starting anything. It prints one <code>OK:</code> line (with any warnings below it), or the errors and exits with code 2:</p>
+<pre><code>uv run simple-ars --check questions/my-talk.yaml</code></pre>
+    <p>Jump to a key:</p>
+    <ul class="toc">
+      <li>Top level:</li>
+      <li><a href="#title"><code>title</code></a></li>
+      <li><a href="#subtitle"><code>subtitle</code></a></li>
+      <li><a href="#code"><code>code</code></a></li>
+      <li><a href="#language"><code>language</code></a></li>
+      <li><a href="#audience"><code>audience</code></a></li>
+      <li><a href="#theme"><code>theme</code></a></li>
+      <li><a href="#math"><code>math</code></a></li>
+      <li><a href="#questions"><code>questions</code></a></li>
+    </ul>
+    <ul class="toc">
+      <li>Each question:</li>
+      <li><a href="#id"><code>id</code></a></li>
+      <li><a href="#type"><code>type</code></a></li>
+      <li><a href="#question-title"><code>title</code></a></li>
+      <li><a href="#question-subtitle"><code>subtitle</code></a></li>
+      <li><a href="#options"><code>options</code></a></li>
+      <li><a href="#hide-results"><code>hide_results</code></a></li>
+      <li><a href="#answer"><code>answer</code></a></li>
+      <li><a href="#time-limit"><code>time_limit</code></a></li>
+      <li><a href="#sort-answers"><code>sort_answers</code></a></li>
+    </ul>
+  </section>
+
+  <section id="top-level">
+    <h2>Top-level keys</h2>
+    <p class="sub">These go at the left edge of the file, above <code>questions:</code>.</p>
+
+    <div class="key" id="title">
+      <h3><code>title</code></h3>
+      <p>The name of the talk or game. It shows on the title page and at the top of every phone page.</p>
+      <p class="vals"><b>Required.</b> Text, 1 to 200 characters.</p>
+<pre><code>title: "My talk"</code></pre>
+      <ul class="msgs">
+        <li><code>title: is required (the title page shows it), 1–200 characters</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="subtitle">
+      <h3><code>subtitle</code></h3>
+      <p>A second line on the title page, such as the place and date.</p>
+      <p class="vals"><b>Optional.</b> Text, at most 200 characters.</p>
+<pre><code>subtitle: "Somewhere · 2026-12-04"</code></pre>
+      <ul class="msgs">
+        <li><code>subtitle: must be a string of at most 200 characters</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="code">
+      <h3><code>code</code></h3>
+      <p>The session code: one code for the whole event, shown with the QR code on every screen. Typing it on the audience page, or scanning the QR code, joins; phones then follow you from question to question. Left out, a random code is made up each time simple-ars starts, so set it if you print it on a handout or a slide. Questions do not have codes of their own.</p>
+      <p class="vals"><b>Optional.</b> Exactly 4 digits, <b>in quotes</b>. Without quotes YAML reads <code>0123</code> as a number.</p>
+<pre><code>code: "0520"</code></pre>
+      <ul class="msgs">
+        <li><code>code: must be a quoted 4-digit string — quote the code, e.g. code: "0123"</code></li>
+        <li><code>code: must be exactly 4 digits (got '123')</code></li>
+        <li>An old file with a <code>code</code> on a question still loads, with the warning <code>per-question `code` is no longer used (ignored in q1); people join with the one top-level `code`, shown on every screen</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="language">
+      <h3><code>language</code></h3>
+      <p>The language of the fixed text on phones and the presenter screen, and of the AI labels in word clouds.</p>
+      <p class="vals"><b>Optional.</b> <code>en</code>, <code>zh-TW</code> or <code>bilingual</code> (the default: English and Chinese together).</p>
+<pre><code>language: en</code></pre>
+      <ul class="msgs">
+        <li><code>language: must be one of en, zh-TW, bilingual (got 'fr')</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="audience">
+      <h3><code>audience</code></h3>
+      <p><code>anonymous</code> means nobody gives a name. <code>named</code> is for party games: each guest types a name (1 to 20 characters) before answering. A guest can change it only while you are on the title page; latecomers type theirs when they join. The AI checks each name, and one it turns down shows as "Guest 7". The title page lists who has joined, and after Stop the 5 fastest guests are shown. Named files can use <code>type: scoreboard</code>.</p>
+      <p class="vals"><b>Optional.</b> <code>anonymous</code> (the default) or <code>named</code>.</p>
+<pre><code>audience: named</code></pre>
+      <ul class="msgs">
+        <li><code>audience: must be one of anonymous, named (got 'x')</code></li>
+        <li><code>scoreboard items need `audience: named` at the top of the file</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="theme">
+      <h3><code>theme</code></h3>
+      <p>Your event's colors, a font style and a logo, on the projector and on every phone. The layout never changes, and a file without <code>theme:</code> looks like the standard version. Every key inside it is optional.</p>
+<pre><code>theme:
+  accent: "#6b3a5b"        # buttons, bars, live markers, highlights
+  background: "#fbf8f3"    # page background
+  text: "#2b2420"          # titles and body text
+  font: serif              # sans | serif | rounded
+  logo: logos/amy-ben.svg  # relative to this question file</code></pre>
+      <div class="tablewrap">
+      <table>
+        <tr><th>Key</th><th>What it does</th></tr>
+        <tr><td><code>accent</code></td><td>Buttons, bars, the selected option and highlights. A hex color <b>in quotes</b>, <code>"#rrggbb"</code> or <code>"#rgb"</code>. Default <code>"#2c5ea8"</code> (blue).</td></tr>
+        <tr><td><code>background</code></td><td>Page background, same format. Default <code>"#f7f6f3"</code> (warm white).</td></tr>
+        <tr><td><code>text</code></td><td>Titles and body text, same format. Left out: <code>#111111</code> or <code>#f7f6f3</code>, whichever reads better on the background.</td></tr>
+        <tr><td><code>font</code></td><td><code>sans</code> (the default), <code>serif</code> (book-like) or <code>rounded</code> (friendly). These are fonts already on the laptop and phones; nothing is downloaded.</td></tr>
+        <tr><td><code>logo</code></td><td>A <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.webp</code> or <code>.svg</code> file, at most 1 MB (under 200 KB loads faster). A relative path is read from the question file's folder; an absolute path also works. It shows above the title on the title page, small next to the session code on other presenter screens, and at the top of the phone pages.</td></tr>
+      </table>
+      </div>
+      <p>Colors need quotes: without them YAML reads everything after <code>#</code> as a comment. Color names such as <code>navy</code> are not accepted. The QR code, the correct-answer green and the error colors never change.</p>
+      <p>Colors only ever give warnings, never errors: you get what you wrote, plus a note when it is hard to read. Safe choices are a clearly light background with navy, indigo, plum or deep blue. Deep teal, dark green, dark brown and gold-brown warn in files that have <code>answer:</code>, because they look like the correct-answer green or the error red.</p>
+      <p><b>Errors</b> (the file does not load):</p>
+      <ul class="msgs">
+        <li><code>theme: must be a mapping with accent, background, text, font or logo</code></li>
+        <li><code>theme: accent must be a quoted hex color like "#2c5ea8"</code> (same for <code>background</code> and <code>text</code>)</li>
+        <li><code>theme: font must be one of sans, serif, rounded (got 'x')</code></li>
+        <li><code>theme: logo must be a file path, e.g. logo: logos/club.png</code></li>
+        <li><code>theme: logo must be a .png, .jpg, .jpeg, .webp, .svg file (got 'x.gif')</code></li>
+        <li><code>theme: logo file not found: …</code> and <code>theme: logo is not a file: …</code></li>
+        <li><code>theme: logo is 1500 KB; at most 1 MB</code></li>
+      </ul>
+      <p><b>Warnings</b> (simple-ars starts anyway):</p>
+      <ul class="msgs">
+        <li><code>theme: text on background is 2.1:1, hard to read (aim for 4.5:1)</code></li>
+        <li><code>theme: accent on background is 2.1:1, bars and buttons fade (aim for 3:1)</code></li>
+        <li><code>theme: button text on accent is 2.1:1, hard to read (aim for 4.5:1)</code>. Button text is white or near-black, whichever reads better, so a middle-bright accent such as orange or sky blue fails with both.</li>
+        <li>Only in files with <code>answer:</code>: <code>theme: accent looks like the correct-answer green; correct answers won't stand out</code> or <code>theme: accent looks like the error red; it may read as "wrong"</code></li>
+        <li><code>theme: dark backgrounds are not fully supported; some parts stay light</code></li>
+        <li><code>theme: logo is 300 KB; phones download it once, smaller loads faster (aim for under 200 KB)</code></li>
+        <li><code>theme: unknown key 'x' ignored</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="math">
+      <h3><code>math</code></h3>
+      <p>With <code>math: true</code>, text between dollar signs in titles, subtitles and options is a LaTeX formula, shown as real math on the projector, on phones, on the landing page and in the report. The audience never types formulas.</p>
+      <p class="vals"><b>Optional.</b> <code>true</code> or <code>false</code> (the default).</p>
+<pre><code>math: true
+questions:
+  - id: integral
+    type: choice
+    title: 'What is $\int_0^2 3x^2\,dx$ ?'
+    options: ['$6$', '$12$', '$8$', '$24$']
+    answer: '$8$'</code></pre>
+      <ul>
+        <li><b>Quotes.</b> Write a line with a formula in single quotes, or no quotes. In double quotes YAML treats a backslash as an escape.</li>
+        <li><b>Dollar signs.</b> In a math file write <code>\$</code> for a real dollar sign. Without <code>math: true</code> a <code>$</code> is just a <code>$</code>.</li>
+        <li><b>What works.</b> Formulas inside a line: fractions, powers, roots, limits, sums, integrals, Greek letters and small matrices. There is no display math on its own line (<code>\dfrac</code> and <code>\displaystyle</code> draw like <code>\frac</code>), so a formula stays about one line high. If many options with fractions do not fit, the presenter screen shrinks the list.</li>
+        <li><b>Answers.</b> <code>answer:</code> as text must match the option exactly, dollar signs included; a number is easier. <code>answers.csv</code> and the AI prompts keep the LaTeX as written.</li>
+        <li><b>Looks.</b> Phones and browsers draw formulas with their own math font, so they can differ a little between devices. Try your file on a phone first.</li>
+      </ul>
+      <ul class="msgs">
+        <li><code>math: must be true or false</code></li>
+        <li><code>question 'integral': title: unclosed $ (write \$ for a dollar sign)</code></li>
+        <li><code>question 'integral': title: empty formula $$</code></li>
+        <li><code>question 'integral': title: cannot read LaTeX: …</code></li>
+        <li><code>question 'integral': title: unknown LaTeX command \fracc</code></li>
+        <li><code>question 'integral': title: incomplete formula: \frac{1} (a {} is empty or missing, e.g. \frac needs two)</code></li>
+        <li><code>question 'integral': title: a formula lost its backslash: in YAML double quotes \f, \b, \n, \t ... are special; write formulas in single quotes or without quotes</code></li>
+        <li>Warning, without <code>math: true</code>: <code>question 'integral': title: has $; add `math: true` at the top to show $...$ as a formula (and write \$ for a dollar sign)</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="questions">
+      <h3><code>questions</code></h3>
+      <p>The list of questions, in the order you present them. Each item is a mapping with the keys in the next section.</p>
+      <p class="vals"><b>Required.</b> A list of 1 to 200 questions.</p>
+<pre><code>questions:
+  - id: warm-up
+    type: choice
+    ...</code></pre>
+      <ul class="msgs">
+        <li><code>questions: must be a list with 1 to 200 items</code></li>
+        <li><code>questions: at most 200 items (got 201)</code></li>
+        <li><code>the file must be a mapping with a 'questions' list</code></li>
+        <li><code>YAML syntax error (line 3, column 5): …</code></li>
+        <li>Warning: <code>unknown top-level key 'x' ignored</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="question-keys">
+    <h2>Question keys</h2>
+    <p class="sub">These go inside each item of <code>questions:</code>. The messages start with <code>question 'id':</code>, or <code>question #3:</code> when the question has no valid id yet.</p>
+
+    <div class="key" id="id">
+      <h3><code>id</code></h3>
+      <p>A short unique name for the question. Phones and the saved results use it, so keep it when you reword a question.</p>
+      <p class="vals"><b>Required.</b> 1 to 40 characters: lowercase letters, digits and hyphens. Not used twice.</p>
+<pre><code>id: warm-up</code></pre>
+      <ul class="msgs">
+        <li><code>question #1: id must match [a-z0-9-]{1,40} (got 'Q1')</code></li>
+        <li><code>question 'warm-up': duplicate id</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="type">
+      <h3><code>type</code></h3>
+      <p><b>Required.</b> One of three:</p>
+      <ul>
+        <li><code>choice</code>: 2 to 8 options; the projector shows live bars.</li>
+        <li><code>text</code>: free answers up to 140 characters; the AI groups them into a word cloud and keeps each answer in its own language.</li>
+        <li><code>scoreboard</code>: named files only. No voting: the top 10 guests, counting down to first place. Takes only <code>id</code>, <code>type</code>, <code>title</code> and <code>subtitle</code>.</li>
+      </ul>
+<pre><code>type: choice</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': type must be 'choice', 'text' or 'scoreboard' (got 'poll')</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="question-title">
+      <h3><code>title</code> <span class="note">(question)</span></h3>
+      <p>The question itself, on the projector and on phones.</p>
+      <p class="vals"><b>Required.</b> Text, 1 to 200 characters.</p>
+<pre><code>title: "Have you used an AI coding tool?"</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': title is required, 1–200 characters</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="question-subtitle">
+      <h3><code>subtitle</code> <span class="note">(question)</span></h3>
+      <p>A second line under the question, for example a translation.</p>
+      <p class="vals"><b>Optional.</b> Text, at most 200 characters.</p>
+<pre><code>subtitle: "你用過 AI 寫程式的工具嗎？"</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': subtitle must be a string of at most 200 characters</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="options">
+      <h3><code>options</code></h3>
+      <p>The choices of a multiple-choice question. Numbers are fine too; they are read as text.</p>
+      <p class="vals"><b>Required for <code>choice</code>, not allowed otherwise.</b> 2 to 8 options, each 1 to 80 characters.</p>
+<pre><code>options: ["Every day", "Sometimes", "Never"]</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': choice questions need 2–8 options</code></li>
+        <li><code>question 'x': option 1 must be 1–80 characters</code></li>
+        <li><code>question 'x': option 1 must be text</code></li>
+        <li><code>question 'x': text questions must not have options</code></li>
+        <li><code>question 'x': scoreboard items have no options</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="hide-results">
+      <h3><code>hide_results</code></h3>
+      <p>Until you press Stop Vote, the presenter screen shows the options and how many people have answered, but not the votes for each option.</p>
+      <p class="vals"><b>Optional.</b> <code>true</code> or <code>false</code> (the default). Not for <code>scoreboard</code>.</p>
+<pre><code>hide_results: true</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': hide_results must be true or false</code></li>
+        <li><code>question 'x': scoreboard items have no hide_results</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="answer">
+      <h3><code>answer</code></h3>
+      <p>The correct option. It makes the question a quiz question: after Stop, each phone shows its own result, and points count correct answers only.</p>
+      <p class="vals"><b>Optional, <code>choice</code> only.</b> The option's number (<code>2</code> is the second option) or its exact text.</p>
+<pre><code>options: ["Paris", "Rome", "Oslo"]
+answer: 1            # or: answer: "Paris"</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': answer is only for choice questions</code></li>
+        <li><code>question 'x': answer must be 1–3 or one of the options</code></li>
+      </ul>
+    </div>
+
+    <div class="key" id="time-limit">
+      <h3><code>time_limit</code></h3>
+      <p>The server stops the vote by itself when time runs out, and a countdown shows on the projector and on every phone. You can still press Stop Vote early.</p>
+      <p class="vals"><b>Optional, <code>choice</code> and <code>text</code>.</b> Three forms:</p>
+      <ul>
+        <li><code>20</code>: a whole number of seconds to answer, 5 to 600. You press Start, and voting stops at zero.</li>
+        <li><code>[5, 20]</code>: <b>quick-fire.</b> Seconds to read (0 to 60), then seconds to answer (5 to 600). The Next button says "Quick-fire"; the question shows for the reading time, then voting opens and stops by itself. Clear Vote runs the question again from the reading time.</li>
+        <li><code>[0, 20]</code>: a <b>speed round</b>, quick-fire with no reading time. The Next button says "Speed round", so you can announce it before anyone sees the question, and voting opens at once.</li>
+      </ul>
+<pre><code>time_limit: 20          # answer in 20 s
+time_limit: [5, 20]     # read 5 s, then answer 20 s
+time_limit: [0, 20]     # speed round</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': time_limit must be a whole number of seconds from 5 to 600</code></li>
+        <li><code>question 'x': time_limit must be one number (seconds to answer, 5 to 600) or two: [seconds to read, 0 to 60, seconds to answer, 5 to 600]</code></li>
+        <li><code>question 'x': time_limit is not allowed on a scoreboard</code></li>
+        <li>Warning: <code>question 'x': time_limit [0, 5] opens voting the moment you press Next; phones may arrive 1-3 s late, so guests get less time to answer</code> (shown when the answer time is under 10 seconds)</li>
+      </ul>
+    </div>
+
+    <div class="key" id="sort-answers">
+      <h3><code>sort_answers</code></h3>
+      <p>After Stop Vote, the AI orders the answers by your instruction, for Show answers. Two kinds of instruction: a <b>pick</b>, where the picks come first and are highlighted, and a <b>ranking</b>, where all answers are numbered. The AI only orders the answers; it never adds, drops or rewords one.</p>
+      <p class="vals"><b>Optional, <code>text</code> only.</b> An instruction of 1 to 200 characters.</p>
+<pre><code>sort_answers: "pick the 3 most innovative answers"
+sort_answers: "most practical first"</code></pre>
+      <ul class="msgs">
+        <li><code>question 'x': sort_answers is only for text questions</code></li>
+        <li><code>question 'x': sort_answers must be text of 1–200 characters</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="samples">
+    <h2>Samples</h2>
+    <p class="sub">Copy the one that fits, edit it, and run your copy. Each has a Traditional Chinese version, <code>.zh-TW.yaml</code>.</p>
+    <div class="tablewrap">
+    <table>
+      <tr><th>File</th><th>For</th></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample.yaml">sample.yaml</a></td><td>A talk or class: choice questions and word clouds.</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-party.yaml">sample-party.yaml</a></td><td>A party game: guest names, scoreboards and a theme.</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.yaml">sample-quiz.yaml</a></td><td>An anonymous quiz: <code>answer:</code> on choice questions.</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-pop-culture.yaml">sample-pop-culture.yaml</a></td><td>A fast quiz night where every question is quick-fire or a speed round.</td></tr>
+      <tr><td><a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-math.yaml">sample-math.yaml</a></td><td>A math quiz with <code>math: true</code> formulas.</td></tr>
+    </table>
+    </div>
+<pre><code>cp questions/sample.yaml questions/my-talk.yaml
+uv run simple-ars questions/my-talk.yaml</code></pre>
+    <p>Chinese versions: <a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample.zh-TW.yaml">sample.zh-TW.yaml</a>, <a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-party.zh-TW.yaml">sample-party.zh-TW.yaml</a>, <a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-quiz.zh-TW.yaml">sample-quiz.zh-TW.yaml</a>, <a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-pop-culture.zh-TW.yaml">sample-pop-culture.zh-TW.yaml</a>, <a href="https://github.com/samsonchen/simple-ars/blob/main/questions/sample-math.zh-TW.yaml">sample-math.zh-TW.yaml</a>.</p>
+  </section>
+
+  <section id="mistakes">
+    <h2>Common mistakes</h2>
+    <p class="sub">The mistakes people make most, and what <code>--check</code> says.</p>
+    <div class="tablewrap">
+    <table>
+      <tr><th>You wrote</th><th>What happens</th></tr>
+      <tr><td><code>code: 0123</code></td><td>YAML reads a number. <code>code: must be a quoted 4-digit string — quote the code, e.g. code: "0123"</code></td></tr>
+      <tr><td><code>accent: #1f4e79</code></td><td>YAML sees a comment, so the value is empty. <code>theme: accent must be a quoted hex color like "#2c5ea8"</code>. Write <code>accent: "#1f4e79"</code>.</td></tr>
+      <tr><td>A formula in double quotes, <code>"$\frac{1}{2}$"</code></td><td>YAML treats the backslash as an escape. <code>a formula lost its backslash: …</code>, or a YAML syntax error that ends with "write LaTeX in single quotes". Use single quotes.</td></tr>
+      <tr><td>A <code>$</code> with no <code>math: true</code></td><td>Shown as a plain <code>$</code>; <code>--check</code> warns <code>has $; add `math: true` at the top …</code></td></tr>
+      <tr><td>The same <code>id</code> twice</td><td><code>question 'q1': duplicate id</code></td></tr>
+      <tr><td><code>answer: "Pariss"</code></td><td>The text must match an option exactly. <code>answer must be 1–3 or one of the options</code>. A number is easier.</td></tr>
+      <tr><td><code>type: scoreboard</code> in a file without <code>audience: named</code></td><td><code>scoreboard items need `audience: named` at the top of the file</code></td></tr>
+      <tr><td>A key spelled wrong, <code>hide_result: true</code></td><td>Ignored, with the warning <code>question 'x': unknown key 'hide_result' ignored</code>. Read warnings.</td></tr>
+      <tr><td>Tabs instead of spaces</td><td>YAML only allows spaces. <code>YAML syntax error (line 5, column 1): …</code></td></tr>
+    </table>
+    </div>
+    <p>A file with errors does not start, and the message names the question and the field. Your own question files in <code>questions/</code> are not added to git; only the samples are.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">simple-ars by Samson Chen · Free and open source, MIT License · <a href="https://github.com/samsonchen/simple-ars">github.com/samsonchen/simple-ars</a></div>
+</footer>
+</body>
+</html>
