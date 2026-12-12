@@ -302,7 +302,7 @@ questions:
 
 - **Quotes.** Put a line with a formula in single quotes, or no quotes. In double quotes YAML treats backslashes as escapes: `"\frac"` quietly becomes a form feed and `"\int"` is a YAML error, so `--check` stops with a message telling you to use single quotes.
 - **Dollar signs.** Write `\$` for a dollar sign in a math file. Without `math: true` a `$` is just a `$`; `--check` only warns that you may have meant `math: true`.
-- **What works.** Formulas within a line: fractions, powers, roots, limits, sums, integrals, Greek letters, small matrices. There is no display math on its own line, and the audience never types formulas.
+- **What works.** Formulas within a line: fractions, powers, roots, limits, sums, integrals, Greek letters, small matrices. There is no display math on its own line (`\dfrac` and `\displaystyle` draw like `\frac`, so a formula stays about one line high), and the audience never types formulas. If many options with fractions don't fit, the presenter screen shrinks the list.
 - **Answers.** `answer:` as text must match the option exactly, dollars and all (`answer: '$8$'`); a number is easier. `answers.csv` and the AI prompts keep the LaTeX as written.
 - **Looks.** Phones and browsers draw the formulas with their own math font, so they can look slightly different from one device to another. Try your file on a phone before the class.
 - **Mistakes.** `--check` names the question and the field: `unclosed $`, `empty formula $$`, `cannot read LaTeX: …`, or `a formula lost its backslash …` (double quotes).
