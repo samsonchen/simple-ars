@@ -15,6 +15,7 @@ Read before building, in this order: `docs/product-plan.md` (what, milestones, a
 - Implement milestones **M1 → M5 in order** (product-plan §7). Each milestone must be usable on its own; M1–M3 are required for 12/04, M4 strongly wanted, M5 may slip except crash recovery.
 - **Do not reopen anything settled in `docs/decisions.md` without asking Samson.** This includes: polling only (no SSE/WebSockets), no Supabase/AWS/ngrok-free, no keyboard shortcuts, no results on phones (except a guest's own quiz result after Stop, Q35), no add-question UI, no `confirm()` dialogs.
 - UI and AI-generated text: English or Traditional Chinese (Taiwan) only — never Simplified Chinese.
+- **Never modify anything under `docs/muse-space/`** (Samson, 2026-12-12). Muse writes and fixes those files itself. Here you may only read, check and test them (test copies go in a scratch folder), report problems so Samson can pass them to Muse, and commit or push them when asked.
 
 ## Planned stack and commands
 
