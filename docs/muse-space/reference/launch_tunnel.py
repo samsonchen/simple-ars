@@ -7,11 +7,11 @@ Why this exists (learned 2026-12-11):
   fix below, AI word-cloud grouping silently falls back to raw answers
   even after a successful Google login.
 - AI grouping uses Muse itself: simple-ars 1.2.0 --ai openai pointed at the
-  local Muse AI bridge (127.0.0.1:8200, muse_ai_bridge.py + ars-ai-bridge
+  local Muse AI bridge (127.0.0.1:BRIDGE_PORT, default 8200; muse_ai_bridge.py + ars-ai-bridge
   hook), which routes each grouping prompt to a Muse worker. No API key.
 - httpx crashes on this VM's NO_PROXY (bracketed [::1] entries), so the
   engine env gets a clean NO_PROXY=127.0.0.1,localhost.
-- Only the engine port (8000) is tunnelled. The relay control API (8100)
+- Only the engine port (ENGINE_PORT, default 8000) is tunnelled. The relay control API (RELAY_PORT, default 8100)
   is unauthenticated and must never be exposed publicly.
 - Pinggy free tunnels expire after ~60 minutes and the URL changes each run.
 - Run this from a shell that has the VM egress-proxy env vars (https_proxy);
@@ -27,7 +27,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
-ENGINE_PORT = 8000
+ENGINE_PORT = int(os.environ.get("ENGINE_PORT", "8000"))
+BRIDGE_PORT = int(os.environ.get("BRIDGE_PORT", os.environ.get("MUSE_AI_BRIDGE_PORT", "8200")))
 DEFAULT_YAML = ROOT / "questions" / "sample.yaml"
 
 def fixed_env() -> dict:
@@ -36,7 +37,7 @@ def fixed_env() -> dict:
     if local_bin not in env.get("PATH", "").split(":"):
         env["PATH"] = local_bin + ":" + env.get("PATH", "")
     env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost"
-    env["SIMPLE_ARS_AI_BASE_URL"] = "http://127.0.0.1:8200/v1"
+    env["SIMPLE_ARS_AI_BASE_URL"] = f"http://127.0.0.1:{BRIDGE_PORT}/v1"
     env["SIMPLE_ARS_AI_MODEL"] = "muse"
     env["SIMPLE_ARS_AI_TIMEOUT"] = "300"
     return env
@@ -59,11 +60,11 @@ def check(yaml_path: Path) -> int:
     ok = True
     import urllib.request
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8200/healthz", timeout=3) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{BRIDGE_PORT}/healthz", timeout=3) as r:
             bridge = r.status == 200
     except Exception:
         bridge = False
-    print(f"muse ai bridge: {'up on 127.0.0.1:8200' if bridge else 'DOWN — grouping will be raw (systemctl start muse-ai-bridge)'}")
+    print(f"muse ai bridge: {f'up on 127.0.0.1:{BRIDGE_PORT}' if bridge else 'DOWN — grouping will be raw (start this instance\'s muse-ai-bridge unit)'}")
     print(f"questions: {yaml_path} ({'exists' if yaml_path.exists() else 'MISSING'})")
     ok &= yaml_path.exists()
     print(f"port {ENGINE_PORT}: {'free' if port_free(ENGINE_PORT) else 'IN USE — stop the old engine first'}")

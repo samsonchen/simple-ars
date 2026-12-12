@@ -10,7 +10,9 @@ A teacher opens one Muse space to:
   scoreboard questions, subtitles, fixed join code, language
   (`en` / `zh-TW` / `bilingual`), named or anonymous audience, theme colors
   and font, `hide_results`, AI `sort_answers`, and timed / quick-fire /
-  speed-round timing.
+  speed-round timing. Sets **import/export as native simple-ars
+  YAML** (the same question files a presenter's laptop uses) —
+  YAML only, no JSON import/export.
 - **Generate question sets with AI**: type a prompt, optionally attach up to
   4 images or PDFs (slides, textbook pages, worksheets), and Muse drafts a
   complete set following the repo's `make-ars-questions` skill rules,
@@ -26,7 +28,10 @@ A teacher opens one Muse space to:
 - **Get the final report automatically**: when the session stops, the
   original `simple-ars-report` PDF (with AI summary) and a zip of all run
   files (`answers.csv`, `scores.csv`, `sessions.csv`, `names.csv`,
-  `events.jsonl`) are sent to the teacher in chat.
+  `events.jsonl`) are sent to the teacher's **main chat** (the space
+  button says 「傳到主聊天室」 / "Send to the main chat"). A session
+  with no votes yields the zip only, with a plain no-votes note —
+  that is normal, not a failure.
 
 The original simple-ars engine is authoritative for everything live:
 session state, vote validation, duplicate rejection, scoring, fastest
@@ -51,8 +56,8 @@ language of the space UI (and of Muse's conversation with you).
 | Document | What it is | Who reads it |
 |---|---|---|
 | [`architecture.md`](architecture.md) | Components, data flows, and the platform constraints that shaped the design (egress proxy, tunnel screening pages, webview downloads, VM replacement) | Anyone evaluating or debugging the system |
-| [`specification.md`](specification.md) | The contract: space actions, relay HTTP API, JSON file formats, question-set schema → YAML mapping, security rules | The building agent; anyone changing a component |
-| [`build-procedure.md`](build-procedure.md) | Step-by-step build from scratch with a verification checklist per stage, pitfalls table, and future-proofing guidance | The building agent |
+| [`specification.md`](specification.md) | The contract: space actions, relay HTTP API, JSON hook-file formats, question-set schema, YAML import/export mapping, security rules | The building agent; anyone changing a component |
+| [`build-procedure.md`](build-procedure.md) | Step-by-step build from scratch with a verification checklist per stage, second-instance/test-isolation guidance, pitfalls table, and future-proofing guidance | The building agent |
 | [`reference/`](reference/) | Proven baseline implementations of every script, service unit, and hook | The building agent (copy, then adapt) |
 | [`prompts/`](prompts/) | Paste-ready build prompts (zh-TW / en) | The teacher |
 
@@ -66,8 +71,8 @@ launch the **Pinggy TCP tunnel** and the original **simple-ars engine**
 (port 8000, the only port ever exposed). AI calls from the engine go to a
 local **Muse AI bridge** (port 8200, OpenAI-compatible) that queues each
 prompt for a Muse worker and returns its answer. On stop, the worker
-generates the final report and Muse sends report + CSV zip in chat,
-because the space webview blocks file downloads. See
+generates the final report and Muse sends report + CSV zip to the
+teacher's main chat, because the space webview blocks file downloads. See
 [`architecture.md`](architecture.md) for the full picture and the reasons
 behind each choice.
 
@@ -84,9 +89,15 @@ behind each choice.
   by the launcher if a token file exists, but is not required.
 - The free tunnel is a raw TCP tunnel, so student traffic is plain
   **HTTP, unencrypted** (see architecture.md for why, and the trade-off).
-- AI grouping latency through Muse is **~7–17 s per call** (vs. a few
-  seconds for a hosted API). Live word clouds update in bigger steps; the
-  final pass on Stop still covers everything.
+- AI grouping and name checks through Muse update in steps of
+  **~15–35 s** (vs. a few seconds for a hosted API), and
+  placeholder/guest names resolve on their own once name checks
+  finish. Live word clouds update in bigger steps; the final pass
+  on Stop still covers everything.
+- Building takes a while and Muse may ask approval cards along the
+  way (running the cloned code, tunnel requests) — stay present
+  during the build and end-to-end test so a card doesn't time out
+  unattended.
 
 ## Provenance
 

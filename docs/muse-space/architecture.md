@@ -28,6 +28,8 @@ constraints section is the part that will save you days.
    woken by a hook, because daemons under systemd lack proxy credentials
    and spaces cannot spawn processes.
 
+The same chat-delivery path serves question-set YAML export: beside Copy YAML, a "Send YAML to main chat" button posts to relay `POST /yaml/send`, which saves the `.yaml` file and notifies the send-files hook to attach it in the main chat — the teacher gets a real file that runs as-is with laptop simple-ars.
+
 ## Components
 
 ```mermaid
@@ -69,13 +71,13 @@ flowchart TB
 
 | Component | Where it runs | Role |
 |---|---|---|
-| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + JSON import/export; AI question panel (prompt + images/PDF); tunnel panel (code, QR, links, AI status, expiry, stop, send-files). Talks only to the relay. |
-| **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML, records tunnel/AI requests as JSON files, serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
+| **Muse space** (fullstack web artifact) | Muse space runtime | Question-set CRUD + simple-ars **YAML** import/export (via relay; no JSON import/export); AI question panel (prompt + images/PDF); tunnel panel (code, QR, links, AI status, expiry, stop, send-files). Talks only to the relay. |
+| **Relay daemon** `relay/relay.py` | systemd `ars-relay`, `127.0.0.1:8100` | Localhost control API. Converts a question set to simple-ars YAML (tunnel sessions and YAML export), parses imported YAML back to the internal set shape, serves the student QR as SVG (`segno`), records tunnel/AI requests as JSON files, serves status. Stdlib-only Python. Unauthenticated — loopback only, never tunnelled. |
 | **Hooks** (5) | Muse hook poller | Wake Muse workers: tunnel start/stop, AI grouping, AI question generation, send report files, service health/repair. |
 | **Tunnel worker** `tunnel_session.py` + `launch_tunnel.py` + `proxy_connect.py` | Muse worker process (has proxy env) | Opens Pinggy tunnel through the egress proxy, launches the engine with `--public-url`, parses presenter/audience links + code from the log, reports status to the relay. On stop: kills tunnel+engine, generates report, zips run files, requests chat delivery. |
 | **simple-ars engine** | `127.0.0.1:8000`, tunnelled | Original presenter/audience UIs and APIs. The only publicly exposed port; presenter side protected by its presenter key. |
 | **Muse AI bridge** `muse_ai_bridge.py` | systemd `muse-ai-bridge`, `127.0.0.1:8200` | OpenAI-compatible `POST /v1/chat/completions`. Queues each prompt as a file, waits up to ~280 s for a Muse worker's answer file, returns chat-completions JSON. |
-| **make-ars-questions skill** | Muse custom skill | The repo's own skill (`.claude/skills/make-ars-questions`) installed into Muse, adapted so generated sets are imported into the space and `--check`-validated. |
+| **make-ars-questions skill** | Muse custom skill (or the instance's repo copy) | The repo's own skill (`.claude/skills/make-ars-questions`), adapted so generated sets are imported into the space and `--check`-validated. If a custom skill already exists (another instance's), it is **not overwritten** — merge the adaptation or point the hook at the instance's repo copy. |
 
 Canonical filesystem layout (all components assume it):
 
@@ -120,7 +122,11 @@ Canonical filesystem layout (all components assume it):
    started_at, expires_at}` to relay `/tunnel/status`.
 7. Space polls `/tunnel/status` every ~3 s and shows code, QR of the
    audience URL, links, AI-ready indicator, and expiry countdown.
-   Typical time to running: ~25 s.
+   The QR comes from the relay (`GET /tunnel/qr?text=<audience-url>`
+   → `{svg}` via `segno`, already a simple-ars dependency; failure
+   → `svg: null`, QR hidden). No npm QR package, no external QR
+   API — both were tried/considered in test builds; the relay
+   endpoint is the proven path. Typical time to running: ~25 s.
 
 ### Vote + AI grouping
 
@@ -133,7 +139,14 @@ check, `sort_answers`), it POSTs to the bridge at
 Muse worker, which treats student answers inside the prompt as
 untrusted data, produces exactly the requested JSON/text, and writes
 `ai-bridge/done/<id>.txt` (via `.tmp` + rename). The bridge returns it
-in OpenAI format. Observed latency ~7–17 s per call.
+in OpenAI format. Observed latency ~7–17 s per call in the
+original build, ~15–35 s end-to-end in later test builds; the
+teacher-facing expectation is ~15–35 s steps (see "AI latency and
+timeouts"). The worker **always** writes an answer file — on
+refusal/failure a safe fallback (ungrouped/exact-match grouping,
+names passed through unchecked) — and the bridge sweeps stale
+pending files with log-and-drop + 504, so a refused request never
+blocks the engine for the full timeout (specification.md §5).
 
 ### Stop + final report
 
@@ -146,11 +159,21 @@ in OpenAI format. Observed latency ~7–17 s per call.
    HTML is rendered to PDF with **WeasyPrint** in the venv.
 4. All run files (report PDF/HTML + CSVs + `events.jsonl`) are zipped
    to `exports/`; status becomes `{state:"idle", export, report}` and
-   `tunnel/notify.json` is written.
-5. `ars-send-files` hook wakes a worker, which copies both files to
-   `~/workspace/your_files/` and sends them to the teacher in chat as
-   attachments. A space button can re-request delivery any time via
-   relay `/tunnel/send-files`.
+   `tunnel/notify.json` is written. **Empty / no-vote sessions are
+   normal:** they yield the zip only, with `report: null` and
+   `report_skipped_reason: "no votes recorded"` in status + notify,
+   and the delivery message says so plainly instead of implying a
+   missing PDF. Report-generation output is logged (e.g.
+   `tunnel/report.log`), never discarded silently.
+5. `ars-send-files` hook wakes a worker, which copies the listed files to
+   `~/workspace/your_files/` under instance-prefixed filenames
+   (`<instance-prefix>-<original filename>`, so instances cannot
+   overwrite each other) and sends them as attachments **in the
+   teacher's main chat** — always the main chat, regardless of
+   which chat built the instance; the space button/hint/success
+   copy says so (「傳到主聊天室」 / "Send to the main chat"). A space
+   button can re-request delivery any time via relay
+   `/tunnel/send-files`.
 
 ### AI question generation
 
@@ -164,7 +187,8 @@ in OpenAI format. Observed latency ~7–17 s per call.
    to page images with `pdftoppm`), follows the make-ars-questions
    skill in describe-it mode, writes YAML, runs
    `simple-ars --check` until clean, imports the set into the space
-   via its `importset` action, and POSTs `/ai/status`
+   via its `importset` action (YAML text — the same YAML-only
+   import path teachers use), and POSTs `/ai/status`
    `{state:"done", set_name, question_count}`.
 4. Space polls `/ai/status` every ~3 s, then refreshes the set list.
    The teacher reviews/edits before class; generation never starts a
@@ -267,8 +291,13 @@ report is produced as HTML and rendered to PDF with WeasyPrint
 
 ### AI latency and timeouts
 
-Grouping/name-check/summary calls through Muse take ~7–17 s
-(report summary ~23 s). Consequences:
+Grouping/name-check/summary calls through Muse take ~7–17 s in
+the original build (report summary ~23 s) and ~15–35 s end-to-end
+in later test builds. Set the teacher's expectation accordingly —
+README and the running-panel hint both say grouping/name checks
+update in steps of ~15–35 s and placeholder/guest names (e.g.
+「來賓 N」) resolve on their own once name checks finish.
+Consequences:
 
 - Live word clouds update in bigger steps; a grouping call can be
   cancelled if the presenter moves on first. The final pass on Stop
@@ -277,6 +306,15 @@ Grouping/name-check/summary calls through Muse take ~7–17 s
   bridge waits up to ~280 s per call before returning 504.
 - The `ars-ai-bridge` hook has a 15 s wake cooldown; one worker
   processes all pending requests oldest-first.
+- **Failure contract:** the worker always writes `done/<id>.txt`,
+  even on refusal (e.g. a prompt-injection safety check on student
+  answers), using a safe fallback the engine can consume
+  (ungrouped/exact-match-only grouping; names passed through
+  unchecked; original order for sorting; neutral placeholder
+  summary). The bridge also sweeps pending files older than
+  240 s (before its ~280 s wait window expires): log-and-drop, with 504 returned immediately to any
+  waiter, so stale files cannot block the engine or re-trigger
+  the hook. Full contract: specification.md §5.
 
 ### Proxy env pitfalls inside the engine
 
@@ -293,6 +331,17 @@ One space cleanup edit wiped the question-sets table despite the
 builder reporting data preserved. Rule: **export/backup all sets to
 `backups/sets-<date>.json` before every space edit**, and verify set
 contents after. The build procedure includes this step.
+
+## Running a second instance
+
+A practice/test instance can run beside a production one on the
+same VM, but only if every instance parameter is changed together
+(workdir, engine/relay/bridge ports, hook-ID prefix, unit names,
+space name, report-file prefix, skill location, delivery chat)
+and process cleanup is instance-scoped. The parameter table and
+grep checklist are in build-procedure.md, "Running a second
+instance / test isolation" — read it before starting a second
+build; do not improvise isolation by search-and-replace alone.
 
 ## Security rules
 
@@ -312,3 +361,7 @@ contents after. The build procedure includes this step.
 - Free-tunnel traffic is unencrypted HTTP (see above). For sensitive
   content, use Pinggy Pro HTTPS or run simple-ars on the teacher's
   own laptop instead.
+- **Process cleanup is scoped to the instance** (pidfile/PIDs, or
+  patterns carrying the instance's launcher path / engine port).
+  Bare `pkill -f simple_ars`-style patterns kill every other
+  instance on the VM and are forbidden (specification.md §7).

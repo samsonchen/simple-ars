@@ -12,6 +12,17 @@ Ask the teacher only when a real choice is needed (UI language is
 already decided by which prompt they pasted). Everything else has a
 sensible default below; state what you chose instead of asking.
 
+**Approval cards:** tell the teacher up front to **stay present
+during the build and the end-to-end test**. Muse may ask approval
+to run the cloned repo's code, install packages, or send requests
+to the public tunnel URL, and an unattended card can pause the
+build or silently time out (both happened in test builds). If an
+approval times out, report that leg as **unverified** — do not
+retry silently, work around it without saying so, or claim it
+passed. Prefer approaches that need **no new packages** (e.g. the
+relay `segno` QR endpoint instead of an npm QR package): every
+install is another approval that can stall the build.
+
 ## Stage 0 — Verify platform assumptions
 
 Before writing anything, confirm on this VM:
@@ -71,6 +82,15 @@ home directory. In `launch_tunnel.py`, set `DEFAULT_YAML` if you want
 a different default question file (only used for manual runs).
 
 Verify:
+- [ ] **Kill patterns are instance-scoped**: `kill_existing()` (and
+      any other cleanup) must not be able to match another
+      instance's processes — patterns carry this instance's
+      launcher path / `--port <engine-port>` /
+      `0:localhost:<engine-port>`, or cleanup kills recorded
+      PIDs/process groups from a pidfile. Bare `pkill -f` patterns
+      (`simple_ars`, `launch_tunnel.py`, `a.pinggy.io`) are a
+      defect: starting/stopping one instance would kill another
+      instance's engine, launcher, and tunnel.
 - [ ] `python3 -m py_compile` passes on every `.py` file.
 - [ ] Relay smoke test on a spare port:
       `RELAY_PORT=18100 python3 relay/relay.py &` then
@@ -112,9 +132,20 @@ always notify on send-files).
 Order matters little, but `ars-ai-bridge` must exist before the
 first engine start or grouping calls will time out.
 
+Parameterize every hook prompt for this instance — workdir paths,
+relay/bridge ports, skill location, report-file prefix — instead
+of leaving canonical-layout values hardcoded (see "Running a
+second instance" below). The `ars-ai-bridge` prompt must state the
+always-answer rule (specification.md §5): the worker always
+writes `done/<id>.txt`, with a safe fallback on refusal.
+
 Verify each hook: dry-run with no trigger present → silent.
 - [ ] `ars-tunnel-request`, `ars-ai-bridge`, `ars-ai-questions`,
       `ars-send-files`, `ars-relay-health` all enabled.
+- [ ] **Delivery target is the main chat**: `ars-send-files`
+      delivers report + zip to the teacher's main chat, regardless
+      of which chat is running this build, and delivered filenames
+      carry this instance's prefix.
 
 ## Stage 5 — The Muse space
 
@@ -123,9 +154,20 @@ Create a fullstack space (name it in the UI language, e.g.
 `specification.md` §2:
 
 - Question-set management with the full schema (§1), validation,
-  JSON import/export round-trip.
+  and **YAML-only import/export** (simple-ars question-file YAML
+  via relay `POST /yaml/export` / `POST /yaml/import`, plus a "Send YAML to main chat" button via `POST /yaml/send` (file attached in main chat by the send-files hook); no JSON
+  import/export — internal storage/API stays JSON).
 - Start-class card + tunnel panel with 3 s status polling, QR,
-  code, links, AI-ready, expiry countdown, stop, send-files button.
+  code, links, AI-ready, expiry countdown, stop, send-files
+  button labelled for the main chat (en: "Send to the main chat";
+  zh-TW: 「傳到主聊天室」; success copy tells the teacher to check
+  the main chat). Running panel shows the latency hint: AI
+  grouping/name checks update in ~15–35 s steps, placeholder
+  names resolve on their own.
+- QR code from the relay: `GET /tunnel/qr?text=<audience-url>` →
+  `{svg}` via `segno` (already a simple-ars dependency), rendered
+  inline; `svg: null` hides the QR without throwing. **No npm QR
+  package, no external QR API/CDN.**
 - AI generation panel: prompt textarea, ≤4 image/PDF attachments
   with previews and size limits, generate button, status polling.
 - Relay base `http://127.0.0.1:8100` hardcoded. No settings page,
@@ -141,13 +183,36 @@ edit once wiped the sets table despite a success report.
 Verify:
 - [ ] Space status action reaches the relay (proves space runtime →
       localhost HTTP works).
-- [ ] Create/edit/import/export a set exercising every field;
-      export → re-import round-trips.
+- [ ] Create/edit a set exercising every field; export YAML →
+      `simple-ars --check` clean → re-import → export again:
+      identical YAML (answer 1-based in YAML / 0-based internal,
+      `time_limit` scalar vs `[read, answer]`, theme block).
+      Import a repo sample YAML too (e.g. `questions/sample.yaml`),
+      including an answer given as option text if available.
+- [ ] **Exported/stored field types match the schema**, not just
+      round-trip equality: `sortAnswers` is a string (`""`, never
+      `false`/`null`), `answer` integer-or-null, `readTimeSec`
+      integer-or-null, `hideResults` boolean.
+- [ ] QR endpoint returns an SVG whose content decodes to the
+      audience URL (decode it, don't just eyeball it); QR failure
+      (`svg: null`) leaves code + link usable.
 - [ ] Validation blocks: non-4-digit code, scoreboard + anonymous.
 
 ## Stage 6 — make-ars-questions skill
 
-Install the repo's skill as a Muse custom skill and append the
+**Check first whether `~/workspace/custom-skills/make-ars-questions`
+already exists** (a previous/production instance's adapted skill).
+If it does, **do not overwrite it**: either merge this instance's
+adaptation into it (only with the teacher's existing setup kept
+working), or skip the custom-skill install and point the
+`ars-ai-questions` hook at this instance's repo copy
+(`<workdir>/simple-ars/.claude/skills/make-ars-questions/SKILL.md`).
+Blindly copying over an existing skill broke nothing in test
+builds only because both builders caught it. Whichever location
+you choose, the hook prompt's skill path and relay port are
+instance parameters — set them to this instance's values.
+
+If no custom skill exists, install the repo's skill and append the
 Muse adaptation:
 
 ```bash
@@ -166,36 +231,101 @@ ars-ai-questions prompt; the in-space AI panel uses describe-it
 mode, chat use can use the full four-settings flow.)
 
 Verify:
-- [ ] Skill is discoverable; a chat request like "make me a quiz
-      about X" follows the skill flow.
+- [ ] Skill is discoverable (or the hook reads the repo copy); a
+      chat request like "make me a quiz about X" follows the
+      skill flow. Any pre-existing custom skill is intact.
 
 ## Stage 7 — End-to-end verification (do all of these live)
+
+Verify the **final user-facing surface**, not just the backend:
+files existing on disk is not delivery, and a QR in panel data is
+not a scannable QR. If an approval card times out during any leg
+(e.g. sending requests to the tunnel URL), report that leg as
+unverified rather than substituting a local-only check silently.
 
 1. **Tunnel start**: from the space, start the sample set. Expect
    `running` in ~25–60 s with code, QR, links, `ai_ready: true`.
    If the presenter URL contains `dashboard.pinggy.io`, the URL
    regex regressed — see pitfalls.
-2. **Vote**: join from a phone (or fetch the audience page), answer
-   a choice question and a text question. Confirm counts, fastest,
-   scoreboard in the original presenter UI.
+2. **Phone QR scan + vote**: scan the QR **with a real phone
+   camera**, join, and vote from the phone on a choice question
+   and a text question. Confirm counts, fastest, scoreboard in
+   the original presenter UI, and no screening page on the phone.
+   (Scripted/local votes supplement this; they do not replace it.
+   If no phone is available, say so and mark this leg partial.)
 3. **AI grouping**: submit several synonymous text answers
    (e.g. math / Maths / 音樂 / music). Expect merged terms +
-   themes within ~15 s, no screening page on the phone.
+   themes within ~15–35 s, placeholder/guest names resolving on
+   their own.
 4. **Stop + report**: stop from the space. Expect report PDF +
-   CSV zip delivered in chat within ~1 min, status back to idle,
-   port 8000 free.
+   CSV zip to **arrive in the main chat** within ~1 min (check
+   the chat, not just `exports/`), status back to idle, engine
+   port free.
+4b. **Empty session**: start a session, cast no votes, stop it.
+   Expect zip only, `report: null` with
+   `report_skipped_reason: "no votes recorded"`, and a plain
+   no-votes message in the main chat — not a "missing PDF"
+   error. Verify this path now, not in production.
 5. **AI generation (prompt)**: generate a small set from a prompt;
    expect it imported and `--check`-clean.
 6. **AI generation (PDF)**: generate from an uploaded PDF (test a
    scanned/image PDF too if possible).
-7. **Send-files resend**: press the space button; files arrive
-   again in chat.
+7. **Send-files resend**: press the space's 「傳到主聊天室」 /
+   "Send to the main chat" button; files arrive again **in the
+   main chat**, and the success copy points there.
 8. **Health hook**: `sudo systemctl stop muse-ai-bridge`, wait for
    the health poll (or run the hook), confirm repair. (Mind the
    1-hour wake cooldown when testing repeatedly.)
 
 Report results to the teacher honestly, including anything that
 could only be verified partially (e.g. phone join).
+
+## Running a second instance / test isolation
+
+A second instance (practice, test, another language) can run
+beside an existing one on the same VM — two test builds proved
+it — but isolation must be designed, not improvised by
+search-and-replace. **Before starting**, fix every parameter
+below, choosing unused ports (check what is already listening;
+if 18xxx is taken, use e.g. 28xxx), and propagate the values
+through code, units, hook prompts, and the space together:
+
+| Parameter | Default instance | Second instance (example) |
+|---|---|---|
+| Workdir | `~/workspace/ars-muse-space/` | `~/workspace/ars-test-en/` |
+| Engine / relay / bridge ports | 8000 / 8100 / 8200 | 18000 / 18100 / 18200 — set `ENGINE_PORT`, `RELAY_PORT`, and `BRIDGE_PORT` (bridge also accepts `MUSE_AI_BRIDGE_PORT`) in every worker/hook/service environment; reference `launch_tunnel.py` and `tunnel_session.py` read them, with the default-instance ports as fallbacks |
+| Hook-ID prefix | `ars-` | `ars-test-en-` |
+| systemd unit names | `ars-relay`, `muse-ai-bridge` | `ars-relay-test-en`, `muse-ai-bridge-test-en` |
+| Space name | 「ARS 即時投票」 / "ARS Live Voting" | a distinct name, e.g. "ARS-on-muse-space-en" |
+| Report-file prefix (delivered names) | `ars-` | `ars-test-en-` |
+| Skill location | `~/workspace/custom-skills/make-ars-questions/` | repo copy inside the instance workdir (never overwrite the existing custom skill) |
+| Delivery chat | teacher's main chat | teacher's main chat (same rule; say so in the space copy) |
+
+Non-negotiables for the second instance:
+
+- **Process cleanup scoped to the instance** (Stage 2 check):
+  starting/stopping either instance must never kill the other's
+  launcher, engine, or tunnel.
+- Hook scripts/prompts, service units, worker environment
+  (`ENGINE_PORT`/`RELAY_PORT`/`BRIDGE_PORT`), and the space's hardcoded
+  relay URL all use the new ports/paths; health hook watches the
+  new healthz endpoints and reinstalls the new unit names.
+- Pinggy free tier allows **1 concurrent tunnel**: two instances
+  cannot run live classes at the same time on free tunnels.
+
+Grep checklist — after adaptation, search the new instance's
+code, units, and hook prompts for leftover default values; every
+hit must be either replaced or a deliberate, documented default:
+
+```bash
+grep -rnE '8000|8100|8200|ars-muse-space' \
+  <workdir> ~/hooks/scripts/<prefix>*
+```
+
+Also grep for the default unit names, hook IDs, space name, and
+skill path. Then run Stage 7 for the new instance **and** confirm
+the existing instance is untouched (its healthz endpoints still
+answer, its sets and skill unchanged).
 
 ## Pitfalls table
 
@@ -207,14 +337,20 @@ could only be verified partially (e.g. phone join).
 | Tunnel launch fails from daemon/cron | No proxy credentials under systemd | Launch only from hook-woken workers; never store proxy creds in files |
 | `nc -x` ProxyCommand fails | OpenBSD nc rejects proxy auth | Use `proxy_connect.py` (reads env, creds never in argv) |
 | Relay/bridge "service not found" | VM replacement wiped units | Health hook reinstalls from workspace copies; check hook enabled |
-| Download button does nothing | Space webview blocks blob downloads | Deliver files in chat (send-files flow) |
+| Download button does nothing | Space webview blocks blob downloads | Deliver files to the main chat (send-files flow) |
 | Report is HTML, no PDF | VM Chrome can't print headless | WeasyPrint render in `tunnel_session.make_report` |
 | AI grouping raw / `ai_available` stuck | Bridge down, hook missing, or simple-ars < 1.2.1 NO_PROXY crash | Check `:8200/healthz`, `ars-ai-bridge` hook, engine version; clean `NO_PROXY` |
 | Grouping call cancelled | Presenter moved on during ~7–17 s AI latency | Normal; final Stop pass covers all answers |
 | Session dies mid-class at ~60 min | Free Pinggy cap | Restart session (new URL/code), or Pinggy Pro token |
 | Question sets vanished after space edit | Builder migration bug | Restore from `backups/sets-*.json`; always back up before edits |
-| Duplicate file delivery in chat | notify.json rewritten / hook refired | Harmless; hooks wake once per mtime — check for double writes if frequent |
-| Engine port 8000 in use | Previous session not killed | `tunnel_session.kill_existing()` pkills launcher/engine/ssh; check for orphans |
+| Duplicate file delivery in main chat | notify.json rewritten / hook refired | Harmless; hooks wake once per mtime — check for double writes if frequent |
+| Engine port 8000 in use | Previous session not killed | `tunnel_session.kill_existing()` cleans up **this instance's** launcher/engine/ssh only (instance-scoped patterns or pidfile — never bare `pkill -f simple_ars`, which kills other instances); check for orphans |
+| Starting/stopping one instance kills another | Kill patterns not instance-scoped | Scope patterns to launcher path / engine port, or kill by recorded PID (Stage 2 check) |
+| No report PDF, zip only | Empty / no-vote session (normal) | Expected: `report: null` + `report_skipped_reason`; delivery message says no votes plainly. If votes existed, check `tunnel/report.log` |
+| Space shows no QR | QR implementation missing/failed | Use relay `GET /tunnel/qr` (`segno` SVG); no npm package, no external QR API; `svg: null` hides QR, code+link still work |
+| Grouping hangs ~280 s, stale `ai-bridge/pending/` file | Worker refused and wrote no answer | Always-answer contract + safe fallback; bridge stale sweep log-and-drop + 504 (specification.md §5) |
+| Report lands in the wrong chat | Hook delivery chat unspecified | Always the teacher's main chat; button/hint/success copy says main chat (Stage 4 check) |
+| Build/test leg stalls silently | Approval card timed out unattended | Teacher stays present; report the leg unverified, don't claim success |
 
 ## Future-proofing / version drift
 
@@ -223,8 +359,9 @@ will change. This system was built against the platform as observed
 on 2026-12-11/12. Treat the pieces as follows:
 
 - **Contracts are stable, mechanisms are replaceable.**
-  `specification.md` (space actions, relay API, JSON files, schema
-  mapping, security rules) is the architecture. The reference code
+  `specification.md` (space actions, relay API, JSON hook files,
+  YAML set import/export + schema mapping, security rules) is
+  the architecture. The reference code
   in `reference/` is a **proven baseline, not a frozen
   requirement**: copy it to get a working system fast, then adapt
   freely where the platform now offers something better.

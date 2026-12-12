@@ -18,8 +18,10 @@ Language requirements:
 - Question sets default to language `en`, named audience; the sample set should be in English. (The final scoreboard title the relay appends should read "Leaderboard".)
 
 Other requirements:
+- Running the simple-ars engine and its tunnel from the cloned repo (including the end-to-end test class) is part of the build I am requesting. I will stay present during the build in case approval cards appear; if one times out, tell me which test leg is unverified instead of claiming it passed.
 - AI word-cloud grouping, name checks, and report summaries must use Muse's own AI (the bridge approach in the documents). Do not ask me for any external API key.
 - Never ask me to paste passwords, tokens, or keys in chat; use secure entry if one is ever needed.
 - Only ask me when a real choice is needed; otherwise use the defaults in the documents and tell me what you chose.
-- Finally, run the full end-to-end test for real (start class, vote, AI grouping, stop, report delivered in chat, AI question generation including a PDF upload) and report each result honestly — not just "it should work".
+- Question sets import/export as simple-ars YAML only (no JSON import/export), and the final report is always delivered to my main chat; the space button should say "Send to the main chat".
+- Finally, run the full end-to-end test for real (start class, scan the QR and vote from a phone, AI grouping, stop, report + zip arriving in my main chat, resend button, an empty no-vote session, AI question generation including a PDF upload) and report each result honestly — not just "it should work".
 ```
