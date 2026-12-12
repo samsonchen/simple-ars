@@ -38,6 +38,15 @@ ALLOWED: dict[str, set[str]] = {
     "annotation": {"encoding"},
 }
 _NS = "{http://www.w3.org/1998/Math/MathML}"
+# latex2mathml does not raise on every mistake: a missing argument still gives an <mfrac> with one child, and an
+# empty {} an empty <mrow>. These elements need exactly this many non-empty children.
+_ARITY = {"mfrac": 2, "msub": 2, "msup": 2, "mroot": 2, "munder": 2, "mover": 2, "msubsup": 3, "munderover": 3,
+          "msqrt": 1}
+_TEXT_TAGS = {"mi", "mo", "mn", "mtext"}
+
+
+class _Incomplete(Exception):
+    pass
 
 
 class MathError(ValueError):
@@ -86,6 +95,13 @@ def _tree(el: ET.Element) -> Node:
     tag = el.tag.removeprefix(_NS)
     if tag not in ALLOWED:
         raise MathError(f"unsupported MathML element <{tag}>")
+    if tag in _TEXT_TAGS and el.text and len(el.text) > 1 and el.text[0] == "\\" and el.text[1].isalpha():
+        raise MathError(f"unknown LaTeX command {el.text.split('{')[0]}")  # a typo such as \fracc, kept as text
+    if tag in _ARITY:
+        kids_el = list(el)
+        if len(kids_el) != _ARITY[tag] or any(len(k) == 0 and not (k.text or "").strip() and k.tag.endswith("mrow")
+                                               for k in kids_el):
+            raise _Incomplete
     attrs = {k: v for k, v in el.attrib.items() if k in ALLOWED[tag]}
     kids: list[Any] = [el.text] if el.text else []
     for child in el:
@@ -106,7 +122,10 @@ def formula(latex: str) -> Node:
         root = ET.fromstring(markup)
     except Exception as e:  # latex2mathml raises many kinds of errors for bad input
         raise MathError(f"cannot read LaTeX: {latex}") from e
-    node = _tree(root)
+    try:
+        node = _tree(root)
+    except _Incomplete:
+        raise MathError(f"incomplete formula: {latex} (a {{}} is empty or missing, e.g. \\frac needs two)") from None
     node[1]["display"] = "inline"
     return node
 

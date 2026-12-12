@@ -65,3 +65,19 @@ def test_to_mathml_escapes_text():
 def test_to_mathml_round_trip_of_rich():
     out = to_mathml(rich("$\\frac{1}{2}$")[0]["m"])
     assert "<mfrac>" in out
+
+
+@pytest.mark.parametrize("bad, needle", [
+    ("$\\fracc{1}{2}$", "\\fracc"),     # typo: latex2mathml keeps it as text
+    ("$\\end{x}$", "\\end"),
+    ("$\\frac{1}$", "frac"),            # missing argument: an <mfrac> with one child
+    ("$x^{}$", "x^{}"),
+])
+def test_broken_latex_that_converts_silently_is_an_error(bad, needle):
+    with pytest.raises(MathError) as ei:
+        rich(bad)
+    assert needle in str(ei.value)
+
+
+def test_backslash_symbol_is_fine():
+    assert rich("$a \\backslash b$")[0]["m"][0] == "math"
