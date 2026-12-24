@@ -14,7 +14,7 @@ Muse; never edit those files here.
 
 - [x] (2026-12-24, Samson, with the released versions) **PowerPoint for Mac:** in a slide show, the ticked slide has
       no Previous and Next and the other slide has both; the tick is kept after closing and opening the deck.
-- [ ] **PowerPoint on Windows:** not tested (no PowerPoint on Windows here). The same steps as on the Mac.
+- [x] (2026-12-24, Samson, add-in 1.1.1) **PowerPoint on Windows:** tested, works.
 
 ## Since core 2.2.1 and console 1.9.1 (main at 7a6f13e, 2026-12-22)
 
