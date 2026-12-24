@@ -294,7 +294,7 @@ The state's `api_version` is `1`.
 
 ```bash
 git clone https://github.com/samsonchen/simple-ars
-pip install -e ./simple-ars ./simple-ars/console
+pip install -e ./simple-ars -e ./simple-ars/console
 simple-ars-console --data-dir /home/agent/ars-data --port 8300 --no-browser --agent-mode
 ```
 
