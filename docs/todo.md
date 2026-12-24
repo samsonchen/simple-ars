@@ -73,7 +73,7 @@ the sections below were about the old relay and the space's own question writing
 
 ### Windows: PowerPoint decks and the add-in's version
 
-- [ ] (needs a Windows PC with PowerPoint: neither Samson nor windows-builder has one since 2026-12-23) On a Mac, PowerPoint refused boxes whose recorded add-in version was not
+- [x] (2026-12-24, Samson: the sample decks work in PowerPoint on Windows with add-in 1.1.1) On a Mac, PowerPoint refused boxes whose recorded add-in version was not
       the installed one ("This add-in is no longer available"), so the sample decks (`1.0.0.0`) did not work with the
       add-in 1.0.1 (`1.0.1.0`). The manifest is `1.0.0.0` again and stays so (confirmed
       on a Mac 2026-12-23, PowerPoint 16.118). On Windows: do the sample decks fail
@@ -83,7 +83,7 @@ the sections below were about the old relay and the space's own question writing
 
 - [x] (2026-12-23, Samson, core 2.2.4 before its release, PowerPoint 16.118) On a Mac: play a deck the skill made with a class running; each box shows its own question, forward and back.
 - [ ] On a Mac: a real deck with animations, notes, pictures and sections opens without a repair message.
-- [ ] (needs a Windows PC with PowerPoint; not tested) The same on Windows.
+- [ ] (not tested; the sample decks that work there were made in PowerPoint, not by the skill) The same on Windows.
 - [x] (2026-12-23, passed on Windows at 90b976d) `add_boxes.py`: list and build in a folder with a space and Chinese in
       its name, the map with and without a BOM, a second build refused; the core tests, and the run-lock tests 5 times.
 
