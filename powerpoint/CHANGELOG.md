@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The add-in says that it accepts only https links, and refuses an http link when you paste it. For a Pinggy Free link it says to use Pinggy Pro or a Cloudflare tunnel. Before, it said "The saved address does not answer".
+- The sample decks: the slides without a simple-ars screen are dark blue, so they no longer look like the presenter screen.
+
 ## 1.1.1 (2026-12-24)
 
 - The settings and the web pages no longer say which simple-ars version a setting needs.

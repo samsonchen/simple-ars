@@ -70,6 +70,9 @@ seeing the editor again clears the "confirmed in this show" mark.
 box replaces the screen and is left empty, so a pasted link is not added to the dead address. A Cloudflare error
 page (the tunnel is gone but something answers) is not told apart.
 
+**Only https links** (P11): the page is https, so the browser blocks an http frame, except from this computer. An http
+link is refused at the paste, on Save and on Use, and never kept; Pinggy Free links are known by their domain.
+
 **`http://localhost` on a Mac**: PowerPoint for Mac blocks it. The page says so and asks for the https link (the
 Presenter Remote link). On Windows it works and is accepted.
 

@@ -45,7 +45,7 @@
     <ul class="needs">
       <li><b>PowerPoint</b>Windows 上要 Microsoft 365，或 Office 2021 以後的版本。Mac 上要目前版本的 Mac 版 PowerPoint。</li>
       <li><b>simple-ars</b>從終端機執行，或用 <a href="../../zh-tw/console.html">simple-ars 主控台</a>。</li>
-      <li><b>https 網址</b>Quick Tunnel、你自己的 Cloudflare 具名 tunnel，或你自己的網址。在同一個 Wi-Fi 上執行（<code>--no-tunnel</code>）沒有 https 網址。</li>
+      <li><b>https 網址</b>Quick Tunnel、你自己的 Cloudflare 具名 tunnel，或你自己的網址。增益集只接受 https 連結，所以<b>不能用 Pinggy Free</b>：它的連結是 http。請用 Pinggy Pro 或 Cloudflare tunnel。在同一個 Wi-Fi 上執行（<code>--no-tunnel</code>）沒有 https 網址。</li>
     </ul>
   </section>
 
@@ -115,7 +115,8 @@
       <li>simple-ars 主控台：<b>上課</b> 分頁上的 <b>簡報者頁面（其他裝置）</b> 連結。</li>
       <li>終端機：<code>Presenter Remote: https://…</code> 這一行。</li>
     </ul>
-    <p>整個連結或整行貼上都可以，方塊會從中找出網址和金鑰。<code>http://localhost</code> 的講者連結只能在 Windows 上使用。</p>
+    <p>整個連結或整行貼上都可以，方塊會從中找出網址和金鑰。<code>http://localhost</code> 的講者連結只能在 Windows 上使用，而且 simple-ars 要在同一台電腦上執行。</p>
+    <p>其他 <code>http://</code> 連結都不接受，例如 Pinggy Free 的連結（<code>….run.pinggy-free.link</code>）。如果 simple-ars 在 Muse 裡執行，請用 Pinggy Pro 或你自己的 Cloudflare 具名 tunnel。</p>
 
     <h3>用 Quick Tunnel：每堂課貼一次</h3>
     <p>Quick Tunnel 每堂課的網址都不同，所以儲存的網址會沒有回應。這時播放到第一張 simple-ars 投影片會顯示 <b>貼上這堂課的講者連結</b>。網址相同、但這堂課換了講者金鑰時也一樣。貼上新的連結，按 <b>使用</b>（或 Enter）；這張投影片就顯示它的題目，其他 simple-ars 投影片也都改用新的網址。不需要每題貼一次。</p>
@@ -151,6 +152,7 @@
   <section id="limits">
     <h2>已知限制</h2>
     <ul>
+      <li>只能用 https 連結。Pinggy Free 提供的是 http 連結，所以不能搭配 PowerPoint；Pinggy Pro 可以。</li>
       <li>Mac 版 PowerPoint 不會顯示 <code>http://localhost</code> 網址，請用 https 連結。</li>
       <li>在 Mac 上，投影片的畫面剛出現時，有時會顯示得太小或只畫了一半。按 R 或 <b>重畫</b>。</li>
       <li>買斷版的 Office 2016 和 Office 2019 無法使用。不支援網頁版和 iPad 版 PowerPoint。</li>

@@ -45,7 +45,7 @@
     <ul class="needs">
       <li><b>PowerPoint</b>On Windows, Microsoft 365 or Office 2021 or newer. On a Mac, a current PowerPoint for Mac.</li>
       <li><b>simple-ars</b>Run from the terminal or from the <a href="../console.html">simple-ars console</a>.</li>
-      <li><b>An https address</b>A Quick Tunnel, your own Cloudflare named tunnel, or your own address. A run on the same Wi-Fi (<code>--no-tunnel</code>) has no https address.</li>
+      <li><b>An https address</b>A Quick Tunnel, your own Cloudflare named tunnel, or your own address. The add-in accepts only https links, so <b>Pinggy Free does not work</b>: its links are http. Use Pinggy Pro or a Cloudflare tunnel. A run on the same Wi-Fi (<code>--no-tunnel</code>) has no https address.</li>
     </ul>
   </section>
 
@@ -115,7 +115,8 @@
       <li>simple-ars console: the <b>Presenter page (other device)</b> link on the <b>Class</b> tab.</li>
       <li>Terminal: the line <code>Presenter Remote: https://…</code>.</li>
     </ul>
-    <p>Paste the whole link, or the whole line; the box finds the address and the key in it. The <code>http://localhost</code> presenter link works on Windows only.</p>
+    <p>Paste the whole link, or the whole line; the box finds the address and the key in it. The <code>http://localhost</code> presenter link works on Windows only, with simple-ars on the same computer.</p>
+    <p>Any other <code>http://</code> link is refused, such as one from Pinggy Free (<code>….run.pinggy-free.link</code>). If simple-ars runs in Muse, use Pinggy Pro or your own Cloudflare named tunnel.</p>
 
     <h3>With a Quick Tunnel: one paste per class</h3>
     <p>A Quick Tunnel has a new address every class, so the saved address stops answering. The first simple-ars slide of the show then shows <b>Paste this class's presenter link</b>. The same happens when the address is the same but the class has a new presenter key. Paste the new link and press <b>Use</b> (or Enter); that slide shows its question, and every other simple-ars slide uses the new address too. You never paste per question.</p>
@@ -151,6 +152,7 @@
   <section id="limits">
     <h2>Known limits</h2>
     <ul>
+      <li>Only https links work. Pinggy Free gives http links, so it cannot be used with PowerPoint; Pinggy Pro can.</li>
       <li>PowerPoint for Mac does not show <code>http://localhost</code> addresses. Use the https link.</li>
       <li>On a Mac, a slide's screen sometimes looks small or half drawn when it first comes up. Press R or <b>Redraw</b>.</li>
       <li>Office 2016 and Office 2019 bought outright do not run it. PowerPoint on the web and on iPad are not supported.</li>

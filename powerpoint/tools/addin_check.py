@@ -406,6 +406,39 @@ def run_checks(name: str, boxes: Boxes, run: Run, closed_port: int) -> None:
               in_settings == want_warning and in_paste == want_warning, (in_settings, in_paste))
         ctx.close()
 
+    # 6b. An http link that is not this computer's: refused at the paste, never kept; Pinggy Free is named
+    pinggy = "abc-1--2.run.pinggy-free.link:38207"
+    for what, text, say in (("Pinggy Free", f"http://{pinggy}/present?key={KEY}", "Pinggy Free"),
+                            ("Pinggy Free without http://", f"{pinggy}/present?key={KEY}", "Pinggy Free"),
+                            ("other http link", f"http://192.168.1.5:8000/present?key={KEY}", "only https")):
+        ctx = boxes.context()
+        pg = boxes.box(ctx, platform="PC", slideId=1)
+        pg.fill("#addr", text)
+        pg.dispatch_event("#addr", "paste")
+        pg.wait_for_timeout(200)
+        in_settings = pg.inner_text("#msg")
+        pg.click("#save")
+        after_save = pg.inner_text("#msg")
+        check(p(f"6b {what}: settings refuse it and keep nothing"), say in in_settings and say in after_save
+              and not ls(pg, "simple_ars_address") and not ls(pg, "simple_ars_presenter_key"), (in_settings, after_save))
+        pg.click("#preview")
+        pg.wait_for_selector("#paste", state="visible")
+        why = pg.inner_text("#pastewhy")
+        pg.fill("#pastebox", text)
+        pg.dispatch_event("#pastebox", "paste")
+        pg.wait_for_timeout(200)
+        pg.click("#pasteuse")
+        check(p(f"6b {what}: the paste box refuses it"), say in why and say in pg.inner_text("#pastemsg")
+              and not ls(pg, "simple_ars_address") and not frame_shown(pg), (why, pg.inner_text("#pastemsg")))
+        ctx.close()
+    ctx = boxes.context({"simple_ars_address": f"http://{pinggy}", "simple_ars_presenter_key": KEY})
+    pg = boxes.box(ctx, platform="PC", slideId=1)
+    pg.evaluate("__office.setView('read')")
+    ok = wait(pg, "document.getElementById('paste').style.display === 'flex'", 8000)
+    check(p("6b a Pinggy Free address kept earlier: the show says why"), ok and "Pinggy Free" in pg.inner_text("#pastewhy"),
+          pg.inner_text("#pastewhy"))
+    ctx.close()
+
     # 7. Keyboard
     ctx = boxes.context(kept)
     pg = boxes.box(ctx, platform="PC", slideId=1)

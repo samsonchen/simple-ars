@@ -58,6 +58,9 @@ const STRINGS = {
   en: {
     addrLabel: "Address of simple-ars (paste the presenter link as it is)",
     addrPh: "https://….trycloudflare.com/present?key=…",
+    httpsHint: "Accepts only https links. On Windows, http://localhost works too.",
+    httpsOnly: "This add-in accepts only https links. PowerPoint does not show http pages. Paste an https presenter link.",
+    pinggyFree: "Pinggy Free links are not accepted. This add-in accepts only https links, and Pinggy Free gives http links. Use Pinggy Pro or a Cloudflare tunnel.",
     keyLabel: "Presenter key",
     keyPh: "filled in from the link, or type the key",
     keyPhKept: "kept on this computer (type a new one to change)",
@@ -101,6 +104,9 @@ const STRINGS = {
   "zh-TW": {
     addrLabel: "simple-ars 的網址（把講者連結整個貼上）",
     addrPh: "https://….trycloudflare.com/present?key=…",
+    httpsHint: "只接受 https 連結。在 Windows 上也可以用 http://localhost。",
+    httpsOnly: "這個增益集只接受 https 連結，PowerPoint 不會顯示 http 頁面。請貼上 https 的講者連結。",
+    pinggyFree: "不接受 Pinggy Free 的連結。這個增益集只接受 https 連結，而 Pinggy Free 提供的是 http 連結。請改用 Pinggy Pro 或 Cloudflare tunnel。",
     keyLabel: "講者金鑰",
     keyPh: "會從連結自動填入，也可以輸入金鑰",
     keyPhKept: "已存在這台電腦上（要換就輸入新的）",
@@ -177,7 +183,7 @@ function keyPlaceholders() {
   $("pastekey").placeholder = goodPin() ? T.pasteKeyPhKept : T.pasteKeyPh;
 }
 const goodPin = () => (readPin() === refusedKey ? "" : readPin());
-function say(lines) { $("msg").textContent = lines.join("\n"); }
+function say(lines, bad = false) { $("msg").textContent = lines.join("\n"); $("msg").classList.toggle("bad", bad); }
 
 const onMac = () => {
   try { return Office.context.platform === "Mac" || Office.context.platform === Office.PlatformType.Mac; }
@@ -192,6 +198,15 @@ function isLocalhost(origin) {
   } catch { return false; }
 }
 const macLocal = (origin) => onMac() && isLocalhost(origin);
+// Why PowerPoint can't show this address ("" when it can): this page is https, and a browser never shows an http page
+// inside an https one, except from this computer. Pinggy Free is named, since its links are always http (a link pasted
+// without http:// would be taken for https, so its domain counts, not only the scheme).
+function refusedAddr(origin) {
+  let u;
+  try { u = new URL(origin); } catch { return ""; }
+  if (/(^|\.)(pinggy-free\.[a-z]+|free\.pinggy\.[a-z]+)$/i.test(u.hostname)) return T.pinggyFree;
+  return u.protocol === "http:" && !isLocalhost(origin) ? T.httpsOnly : "";
+}
 
 // Settings: a pasted link gives its key to the key box (masked, as if typed; kept only on Save), fills an empty
 // question id from q=, and leaves only the origin in the address box.
@@ -203,6 +218,8 @@ function takeApartAddrBox() {
   if (link.q && !$("qid").value.trim()) $("qid").value = link.q;
   const changed = box.value !== link.origin;
   box.value = link.origin;
+  const refused = refusedAddr(link.origin);
+  if (refused) { say([refused], true); return; }
   if (changed) {
     const lines = [link.key ? T.fromLinkKey : T.fromLink];
     if (macLocal(link.origin)) lines.push(T.macLocal);
@@ -227,6 +244,8 @@ function save() {
   if (!takeApartPin()) return;
   takeApartAddrBox();
   const lines = [];
+  const refused = refusedAddr($("addr").value.trim());
+  if (refused) { say([refused], true); return; }
   const pin = $("pin").value.trim();
   if (pin) {
     const problem = keyProblem(pin);
@@ -268,6 +287,8 @@ function showFrame() {
   const url = boxUrl();
   if (!url) { showPaste(readPin() ? T.noAddr : T.noAddrKey); return; }
   const origin = new URL(url).origin;
+  const refused = refusedAddr(origin);
+  if (refused) { showPaste(refused); return; }
   if (!readPin()) { showPaste(T.noKeyYet, origin); return; }
   if (lsGet(ASK_STORE) === "1" && lsGet(SHOW_OK) !== "1") { showPaste(T.ask, origin); return; }
   $("paste").style.display = "none";
@@ -329,13 +350,15 @@ function takeApartPasteBox() {
   if (!link.origin) return;
   if (link.key) $("pastekey").value = link.key;  // shown masked, like a typed key
   box.value = link.origin;
-  $("pastemsg").textContent = macLocal(link.origin) ? T.macLocal : "";
+  $("pastemsg").textContent = refusedAddr(link.origin) || (macLocal(link.origin) ? T.macLocal : "");
 }
 function usePaste() {
   if (!takeApartPasteKey()) return;
   takeApartPasteBox();
   const link = takeApartLink($("pastebox").value);
   if (!link.origin) { $("pastemsg").textContent = T.notLink; return; }
+  const refused = refusedAddr(link.origin);
+  if (refused) { $("pastemsg").textContent = refused; return; }
   const key = $("pastekey").value.trim();
   if (key && keyProblem(key)) { $("pastemsg").textContent = T[keyProblem(key)]; return; }
   if (!key && !goodPin()) { $("pastemsg").textContent = T.noKey; return; }
