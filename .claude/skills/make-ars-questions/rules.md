@@ -226,7 +226,7 @@ Seven samples, each in English and in Traditional Chinese (Taiwan), so fourteen 
 
 | File | For |
 |---|---|
-| `sample.yaml` | A talk: choice polls, text questions, `hide_results`, `sort_answers`, a text info page as a break between the two parts, and questions from the audience at the end (`time_limit: [0, 0]`, `word_cloud: false`, `multiple: true`). |
+| `sample.yaml` | A talk: choice polls, text questions, `hide_results`, `sort_answers`, a text info page as a break between the two parts, and questions from the audience at the end (`time_limit: [0, 0]`, `word_cloud: false`, `multiple: true`). It has `ai_moderation: false` only so that people trying it see answers sooner: leave that line out of a file made from it, unless the presenter asks for no moderation. |
 | `sample.zh-TW.yaml` | The same talk in Traditional Chinese. |
 | `sample-party.yaml` | A wedding game: `audience: named`, quiz answers, a text question, two scoreboards, a theme with a logo, one timed question (`time_limit: 20`) and one quick-fire question (`[5, 20]`). |
 | `sample-party.zh-TW.yaml` | The same party game in Traditional Chinese. |

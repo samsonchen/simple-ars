@@ -7,10 +7,11 @@
 # 不啟動、只檢查檔案：uv run simple-ars --check questions/my-file.yaml
 # 每個設定的說明：https://samsonchen.github.io/simple-ars/zh-tw/question-file.html
 
-title: "AI 與工作的未來"
-subtitle: "simple_ars 範例題目"
+title: "範例題目"
+subtitle: "用手機試試 simple_ars"
 code: "1810"            # 場次代碼，每個畫面都會顯示
 language: zh-TW         # 手機與講者畫面的固定文字：en | zh-TW | bilingual（中英並列）
+ai_moderation: false    # 回答更快顯示，但 AI 不會隱藏不當回答；正式使用時請刪掉這一行
 
 questions:
   - id: opening-most-complex
