@@ -10,6 +10,14 @@ Muse; never edit those files here.
 
 ## Since core 2.3.0 and console 1.9.5 (main at 2080789, 2026-12-24)
 
+### Muse: Pinggy Free does not work with the PowerPoint add-in (found by Samson, 2026-12-28)
+
+- [ ] Say in `docs/muse-space/` (where the tunnels are described) that a class on Pinggy Free cannot be shown inside
+      PowerPoint: the add-in accepts only https links, and Pinggy Free gives http. `http://localhost` does not help,
+      because simple-ars runs on the Muse VM. A teacher who presents from PowerPoint needs Pinggy Pro or a Cloudflare
+      named tunnel.
+- [ ] Test in PowerPoint with a class hosted in Muse on Pinggy Pro or a named tunnel (not tested yet).
+
 ### Slides: Previous and Next hidden on a slide (`nav=off`, decisions.md Q74)
 
 - [x] (2026-12-24, Samson, with the released versions) **PowerPoint for Mac:** in a slide show, the ticked slide has
