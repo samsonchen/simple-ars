@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.9.6 (2026-12-28)
+
+### Changed
+
+- The Console README no longer states which simple-ars version is needed.
+
+<details>
+<summary>All commits (1)</summary>
+
+- Console README: no needed simple-ars version (4efbf26)
+
+</details>
+
 ## 1.9.5 (2026-12-24)
 
 Comes with simple-ars core 2.3.0 (the previous console release had 2.2.5).
