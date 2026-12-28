@@ -69,8 +69,27 @@ def test_home_pages_have_question_file_section(home):
 @pytest.mark.parametrize("home", [SITE / "index.html", SITE / "zh-tw" / "index.html"])
 def test_home_pages_link_console(home):
     html = home.read_text(encoding="utf-8")
-    assert '<section id="console">' in html
+    assert 'id="console"' in html
     assert 'href="console.html"' in html and 'href="console-quick-start.html"' in html
+
+
+@pytest.mark.parametrize("home", [SITE / "index.html", SITE / "zh-tw" / "index.html"])
+def test_home_pages_start_with_the_console(home):
+    """New users start with the console; the terminal steps are a section of their own, further down."""
+    html = home.read_text(encoding="utf-8")
+    start = html.index('<section id="start">')
+    quick = html[start:html.index("</section>", start)]
+    assert "console-quick-start.html" in quick and "/releases" in quick
+    assert "git clone" not in quick and "uv run" not in quick
+    assert start < html.index('<section id="types">') < html.index('<section id="start-terminal">')
+
+
+@pytest.mark.parametrize("home", [SITE / "index.html", SITE / "zh-tw" / "index.html"])
+def test_home_pages_anchor_links_exist(home):
+    html = home.read_text(encoding="utf-8")
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    assert len(ids) == len(set(ids))
+    assert not [h for h in re.findall(r'href="#([^"]+)"', html) if h not in ids]
 
 
 def test_every_page_has_menu_button():

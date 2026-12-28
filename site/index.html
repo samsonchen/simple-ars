@@ -16,8 +16,8 @@
   <div class="wrap">
     <a class="brand" href="./">simple-ars</a>
     <nav id="site-nav">
-      <a class="sec" href="#types">Question types</a>
       <a class="sec" href="#start">Quick start</a>
+      <a class="sec" href="#types">Question types</a>
       <a class="sec" href="#make-ars-questions">Make questions</a>
       <a class="sec" href="#presenter">Presenter</a>
       <a class="sec" href="#audience">Audience</a>
@@ -35,11 +35,10 @@
     <p class="badge"><b>Free</b> · <b>Open source</b> · MIT License</p>
     <h1>Live polls and word clouds for your talk, run from your laptop.</h1>
     <p class="lead">simple-ars is a free, open-source audience response system for talks, classes and meetups of up to about 100 people (<a href="#bigger">more is fine</a>), and for <a href="#party">party games</a> such as a wedding quiz. Put the presenter screen on the projector; people scan a QR code and answer on their phones. No accounts, no app to install, no server, no IT department needed, no subscription.</p>
-    <p class="lead">Try it in five minutes with a sample. Then, for your own event, <a href="#make-ars-questions">tell Claude what you want</a>, and it writes the question file. No YAML to learn.</p>
-    <p class="lead"><b>No terminal needed.</b> The <a href="console.html">simple-ars console</a> runs simple-ars from a page in your browser, on Windows or macOS: make question sets, write them with AI, and start a class with one button.</p>
+    <p class="lead"><b>Start with the <a href="console.html">simple-ars console</a>.</b> It runs simple-ars from a page in your browser, on Windows or macOS, with no terminal: add the samples, make your own question sets or write them with AI, and start a class with one button.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Quick start</a>
-      <a class="btn primary" href="console.html">Console: no terminal</a>
+      <a class="btn" href="console.html">About the console</a>
       <a class="btn" href="https://youtu.be/iLRpIm3qRHE" target="_blank" rel="noopener">Intro video</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">User manual</a>
       <a class="btn" href="https://github.com/samsonchen/simple-ars">Source on GitHub</a>
@@ -64,28 +63,37 @@
     </ul>
   </section>
 
-  <section id="console">
-    <h2>No terminal? Use the console</h2>
+  <section id="start">
+    <h2>Quick start: the console</h2>
     <p class="sub">The simple-ars console is simple-ars with a page instead of a terminal. Double-click a start file, and the page opens in your browser. The audience answers on their phones, as always.</p>
-    <div class="grid2">
-      <div class="callout">
-        <ul>
-          <li><b>Make question sets</b>: multiple choice, word clouds, quizzes and party games, with pictures, time limits and your own colors.</li>
-          <li><b>Write them with AI</b>: say what you want, check the preview, accept. Or turn a quiz sheet PDF or photo into a set.</li>
-          <li><b>Run a class</b>: choose a set, press Start class, and open the presenter page on the projector or on your phone.</li>
-          <li><b>Keep the results</b>: each class has its own results folder, a CSV file and a report.</li>
-        </ul>
-        <p>Windows 10 or 11, or a recent macOS. The first start installs what it needs by itself.</p>
-        <div class="cta">
-          <a class="btn primary" href="console.html">About the console</a>
-          <a class="btn" href="console-quick-start.html">Console quick start</a>
+    <p>For Windows 10 or 11, or a recent macOS. On Linux, or prefer the terminal? See <a href="#start-terminal">The core only</a>. No computer? See <a href="#no-computer">Run it in Muse</a>.</p>
+    <ol class="steps">
+      <li><b>Download the console.</b> On the <a href="https://github.com/samsonchen/simple-ars/releases">Releases page</a>, find the newest "Simple-ARS Console" and download the zip for your computer (Mac or Windows).</li>
+      <li><b>Unzip it and double-click</b> <b>Simple-ARS Console</b> (macOS) or <b>Start Simple-ARS Console.bat</b> (Windows). The first start installs what it needs by itself and takes a few minutes.</li>
+      <li><b>Start a class.</b> Press <b>Add the samples</b>, open <b>Class</b>, choose a set and press <b>Start class</b>.</li>
+    </ol>
+    <p class="note">Step by step, with the AI setup: <a href="console-quick-start.html">console quick start</a>.</p>
+    <div id="console" class="after-steps">
+      <div class="grid2">
+        <div class="callout">
+          <h3>What you can do in it</h3>
+          <ul>
+            <li><b>Make question sets</b>: multiple choice, word clouds, quizzes and party games, with pictures, time limits and your own colors.</li>
+            <li><b>Write them with AI</b>: say what you want, check the preview, accept. Or turn a quiz sheet PDF or photo into a set.</li>
+            <li><b>Run a class</b>: choose a set, press Start class, and open the presenter page on the projector or on your phone.</li>
+            <li><b>Keep the results</b>: each class has its own results folder, a CSV file and a report.</li>
+          </ul>
+          <div class="cta">
+            <a class="btn" href="console.html">About the console</a>
+            <a class="btn" href="console-quick-start.html">Console quick start</a>
+          </div>
         </div>
+        <figure>
+          <img class="shot" src="img/en/console-sets.png" width="1280" height="760" loading="lazy"
+               alt="The console page with the Question sets tab open: two folders and three question sets.">
+          <figcaption><b>The console.</b> Your question sets, AI writing and classes, on one page.</figcaption>
+        </figure>
       </div>
-      <figure>
-        <img class="shot" src="img/en/console-sets.png" width="1280" height="760" loading="lazy"
-             alt="The console page with the Question sets tab open: two folders and three question sets.">
-        <figcaption><b>The console.</b> Your question sets, AI writing and classes, on one page.</figcaption>
-      </figure>
     </div>
   </section>
 
@@ -180,109 +188,9 @@
     <p>Reloading a slide never stops a vote. Moving to the slide of another question stops the open vote and goes to that question, as Next does. Press the buttons inside the frame, or use the clicker keys after clicking into it. After 8 wrong keys from one visitor (or 40 in all), the key box waits a minute.</p>
   </section>
 
-  <section id="start">
-    <h2>Quick start</h2>
-    <p class="sub">On Windows 10/11 or a recent macOS, start with the <a href="console.html">console</a>: no terminal. No computer? See <a href="#no-computer">No computer? Run it in Muse</a>.</p>
-    <ol class="steps">
-      <li><b>Download the console.</b> On the <a href="https://github.com/samsonchen/simple-ars/releases">Releases page</a>, find the newest "Simple-ARS Console" and download the zip for your computer (Mac or Windows).</li>
-      <li><b>Unzip it and double-click</b> <b>Simple-ARS Console</b> (macOS) or <b>Start Simple-ARS Console.bat</b> (Windows). The first start installs what it needs by itself and takes a few minutes.</li>
-      <li><b>Start a class.</b> Press <b>Add the samples</b>, open <b>Class</b>, choose a set and press <b>Start class</b>.</li>
-    </ol>
-    <p class="note">Step by step, with the AI setup: <a href="console-quick-start.html">console quick start</a>.</p>
-    <h3 id="start-terminal">Prefer the terminal, or on Linux?</h3>
-    <p class="sub">Run the core directly. About five minutes, on macOS, Windows 10/11 or Linux.</p>
-    <ol class="steps">
-      <li><b>Install the tools.</b>
-        <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you), <code>cloudflared</code> (gives phones a public address to your laptop) and <code>git</code>.
-        <div class="os">macOS <span>Terminal, with <a href="https://brew.sh/">Homebrew</a></span></div>
-<pre><code>brew install uv cloudflared git</code></pre>
-        <div class="os">Windows <span>PowerShell</span></div>
-<pre><code>winget install --id astral-sh.uv -e
-winget install --id Cloudflare.cloudflared -e
-winget install --id Git.Git -e
-# then open a new PowerShell window</code></pre>
-        <div class="os">Linux <span>Terminal; Ubuntu/Debian shown, use dnf on Fedora</span></div>
-<pre><code>sudo apt install git curl
-curl -LsSf https://astral.sh/uv/install.sh | sh
-mkdir -p ~/.local/bin
-curl -fL -o ~/.local/bin/cloudflared \
-  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-chmod +x ~/.local/bin/cloudflared
-# if uname -m prints aarch64, use cloudflared-linux-arm64; then open a new terminal</code></pre>
-        <p class="note">More Linux details: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">user manual</a>.</p></li>
-      <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple-ars uses that login and never asks for an API key.
-        <div class="os">Option A: Claude Code <span>default</span></div>
-<pre><code># macOS / Linux
-curl -fsSL https://claude.ai/install.sh | bash
-# Windows (PowerShell)
-irm https://claude.ai/install.ps1 | iex
-
-# (Windows: open a new PowerShell window first)
-claude    # log in, then quit</code></pre>
-        <div class="os">Option B: Google Antigravity CLI <span>uses your Google account</span></div>
-<pre><code># macOS / Linux
-curl -fsSL https://antigravity.google/cli/install.sh | bash
-# Windows (PowerShell)
-irm https://antigravity.google/cli/install.ps1 | iex
-
-# (Windows: open a new PowerShell window first)
-agy       # choose Google OAuth, log in, then quit</code></pre>
-        <p class="note">Antigravity can't switch its tools off by itself, so simple-ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p>
-        <div class="os">Option C: OpenAI Codex CLI <span>uses your ChatGPT account</span></div>
-<pre><code>npm install -g @openai/codex    # npm needs Node.js; on macOS also: brew install codex
-codex login</code></pre>
-        <p class="note">simple-ars runs Codex with its tools switched off and tests that at startup. If the test fails, it isn't used. A free account works; it has a lower usage limit than a paid one.</p>
-        <p class="note">No CLI login on this computer, or want to use a model on your own server? Use an OpenAI-compatible API (OpenAI, Gemini, OpenRouter, Ollama, vLLM…) with <code>--ai openai</code>, or the Anthropic API with <code>--ai anthropic</code>. Set it up with environment variables: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#or-an-ai-api-openai-compatible-or-anthropic">user manual</a>.</p>
-        <p class="note">Running simple-ars in Muse? You don't need any of these: Muse Spark, Muse's own AI, is set up for you automatically. See <a href="#no-computer">No computer? Run it in Muse</a>.</p></li>
-      <li><b>Get the code.</b>
-<pre><code>git clone https://github.com/samsonchen/simple-ars.git
-cd simple-ars</code></pre></li>
-      <li><b>Run it with the sample questions.</b> The presenter page opens in your browser; put it on the projector. Choose the AI that groups text answers:
-<pre><code># with Claude Code (default)
-uv run simple-ars questions/sample.yaml
-
-# or with Google Antigravity
-uv run simple-ars questions/sample.yaml --ai antigravity
-
-# or with OpenAI Codex
-uv run simple-ars questions/sample.yaml --ai codex</code></pre>
-        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
-      <li><b>Write your own questions.</b> The easiest way is to ask Claude: see <a href="#make-ars-questions">Make your questions with Claude</a> below. To do it by hand, pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>, <code>questions/sample-quiz.yaml</code> for an anonymous quiz, <code>questions/sample-pop-culture.yaml</code> for a fast quiz night where every question is quick-fire or a speed round, <code>questions/sample-classroom.yaml</code> for a class you know, where names show at once.
-<pre><code>cp questions/sample.yaml questions/my-talk.yaml
-uv run simple-ars questions/my-talk.yaml</code></pre>
-        A question file looks like this:
-<pre><code>title: "My talk"
-code: "2000"              # one code for the whole talk, shown with the QR code
-language: en              # en | zh-TW | bilingual
-questions:
-  - id: how-often
-    type: choice
-    title: "How often do you use AI tools at work?"
-    options: ["Every day", "A few times a week", "Rarely", "Never"]
-  - id: what-for
-    type: text            # open answer, up to 140 characters
-    title: "What do you mostly use AI for?"
-  - id: ideas
-    type: text
-    title: "How could AI help your team?"
-    sort_answers: "pick the 3 most innovative answers"   # optional: AI sorts the answers after Stop</code></pre></li>
-    </ol>
-    <div class="callout" id="no-ai">
-      <h3>Without an AI CLI</h3>
-      <p>Claude Code (or Antigravity or Codex) is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
-      <ul>
-        <li><b>Grouping of similar answers.</b> Only identical answers merge, so "coding" and "programar" stay separate words.</li>
-        <li><b>The themes list</b> beside the cloud.</li>
-        <li><b>Sorting the revealed answers</b> (<code>sort_answers</code>): they stay in the order they came in.</li>
-        <li><b>The AI summary in the PDF report.</b> The report still has every result and answer.</li>
-        <li><b>Automatic hiding of abusive answers.</b> Tip: add <code>hide_results: true</code> and check the answers before revealing them; click a word to hide it.</li>
-      </ul>
-    </div>
-  </section>
-
   <section id="make-ars-questions">
     <h2>Make your questions with Claude</h2>
-    <p class="sub">Tried a sample? Now make your own. Don't want to write YAML? Tell Claude what you want, and the <code>/make-ars-questions</code> skill writes the question file.</p>
+    <p class="sub">In the console, you make sets on its page, with AI if you like. Using Claude itself, or the core only? Tell Claude what you want, and the <code>/make-ars-questions</code> skill writes the question file.</p>
     <ul class="points">
       <li><b>Talks, party games and quizzes</b>From a few sentences, your slides or your notes, in English or Traditional Chinese.</li>
       <li><b>Your wording stays yours</b>It asks whether to keep your questions exactly or suggest changes, and shows each change next to your original. It never makes up answers about real people.</li>
@@ -309,7 +217,7 @@ Claude: Saved and checked:
     <div class="callout">
       <h3>Get the skill</h3>
       <ul>
-        <li><b>Claude Code, or the Code tab of Claude Desktop:</b> it comes with <code>git clone</code> (step 3 of the <a href="#start">quick start</a>). Open the <code>simple-ars</code> folder and type <code>/make-ars-questions</code>, or just ask, for example "make questions for my wedding game". It saves the file in <code>questions/</code> and checks it.</li>
+        <li><b>Claude Code, or the Code tab of Claude Desktop:</b> it comes with <code>git clone</code> (step 3 of <a href="#start-terminal">The core only</a>). Open the <code>simple-ars</code> folder and type <code>/make-ars-questions</code>, or just ask, for example "make questions for my wedding game". It saves the file in <code>questions/</code> and checks it.</li>
         <li><b>Claude Desktop chat, claude.ai or Cowork:</b> download <a href="downloads/make-ars-questions.zip" data-goatcounter-click="download-make-ars-questions">make-ars-questions.zip</a>. In Claude, turn on <b>Settings &gt; Capabilities &gt; Code execution and file creation</b> (in newer versions: "Create and edit files"), then go to <b>Customize &gt; Skills</b>, click <b>+</b>, <b>Create skill</b>, <b>Upload a skill</b>, and choose the zip. Make sure its toggle is on. In chat, Claude gives you the file to download; put it in the <code>questions/</code> folder of simple-ars. In Cowork with the simple-ars folder open, Claude saves it in <code>questions/</code> for you.</li>
       </ul>
       <p class="note">Upload steps from Claude's help page <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Use skills in Claude</a>. On a Team or Enterprise plan, an owner may need to allow skills first.</p>
@@ -346,7 +254,7 @@ Claude: Saved and checked:
           <li><b>Each class</b>: paste the presenter link once in the slide show; every simple-ars slide uses it.</li>
           <li><b>Share the deck</b>: it keeps only question ids and that tick. The address and the presenter key stay on your computer.</li>
         </ul>
-        <p>PowerPoint for Windows or Mac, and simple-ars. Try it first with the sample deck on the add-in's page.</p>
+        <p>PowerPoint for Windows or Mac, and simple-ars with an https address. <b>Pinggy Free does not work here</b>, because its links are http; use a Cloudflare tunnel or Pinggy Pro. Try it first with the sample deck on the add-in's page.</p>
         <div class="cta">
           <a class="btn primary" href="powerpoint/">simple-ars for PowerPoint</a>
         </div>
@@ -525,6 +433,98 @@ questions:
       <li><code>events.jsonl</code>: every round, vote and action. <code>ai_calls.jsonl</code>: every AI call in full: prompt, answer, what was kept, time, cost, errors. <code>state.json</code>: where the run is, for finishing a run that did not stop.</li>
       <li><code>ars_report_&lt;date-time&gt;.pdf</code>: the report, if you asked for one.</li>
     </ul>
+  </section>
+
+  <section id="start-terminal">
+    <h2>The core only: terminal, Linux or scripts</h2>
+    <p class="sub">Prefer the terminal, run on Linux, or start simple-ars from your own script or AI agent? Run the core directly. About five minutes, on macOS, Windows 10/11 or Linux. If you use the console, you can skip this.</p>
+    <ol class="steps">
+      <li><b>Install the tools.</b>
+        <a href="https://docs.astral.sh/uv/">uv</a> (it installs Python for you), <code>cloudflared</code> (gives phones a public address to your laptop) and <code>git</code>.
+        <div class="os">macOS <span>Terminal, with <a href="https://brew.sh/">Homebrew</a></span></div>
+<pre><code>brew install uv cloudflared git</code></pre>
+        <div class="os">Windows <span>PowerShell</span></div>
+<pre><code>winget install --id astral-sh.uv -e
+winget install --id Cloudflare.cloudflared -e
+winget install --id Git.Git -e
+# then open a new PowerShell window</code></pre>
+        <div class="os">Linux <span>Terminal; Ubuntu/Debian shown, use dnf on Fedora</span></div>
+<pre><code>sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+mkdir -p ~/.local/bin
+curl -fL -o ~/.local/bin/cloudflared \
+  https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+chmod +x ~/.local/bin/cloudflared
+# if uname -m prints aarch64, use cloudflared-linux-arm64; then open a new terminal</code></pre>
+        <p class="note">More Linux details: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#1-install-once">user manual</a>.</p></li>
+      <li><b>Install an AI tool (optional).</b> It groups answers to text questions into the word cloud. Polls work without it (see <a href="#no-ai">Without an AI CLI</a>). Pick one and log in once; simple-ars uses that login and never asks for an API key.
+        <div class="os">Option A: Claude Code <span>default</span></div>
+<pre><code># macOS / Linux
+curl -fsSL https://claude.ai/install.sh | bash
+# Windows (PowerShell)
+irm https://claude.ai/install.ps1 | iex
+
+# (Windows: open a new PowerShell window first)
+claude    # log in, then quit</code></pre>
+        <div class="os">Option B: Google Antigravity CLI <span>uses your Google account</span></div>
+<pre><code># macOS / Linux
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Windows (PowerShell)
+irm https://antigravity.google/cli/install.ps1 | iex
+
+# (Windows: open a new PowerShell window first)
+agy       # choose Google OAuth, log in, then quit</code></pre>
+        <p class="note">Antigravity can't switch its tools off by itself, so simple-ars always runs it with every tool blocked and tests that lock at startup. If the test fails, it isn't used.</p>
+        <div class="os">Option C: OpenAI Codex CLI <span>uses your ChatGPT account</span></div>
+<pre><code>npm install -g @openai/codex    # npm needs Node.js; on macOS also: brew install codex
+codex login</code></pre>
+        <p class="note">simple-ars runs Codex with its tools switched off and tests that at startup. If the test fails, it isn't used. A free account works; it has a lower usage limit than a paid one.</p>
+        <p class="note">No CLI login on this computer, or want to use a model on your own server? Use an OpenAI-compatible API (OpenAI, Gemini, OpenRouter, Ollama, vLLM…) with <code>--ai openai</code>, or the Anthropic API with <code>--ai anthropic</code>. Set it up with environment variables: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md#or-an-ai-api-openai-compatible-or-anthropic">user manual</a>.</p>
+        <p class="note">Running simple-ars in Muse? You don't need any of these: Muse Spark, Muse's own AI, is set up for you automatically. See <a href="#no-computer">No computer? Run it in Muse</a>.</p></li>
+      <li><b>Get the code.</b>
+<pre><code>git clone https://github.com/samsonchen/simple-ars.git
+cd simple-ars</code></pre></li>
+      <li><b>Run it with the sample questions.</b> The presenter page opens in your browser; put it on the projector. Choose the AI that groups text answers:
+<pre><code># with Claude Code (default)
+uv run simple-ars questions/sample.yaml
+
+# or with Google Antigravity
+uv run simple-ars questions/sample.yaml --ai antigravity
+
+# or with OpenAI Codex
+uv run simple-ars questions/sample.yaml --ai codex</code></pre>
+        <p class="note">Testing at home on one Wi-Fi network? Add <code>--no-tunnel</code>. Stop with Ctrl-C. Full guide: <a href="https://github.com/samsonchen/simple-ars/blob/main/docs/user-manual.md">user manual</a>.</p></li>
+      <li><b>Write your own questions.</b> The easiest way is to ask Claude: see <a href="#make-ars-questions">Make your questions with Claude</a> below. To do it by hand, pick the sample that fits, copy it, edit it, and run your file the same way: <code>questions/sample.yaml</code> for a talk or class, <code>questions/sample-party.yaml</code> for a <a href="#party">party game</a>, <code>questions/sample-quiz.yaml</code> for an anonymous quiz, <code>questions/sample-pop-culture.yaml</code> for a fast quiz night where every question is quick-fire or a speed round, <code>questions/sample-classroom.yaml</code> for a class you know, where names show at once.
+<pre><code>cp questions/sample.yaml questions/my-talk.yaml
+uv run simple-ars questions/my-talk.yaml</code></pre>
+        A question file looks like this:
+<pre><code>title: "My talk"
+code: "2000"              # one code for the whole talk, shown with the QR code
+language: en              # en | zh-TW | bilingual
+questions:
+  - id: how-often
+    type: choice
+    title: "How often do you use AI tools at work?"
+    options: ["Every day", "A few times a week", "Rarely", "Never"]
+  - id: what-for
+    type: text            # open answer, up to 140 characters
+    title: "What do you mostly use AI for?"
+  - id: ideas
+    type: text
+    title: "How could AI help your team?"
+    sort_answers: "pick the 3 most innovative answers"   # optional: AI sorts the answers after Stop</code></pre></li>
+    </ol>
+    <div class="callout" id="no-ai">
+      <h3>Without an AI CLI</h3>
+      <p>Claude Code (or Antigravity or Codex) is optional and only needed on the presenter's laptop. Without it, <b>polls work exactly the same</b> and text questions still work, with a plain word cloud. What you don't get:</p>
+      <ul>
+        <li><b>Grouping of similar answers.</b> Only identical answers merge, so "coding" and "programar" stay separate words.</li>
+        <li><b>The themes list</b> beside the cloud.</li>
+        <li><b>Sorting the revealed answers</b> (<code>sort_answers</code>): they stay in the order they came in.</li>
+        <li><b>The AI summary in the PDF report.</b> The report still has every result and answer.</li>
+        <li><b>Automatic hiding of abusive answers.</b> Tip: add <code>hide_results: true</code> and check the answers before revealing them; click a word to hide it.</li>
+      </ul>
+    </div>
   </section>
 
   <section id="ai-calls">
