@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+## 1.1.2 (2026-12-28)
+
 - The add-in says that it accepts only https links, and refuses an http link when you paste it. For a Pinggy Free link it says to use Pinggy Pro or a Cloudflare tunnel. Before, it said "The saved address does not answer".
 - The sample decks: the slides without a simple-ars screen are dark blue, so they no longer look like the presenter screen.
+
+- PowerPoint add-in: test result on Windows
+- PowerPoint add-in: says it accepts only https links and refuses Pinggy Free links; dark slides in the sample decks
 
 ## 1.1.1 (2026-12-24)
 
